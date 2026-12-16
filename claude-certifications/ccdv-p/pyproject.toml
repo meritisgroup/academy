@@ -1,0 +1,18 @@
+[project]
+name = "fernbrook-labs"
+version = "0.1.0"
+description = "Hands-on labs for the Claude Certified Developer - Professional certification"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic==2.22.0",
+    "pytest>=8",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+addopts = "-m 'not live' -p no:cacheprovider"
+markers = [
+    "live: calls the real Claude API (needs ANTHROPIC_API_KEY, costs a few cents)",
+]

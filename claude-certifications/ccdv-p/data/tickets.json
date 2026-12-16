@@ -1,0 +1,30 @@
+[
+  {
+    "id": "T-1001",
+    "account_id": "ACC-1001",
+    "from": "lena.ortiz@brightwater.example",
+    "subject": "Where is SHP-55012?",
+    "body": "Hi, our shipment SHP-55012 was due on Monday and the tracking page still says 'delayed'. We have a promotion starting on the 20th. Can you tell us what is going on and when it will arrive?"
+  },
+  {
+    "id": "T-1002",
+    "account_id": "ACC-1002",
+    "from": "t.reyes@kestrel-outdoor.example",
+    "subject": "Damaged boxes",
+    "body": "Two boxes of our last delivery (SHP-56100) arrived crushed. What do we need to do to get this sorted?"
+  },
+  {
+    "id": "T-1003",
+    "account_id": "ACC-1004",
+    "from": "ada@marlowfinch.example",
+    "subject": "Change of delivery address",
+    "body": "We are moving our warehouse on January 5th. How do we update the delivery address for future shipments?"
+  },
+  {
+    "id": "T-1004",
+    "account_id": "ACC-1003",
+    "from": "priya.n@halden-pharma.example",
+    "subject": "Invoice question",
+    "body": "Our December invoice shows a surcharge we do not recognise. Could you explain what the 'cold chain handling' line is?"
+  }
+]

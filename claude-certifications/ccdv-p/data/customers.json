@@ -1,0 +1,41 @@
+[
+  {
+    "account_id": "ACC-1001",
+    "company": "Brightwater Foods",
+    "contact": "Lena Ortiz",
+    "email": "lena.ortiz@brightwater.example",
+    "plan": "business",
+    "shipments": [
+      {"id": "SHP-55012", "status": "delayed", "eta": "2026-12-19", "carrier": "NorthLine", "note": "Held at Rotterdam hub, customs paperwork incomplete"},
+      {"id": "SHP-55031", "status": "delivered", "eta": "2026-12-10", "carrier": "NorthLine", "note": ""}
+    ]
+  },
+  {
+    "account_id": "ACC-1002",
+    "company": "Kestrel Outdoor",
+    "contact": "Tomás Reyes",
+    "email": "t.reyes@kestrel-outdoor.example",
+    "plan": "standard",
+    "shipments": [
+      {"id": "SHP-56100", "status": "delivered", "eta": "2026-12-12", "carrier": "Vantor Freight", "note": "Signed by front desk; 2 of 14 boxes reported crushed"}
+    ]
+  },
+  {
+    "account_id": "ACC-1003",
+    "company": "Halden Pharma Supplies",
+    "contact": "Priya Natarajan",
+    "email": "priya.n@halden-pharma.example",
+    "plan": "enterprise",
+    "shipments": [
+      {"id": "SHP-57002", "status": "in_transit", "eta": "2026-12-17", "carrier": "ColdChain Express", "note": "Temperature-controlled, 2-8 °C"}
+    ]
+  },
+  {
+    "account_id": "ACC-1004",
+    "company": "Marlow & Finch Books",
+    "contact": "Ada Marlow",
+    "email": "ada@marlowfinch.example",
+    "plan": "standard",
+    "shipments": []
+  }
+]

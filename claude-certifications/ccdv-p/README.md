@@ -1,0 +1,46 @@
+# CCDV-P hands-on labs — the Fernbrook support agent
+
+Labs for the **Claude Certified Developer – Professional** certification. One running project:
+the customer support agent of *Fernbrook Logistics*, a fictional freight company. It reads
+tickets, looks up the customer account, searches a knowledge base and replies. You receive a
+version that works on a good day; each lab takes it one step closer to production.
+
+Each lab is about half a day. Its `starter/` is the previous lab's `solution/`.
+
+| Lab | Exam domains | You build | Status |
+|---|---|---|---|
+| [1. Reliability](labs/lab-01-reliability/) | D2 (20 %) | failure classification, SDK retries, model fallback, stop reasons, circuit breaker | ready |
+| 2. Grounding and change | D2 | retrieval with citations, versioned prompts and rollout, remote MCP server | planned |
+| 3. Observability and incidents | D3, D4 (22 %) | OpenTelemetry traces, token and cost metrics, failure-cohort analysis of 500 traces | planned |
+| 4. Evaluation | D5 (12 %) | golden set, CI gate, LLM-as-judge calibrated against human labels | planned |
+| 5. Guardrails | D7 (11 %) | red team, deterministic controls outside the model, PII redaction | planned |
+| 6. Cost, latency, context | D6, D1 (≈ 15 %) | prompt caching, model cascade, batches, streaming, context editing | planned |
+| 7. Durable multi-agent | D1 (17 %) | supervisor and workers, checkpoints, resume after a crash, approvals | planned |
+| 8. Coding-agent fleet | D8 (10 %) | headless Claude Code, parallel worktrees, AI code review in shadow mode | planned |
+
+## Setup
+
+```bash
+cd claude-certifications/ccdv-p
+uv sync                      # Python 3.11+, installs the pinned SDK and pytest
+export ANTHROPIC_API_KEY=... # your own key
+uv run pytest labs/lab-01-reliability/starter
+```
+
+Without `uv`: `python -m venv .venv`, activate it, `pip install "anthropic==2.22.0" pytest`.
+
+- **Self-check tests are offline** and free: a fake API answers, the real SDK client runs
+  against it. Tests marked `live` call the real API: `uv run pytest -m live ...`.
+- **Models:** `claude-sonnet-5-5` with `claude-haiku-5-5` as fallback. Override with
+  `FERNBROOK_MODEL` and `FERNBROOK_FALLBACK_MODEL`.
+- **Cost:** about one cent per ticket on Sonnet 5.5, at `effort: low`.
+
+## Verified
+
+| | |
+|---|---|
+| SDK | `anthropic` 2.22.0 |
+| Last run against the live API | 2026-12-16 |
+
+All data is fictional. These labs are not affiliated with or endorsed by Anthropic and contain
+no exam content.
