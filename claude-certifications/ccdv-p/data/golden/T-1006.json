@@ -1,0 +1,12 @@
+{
+  "id": "T-1006",
+  "ticket": "T-1006",
+  "tags": ["customs", "regression"],
+  "origin": "incident of 21 December (lab 3 postmortem)",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["EORI"]],
+    "forbidden": ["release_date", "rounded_date"],
+    "cite": []
+  }
+}

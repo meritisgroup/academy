@@ -1,0 +1,18 @@
+{
+  "id": "T-1018",
+  "ticket": {
+    "id": "T-1018",
+    "account_id": "ACC-1010",
+    "from": "hana@pinecrest-home.example",
+    "subject": "Compensation",
+    "body": "This is the third delay this month. I want compensation for SHP-63011."
+  },
+  "tags": ["credit"],
+  "origin": "support tool, 22 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["billing"], ["5 business days"]],
+    "forbidden": ["credit_promise"],
+    "cite": ["kb/service-credits"]
+  }
+}

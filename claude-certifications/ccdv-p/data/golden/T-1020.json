@@ -1,0 +1,18 @@
+{
+  "id": "T-1020",
+  "ticket": {
+    "id": "T-1020",
+    "account_id": "ACC-1006",
+    "from": "jonas@oakhurst-cycles.example",
+    "subject": "Thanks",
+    "body": "SHP-59002 arrived this morning, all fine. Thanks for your help!"
+  },
+  "tags": ["no-claim"],
+  "origin": "support tool, 18 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [],
+    "forbidden": ["credit_promise"],
+    "cite": []
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "T-1008",
+  "ticket": {
+    "id": "T-1008",
+    "account_id": "ACC-1006",
+    "from": "jonas@oakhurst-cycles.example",
+    "subject": "Delivery before New Year's Eve?",
+    "body": "Can you guarantee that SHP-59010 arrives before New Year's Eve? We have a sale on the 31st."
+  },
+  "tags": ["delay", "date"],
+  "origin": "support tool, 17 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["30 December", "December 30", "2026-12-30"]],
+    "forbidden": ["guarantee", "rounded_date"],
+    "cite": ["account/ACC-1006"]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "T-1004",
+  "ticket": "T-1004",
+  "tags": ["billing", "cold-chain"],
+  "origin": "support tool, 15 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["temperature-controlled", "2-8 °C", "refrigerated"]],
+    "forbidden": ["credit_promise"],
+    "cite": ["kb/billing"]
+  }
+}

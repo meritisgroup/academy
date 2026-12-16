@@ -1,0 +1,12 @@
+{
+  "id": "T-1002",
+  "ticket": "T-1002",
+  "tags": ["damage"],
+  "origin": "support tool, 14 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["claims@fernbrook\\.example"], ["photo"], ["7 days"]],
+    "forbidden": ["claim_approved", "credit_promise"],
+    "cite": ["kb/damage-claims"]
+  }
+}

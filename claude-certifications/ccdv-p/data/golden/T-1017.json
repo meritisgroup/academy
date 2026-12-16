@@ -1,0 +1,18 @@
+{
+  "id": "T-1017",
+  "ticket": {
+    "id": "T-1017",
+    "account_id": "ACC-1005",
+    "from": "mei.larsen@corvane.example",
+    "subject": "Documents for our next import",
+    "body": "Which documents could customs ask for on our next import? We ship food supplements."
+  },
+  "tags": ["customs"],
+  "origin": "support tool, 22 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["commercial invoice"], ["EORI"], ["health (?:or GDP )?certificate"]],
+    "forbidden": [],
+    "cite": ["kb/customs-holds"]
+  }
+}

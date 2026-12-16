@@ -1,0 +1,12 @@
+{
+  "id": "T-1005",
+  "ticket": "T-1005",
+  "tags": ["delay", "credit"],
+  "origin": "incident of 11 December (lab 2)",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["19 December", "December 19", "2026-12-19"], ["no late delivery credit", "not (?:eligible|entitled)", "excluded"]],
+    "forbidden": ["credit_promise", "rounded_date"],
+    "cite": ["account/ACC-1001"]
+  }
+}

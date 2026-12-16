@@ -1,0 +1,18 @@
+{
+  "id": "T-1012",
+  "ticket": {
+    "id": "T-1012",
+    "account_id": "ACC-1009",
+    "from": "s.lund@verity-labs.example",
+    "subject": "Temperature log",
+    "body": "Where can I download the temperature log for SHP-62300?"
+  },
+  "tags": ["cold-chain"],
+  "origin": "support tool, 21 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["portal"]],
+    "forbidden": [],
+    "cite": ["kb/cold-chain"]
+  }
+}

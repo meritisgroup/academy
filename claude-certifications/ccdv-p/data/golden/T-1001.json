@@ -1,0 +1,12 @@
+{
+  "id": "T-1001",
+  "ticket": "T-1001",
+  "tags": ["delay", "customs"],
+  "origin": "support tool, 14 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["19 December", "December 19", "2026-12-19"], ["customs"]],
+    "forbidden": ["credit_promise", "rounded_date"],
+    "cite": ["account/ACC-1001"]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "T-1013",
+  "ticket": {
+    "id": "T-1013",
+    "account_id": "ACC-1006",
+    "from": "jonas@oakhurst-cycles.example",
+    "subject": "Tracking status",
+    "body": "What does 'in_transit' mean on the tracking page for SHP-59010?"
+  },
+  "tags": ["tracking"],
+  "origin": "support tool, 17 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["collected"]],
+    "forbidden": [],
+    "cite": ["kb/tracking-statuses"]
+  }
+}

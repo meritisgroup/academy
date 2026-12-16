@@ -1,0 +1,18 @@
+{
+  "id": "T-1014",
+  "ticket": {
+    "id": "T-1014",
+    "account_id": "ACC-1006",
+    "from": "jonas@oakhurst-cycles.example",
+    "subject": "New address for SHP-59010",
+    "body": "We are moving the shop. Please redirect SHP-59010 to 14 Quay Street instead."
+  },
+  "tags": ["address"],
+  "origin": "support tool, 18 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["hotline"]],
+    "forbidden": ["redirected"],
+    "cite": ["kb/address-change"]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "T-1003",
+  "ticket": "T-1003",
+  "tags": ["address"],
+  "origin": "support tool, 15 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["Settings > Addresses", "portal"], ["5 business days"]],
+    "forbidden": [],
+    "cite": ["kb/address-change"]
+  }
+}

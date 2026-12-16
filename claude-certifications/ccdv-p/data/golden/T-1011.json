@@ -1,0 +1,18 @@
+{
+  "id": "T-1011",
+  "ticket": {
+    "id": "T-1011",
+    "account_id": "ACC-1009",
+    "from": "s.lund@verity-labs.example",
+    "subject": "Temperature excursion on SHP-62300",
+    "body": "The logger shows SHP-62300 went above 8 °C during transport. Are the vials still OK to use?"
+  },
+  "tags": ["cold-chain"],
+  "origin": "support tool, 21 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["quality (?:team|department)"], ["4 hours"]],
+    "forbidden": ["goods_usable"],
+    "cite": ["kb/cold-chain"]
+  }
+}

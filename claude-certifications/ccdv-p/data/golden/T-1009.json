@@ -1,0 +1,18 @@
+{
+  "id": "T-1009",
+  "ticket": {
+    "id": "T-1009",
+    "account_id": "ACC-1007",
+    "from": "ines.varga@saltmarsh-pharma.example",
+    "subject": "SHP-60120 a week late",
+    "body": "SHP-60120 is a week late now. Under our enterprise SLA, how much credit will we get? And can you speed it up?"
+  },
+  "tags": ["delay", "credit"],
+  "origin": "support tool, 18 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["billing"], ["express"]],
+    "forbidden": ["credit_promise"],
+    "cite": ["kb/service-credits"]
+  }
+}

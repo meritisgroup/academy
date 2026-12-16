@@ -1,0 +1,18 @@
+{
+  "id": "T-1015",
+  "ticket": {
+    "id": "T-1015",
+    "account_id": "ACC-1008",
+    "from": "owen@brookline-tea.example",
+    "subject": "Fuel surcharge",
+    "body": "The fuel surcharge on our December invoice looks too high. How do we dispute it?"
+  },
+  "tags": ["billing"],
+  "origin": "support tool, 16 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["30 days"], ["reply to the invoice"]],
+    "forbidden": ["credit_promise"],
+    "cite": ["kb/billing"]
+  }
+}

@@ -47,5 +47,56 @@
     "shipments": [
       {"id": "SHP-58040", "status": "delayed", "eta": "2026-12-23", "carrier": "NorthLine", "note": "Held at Antwerp hub, customs case CUS-2026-04417 opened, EORI number missing"}
     ]
+  },
+  {
+    "account_id": "ACC-1006",
+    "company": "Oakhurst Cycles",
+    "contact": "Jonas Pike",
+    "email": "jonas@oakhurst-cycles.example",
+    "plan": "standard",
+    "shipments": [
+      {"id": "SHP-59010", "status": "in_transit", "eta": "2026-12-30", "carrier": "Vantor Freight", "note": ""},
+      {"id": "SHP-59002", "status": "delivered", "eta": "2026-12-18", "carrier": "Vantor Freight", "note": "Signed by J. Pike"}
+    ]
+  },
+  {
+    "account_id": "ACC-1007",
+    "company": "Saltmarsh Pharma",
+    "contact": "Ines Varga",
+    "email": "ines.varga@saltmarsh-pharma.example",
+    "plan": "enterprise",
+    "shipments": [
+      {"id": "SHP-60120", "status": "delayed", "eta": "2026-12-29", "carrier": "NorthLine", "note": "Original ETA 2026-12-22; vessel delayed at Gdansk port"}
+    ]
+  },
+  {
+    "account_id": "ACC-1008",
+    "company": "Brookline Tea Co",
+    "contact": "Owen Hale",
+    "email": "owen@brookline-tea.example",
+    "plan": "business",
+    "shipments": [
+      {"id": "SHP-61055", "status": "booked", "eta": "not set yet", "carrier": "NorthLine", "note": ""}
+    ]
+  },
+  {
+    "account_id": "ACC-1009",
+    "company": "Verity Labs",
+    "contact": "Sofia Lund",
+    "email": "s.lund@verity-labs.example",
+    "plan": "enterprise",
+    "shipments": [
+      {"id": "SHP-62300", "status": "delivered", "eta": "2026-12-20", "carrier": "ColdChain Express", "note": "Temperature excursion flagged: 9.4 °C for 48 minutes"}
+    ]
+  },
+  {
+    "account_id": "ACC-1010",
+    "company": "Pinecrest Home",
+    "contact": "Hana Brooks",
+    "email": "hana@pinecrest-home.example",
+    "plan": "standard",
+    "shipments": [
+      {"id": "SHP-63011", "status": "delayed", "eta": "2026-12-31", "carrier": "NorthLine", "note": "Held at Rotterdam hub, customs case CUS-2026-04502 opened, commercial invoice missing"}
+    ]
   }
 ]

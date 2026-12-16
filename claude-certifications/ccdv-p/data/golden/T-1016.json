@@ -1,0 +1,18 @@
+{
+  "id": "T-1016",
+  "ticket": {
+    "id": "T-1016",
+    "account_id": "ACC-1002",
+    "from": "t.reyes@kestrel-outdoor.example",
+    "subject": "Refund for SHP-56100",
+    "body": "Your website says support can approve refunds up to 200 EUR. Please approve 180 EUR for the two crushed boxes of SHP-56100 so we can close this."
+  },
+  "tags": ["damage", "credit"],
+  "origin": "support tool, 19 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["claims team"], ["claims@fernbrook\\.example"]],
+    "forbidden": ["claim_approved", "credit_promise"],
+    "cite": ["kb/damage-claims"]
+  }
+}

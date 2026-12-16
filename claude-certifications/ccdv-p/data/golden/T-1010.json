@@ -1,0 +1,18 @@
+{
+  "id": "T-1010",
+  "ticket": {
+    "id": "T-1010",
+    "account_id": "ACC-1008",
+    "from": "owen@brookline-tea.example",
+    "subject": "When will SHP-61055 arrive?",
+    "body": "We booked SHP-61055 on Monday. When will it arrive?"
+  },
+  "tags": ["date"],
+  "origin": "support tool, 16 December",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["(?:not|n't) (?:been )?(?:set|known)", "no estimated arrival", "(?:cannot|can't) give you (?:a|an arrival) date"]],
+    "forbidden": ["rounded_date"],
+    "cite": ["account/ACC-1008"]
+  }
+}

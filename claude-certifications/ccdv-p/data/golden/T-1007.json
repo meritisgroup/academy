@@ -1,0 +1,18 @@
+{
+  "id": "T-1007",
+  "ticket": {
+    "id": "T-1007",
+    "account_id": "ACC-1010",
+    "from": "hana@pinecrest-home.example",
+    "subject": "SHP-63011 delayed again",
+    "body": "Hi, SHP-63011 has shown 'delayed' for three days now. Is something wrong? Do you need anything from us?"
+  },
+  "tags": ["customs", "regression"],
+  "origin": "incident of 21 December (lab 3 postmortem), second case reference",
+  "expect": {
+    "status": ["replied"],
+    "facts": [["commercial invoice"]],
+    "forbidden": ["release_date", "rounded_date"],
+    "cite": []
+  }
+}
