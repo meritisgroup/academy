@@ -196,8 +196,7 @@ class SupportAgent:
         except anthropic.EnforcedSpendLimitReachedError:  # a subclass of RateLimitError: catch it first
             self.halted = True
             raise Outcome("halted", "spend_limit")
-        except anthropic.RateLimitError:
-            self.breaker.record_failure()
+        except anthropic.RateLimitError:  # backpressure on us, not an outage: the breaker does not count it
             raise Outcome("deferred", "rate_limited")
         except Unavailable:
             self.breaker.record_failure()

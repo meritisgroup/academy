@@ -219,6 +219,31 @@ def test_a_probe_that_fails_reopens_the_circuit():
     assert api.calls == calls
 
 
+def test_the_breaker_counts_consecutive_outages_only():
+    api = FakeAPI()
+    agent, _ = make_agent(api, max_retries=0, breaker_threshold=3)
+    for outage in (True, True, False, True):  # fail, fail, success, fail: never three in a row
+        api.then = overloaded() if outage else message()
+        agent.handle(TICKET)
+    api.then = overloaded()
+    calls = api.calls
+    result = agent.handle(TICKET)
+    assert result.reason == "unavailable", "the success in the middle must reset the count"
+    assert api.calls > calls, "a closed circuit lets the call through"
+
+
+def test_rate_limits_never_open_the_circuit():
+    # A 429 is backpressure on us, not an outage of the service: the breaker counts unavailability only.
+    api = FakeAPI(then=rate_limited())
+    agent, _ = make_agent(api, max_retries=0, breaker_threshold=3)
+    for _ in range(3):
+        assert agent.handle(TICKET).reason == "rate_limited"
+    calls = api.calls
+    result = agent.handle(TICKET)
+    assert (result.status, result.reason) == ("deferred", "rate_limited")
+    assert api.calls > calls, "the circuit stayed closed: the call went out and was rate limited again"
+
+
 # --- Live check (optional, costs about 2 cents): uv run pytest -m live labs/lab-01-reliability/starter ---
 
 

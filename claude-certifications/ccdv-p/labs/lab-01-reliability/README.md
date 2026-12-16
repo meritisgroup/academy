@@ -21,8 +21,8 @@ Your job: make every way a call can end lead to the right handling.
 
 ```bash
 cd claude-certifications/ccdv-p
-uv sync                                              # or: pip install -e . in a venv
-uv run pytest labs/lab-01-reliability/starter        # 1 passed, 15 failed: your to-do list
+uv sync                                              # no uv? see the pip line in the ccdv-p README (Setup)
+uv run pytest labs/lab-01-reliability/starter        # 1 passed, 17 failed: your to-do list
 ```
 
 Read `starter/fernbrook/agent.py` (about 100 lines) and `starter/tests/test_lab01.py`. The
@@ -39,7 +39,7 @@ The SDK already retries `429`, `5xx`, `529` and timeouts, with exponential backo
 the `retry-after` header. `_call_model` wraps it in its own loop: retries multiply (5 × 3 = 15
 calls), and a `400` is retried although it will fail the same way every time.
 
-- Remove the hand-written loop. Set `max_retries` and `timeout` from `Config` with
+- Remove the hand-written loop. Set `max_retries` and `timeout_s` from `Config` with
   `client.with_options(...)`.
 - Catch the SDK's typed exceptions, **most specific first**, and map them to a `Result`:
   `failed / client_error` for a 4xx, `deferred / rate_limited` for a 429.
@@ -51,7 +51,8 @@ calls), and a `400` is retried although it will fail the same way every time.
 When the primary model is overloaded (`529`), returns a `5xx` or times out, try the fallback
 model (`Config.fallback_model`) before giving up with `deferred / unavailable`.
 
-Do **not** fall back on a `429`: a rate limit is backpressure, and the answer is to slow down.
+Do **not** fall back on a `429`: a rate limit is *backpressure* (the server telling you to send
+less, not that it is broken), and the answer is to slow down.
 A spend limit (`enforced_spend_limit_reached`) is different again: nothing will succeed until
 someone raises it, so `halted / spend_limit` for this ticket **and every later one**, without
 calling the API.
@@ -71,16 +72,41 @@ An HTTP 200 is not a success. Branch on `response.stop_reason`:
 ### Step 4 — Stop hammering an API that is down
 
 Add a circuit breaker: after `breaker_threshold` consecutive unavailable tickets, the circuit
-**opens** and tickets are deferred (`circuit_open`) without any call. After
+**opens** and tickets are deferred (`circuit_open`) without any call. Only outages count, and
+only consecutive ones: a success resets the count, and a `429` is backpressure, not an outage,
+so it never feeds the breaker. After
 `breaker_cooldown_s`, one probe goes through: success closes the circuit, failure reopens it.
 The tests pass a fake clock to `SupportAgent(clock=...)`.
+
+### The reasons the tests assert
+
+Each ending is a `Result(status, reason)`. Use these exact strings:
+
+| `status` / `reason` | When |
+|---|---|
+| `replied` | `end_turn` (or `stop_sequence`): the reply was sent |
+| `escalated` / `truncated` | `max_tokens` twice: the reply is cut off even with `retry_max_tokens` |
+| `escalated` / `turn_limit` | the tool loop used all `max_turns` calls without an `end_turn` (a model that keeps asking for tools ends here) |
+| `escalated` / `context_window` | `model_context_window_exceeded` |
+| `escalated` / `refusal:<category>` | `refusal`; `<category>` comes from `stop_details.category` (`refusal:unspecified` if absent) |
+| `deferred` / `rate_limited` | a `429` that survived the SDK's retries |
+| `deferred` / `unavailable` | both models failed with 5xx, 529, timeout or network error |
+| `deferred` / `circuit_open` | the breaker is open: no call was made |
+| `failed` / `client_error` | any other 4xx: our request is wrong |
+| `halted` / `spend_limit` | monthly spend limit: this ticket and every later one |
+
+Four words used above. **Effort** (`output_config={"effort": ...}`) is how much work the model
+puts into an answer: lower is cheaper and faster. **Adaptive thinking** means the model decides
+by itself whether and how long to think before answering, and those thinking tokens count
+against `max_tokens`. **Backpressure** is a signal from the server to slow down (a `429`), as
+opposed to an outage. A **circuit breaker** stops calls to a service that keeps failing.
 
 ### Check
 
 ```bash
-uv run pytest labs/lab-01-reliability/starter                 # 16 passed
-uv run pytest -m live labs/lab-01-reliability/starter         # real API, about 2 cents
-uv run python -m fernbrook T-1001 T-1002                      # from starter/: watch it work
+uv run pytest labs/lab-01-reliability/starter                 # 18 passed
+uv run pytest -m live labs/lab-01-reliability/starter         # live: needs ANTHROPIC_API_KEY, about 2 cents
+uv run python -m fernbrook T-1001 T-1002                      # live: needs ANTHROPIC_API_KEY, about 2 cents; from starter/
 ```
 
 Then compare with `solution/`. Its `agent.py` opens with a table of every outcome and its
