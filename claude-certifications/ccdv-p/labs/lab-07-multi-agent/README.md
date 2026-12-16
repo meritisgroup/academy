@@ -151,9 +151,10 @@ What the live API showed when this lab was written (16 December 2026, `T-1002`, 
   checker 3.2 to 3.4 s, the drafter 3.1 to 3.8 s): the gain is bounded by the slower worker. The first run with a new
   schema also pays its compilation.
 - **Structured output with tools.** `output_config.format` with a JSON schema and `strict` tools worked on Haiku 5.5
-  and Sonnet 5.5, across a tool round trip. The documentation lists citations as incompatible with structured
-  outputs; the tool results here are citable `search_result` blocks, and the API accepted them and answered with
-  plain JSON, without citations. The reply writer, without a schema, cites.
+  and Sonnet 5.5, across a tool round trip. The documentation says the API returns a 400 when citations are enabled
+  together with `output_config.format`. A `document` block with `citations` enabled does return that 400 ("Citations
+  cannot be enabled when output format is set"). Citable `search_result` blocks, in a tool result or at the top of a
+  user message, are not rejected: the API accepted them and answered with plain JSON, without citations. The reply writer, without a schema, cites.
 - **What the models wrote.** Given a free `status` string, Haiku 5.5 wrote a 47-word paragraph about what it could
   not see in the photos; the enum fixed it. The checker found the missing photo (contents of box 11) from the file
   names. Opus 5.5 added, unprompted, that the claims team still decides on the claim.
@@ -170,7 +171,8 @@ What the live API showed when this lab was written (16 December 2026, `T-1002`, 
   model-change question. What stays yours either way: the idempotency of your own side effects (a custom tool runs in
   your code), the business rules, the screen where a person approves. It is in beta, sessions run in a container,
   and a session's cost includes its running time. The Claude Agent SDK is the other way to buy less: Claude Code's
-  agent loop and subagents in your own process; the process, and what survives it, stay yours.
+  agent loop and subagents as a library, in a process you operate (it runs the Claude Code binary); the process, and
+  what survives it, stay yours.
 - **Two pods, one claim.** Nothing stops two pods from resuming the same ticket at once. Add a lease to the `runs`
   row (owner, expiry), taken in a transaction before any step.
 - **The approvals screen.** `SELECT * FROM approvals WHERE approved IS NULL` is Irene's inbox. Add an expiry: a

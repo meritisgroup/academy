@@ -92,8 +92,10 @@ handling: write yours before you read it.
   tokens count against `max_tokens` too.
 - The SDK retries a spend-limit `429` like any other `429` before your code sees it. What would
   it take to avoid those calls?
-- On Claude Opus 5.5 and Sonnet 5.5, the server-side `fallbacks` parameter (beta) re-runs a
-  refused request on another model inside the same call. When is that the right answer to a
+- On Claude Opus 5.5 and Sonnet 5.5, the server-side `fallbacks` parameter (beta header
+  `server-side-fallback-2026-07-01`) re-runs a refused request on another model inside the same call, but only on a
+  target the model permits (`allowed_fallback_models` in the Models API: `claude-sonnet-5` for Sonnet 5.5,
+  `claude-opus-5` and `claude-opus-4-8` for Opus 5.5); Haiku 5.5 does not support it (400). When is that the right answer to a
   refusal, and when is a human the right answer?
 
 ## What the exam asks about this

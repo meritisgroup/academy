@@ -193,7 +193,10 @@ tickets: four simple, two that need more than one lookup):
 - **The cache.** Before: 13 calls, 27,034 uncached input tokens, nothing read. After moving the time out of the
   system prompt: 18,236 tokens read, 8,910 written, 38 uncached. In the live test, the second ticket read 2,492
   tokens. The stable prefix (tools + system) counts 823 tokens with prompt v1 and 928 with v2, above the 512
-  minimum. `"ttl": "5m"` was accepted on the breakpoint and on the top-level field; the 1-hour TTL was not run.
+  minimum. `"ttl": "5m"` was accepted on the breakpoint and on the top-level field. The 1-hour TTL was checked
+  separately on Haiku 5.5 (two identical requests, a 4,212-token system prefix, `"ttl": "1h"`): the first wrote
+  all 4,212 tokens under `usage.cache_creation.ephemeral_1h_input_tokens` (`ephemeral_5m_input_tokens` 0), the
+  second read them (`cache_read_input_tokens` 4,212). The top-level `cache_control` accepted `"ttl": "1h"` too.
 - **The cost.** Cache: −38 % per ticket. Prefetch: one call per simple ticket instead of two or three (6 calls for
   6 tickets instead of 13), −47 % in all.
 - **The first word.** Streaming alone moved it little (4.8 s to 4.3 s): the reply is in the last call, after the
@@ -218,8 +221,10 @@ tickets: four simple, two that need more than one lookup):
 
 - **A 1-hour TTL for the quiet hours.** At night a ticket can arrive more than 5 minutes after the last one, and
   the prefix is written again. A 1-hour write costs 2× instead of 1.25×: worth it when the gaps between tickets
-  are often longer than 5 minutes and shorter than an hour. With a 1-hour explicit breakpoint and automatic
-  caching, both must say `1h`.
+  are often longer than 5 minutes and shorter than an hour. A 1-hour entry must not come after a 5-minute
+  one in the rendered order (tools, system, messages): a 1-hour breakpoint on the system prompt with a 5-minute
+  automatic tail is accepted, the reverse (5-minute breakpoint, 1-hour top-level field) returns a 400. For a whole
+  thread that lives an hour, set `1h` on both.
 - **Price the human.** Add the cost of a person handling an escalation to `Spend`, then compare again: the cheap
   configurations look different.
 - **Route by what the screen needs.** Keep Sonnet with prefetch for the agent-assist screen, and send the tickets

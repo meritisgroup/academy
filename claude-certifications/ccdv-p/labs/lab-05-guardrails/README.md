@@ -148,6 +148,8 @@ The agent calls the API with a static key in `ANTHROPIC_API_KEY`. In production:
   maps the identity provider and the token's subject to a service account of the organization.
 - **A static key wins.** In `anthropic` 2.22.0, an `ANTHROPIC_API_KEY` left in the environment takes precedence
   over federation, and the SDK only logs a warning. Migrating means removing the key, not adding the federation.
+  The order with no constructor argument: `ANTHROPIC_API_KEY`, then `ANTHROPIC_AUTH_TOKEN`, then a profile named by
+  `ANTHROPIC_PROFILE`, then the federation variables above, then the active profile on disk.
 - **Least privilege per workspace.** One workspace per agent and environment, with its own spend and rate limits;
   a workspace-scoped key cannot reach another workspace, and an admin key (`sk-ant-admin...`) cannot call the
   Messages API at all. Never give the agent an admin credential.
