@@ -1,0 +1,13 @@
+{
+  "id": "TH-3001",
+  "account_id": "ACC-1001",
+  "from": "lena.ortiz@brightwater.example",
+  "origin": "support tool, 14-18 December: one customer, one shipment, five messages",
+  "messages": [
+    {"subject": "Where is SHP-55012?", "body": "Hi, SHP-55012 was due on Monday and the tracking page still says 'delayed'. Our promotion starts on the 20th. What is going on?"},
+    {"subject": "Re: Where is SHP-55012?", "body": "Thanks. Which documents does customs need from us, exactly?"},
+    {"subject": "Re: Where is SHP-55012?", "body": "We sent the commercial invoice this morning. How long does clearance usually take after that, and who sets the new arrival date?"},
+    {"subject": "Re: Where is SHP-55012?", "body": "If it misses the 20th, do we get a credit for the delay? We are on the business plan."},
+    {"subject": "Re: Where is SHP-55012?", "body": "One more thing: was our other shipment, SHP-55031, delivered complete? And how do we send future deliveries to our new dock?"}
+  ]
+}
