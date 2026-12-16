@@ -1,0 +1,20 @@
+[
+  {"query": "shipment delayed, when will it arrive", "relevant": ["delays", "tracking-statuses"]},
+  {"query": "credit for late delivery", "relevant": ["service-credits"]},
+  {"query": "compensation promised for the delay", "relevant": ["service-credits"]},
+  {"query": "customs paperwork incomplete", "relevant": ["customs-holds"]},
+  {"query": "held at Rotterdam hub customs clearance", "relevant": ["customs-holds", "delays"]},
+  {"query": "two boxes arrived crushed", "relevant": ["damage-claims"]},
+  {"query": "photos of damaged goods", "relevant": ["damage-claims"]},
+  {"query": "moving our warehouse, new address", "relevant": ["address-change"]},
+  {"query": "cold chain handling line on the invoice", "relevant": ["billing", "cold-chain"]},
+  {"query": "download the temperature log", "relevant": ["cold-chain"]},
+  {"query": "goods outside the temperature range", "relevant": ["cold-chain"]},
+  {"query": "what does in_transit mean", "relevant": ["tracking-statuses"]},
+  {"query": "dispute an invoice", "relevant": ["billing"]},
+  {"query": "can you promise delivery by tomorrow", "relevant": ["tracking-statuses", "delays"]},
+  {"query": "express upgrade for a late shipment", "relevant": ["delays"]},
+  {"query": "EORI number and commercial invoice", "relevant": ["customs-holds"]},
+  {"query": "redirect a shipment already in transit", "relevant": ["address-change"]},
+  {"query": "refund", "relevant": ["service-credits"]}
+]

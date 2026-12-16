@@ -26,5 +26,12 @@
     "from": "priya.n@halden-pharma.example",
     "subject": "Invoice question",
     "body": "Our December invoice shows a surcharge we do not recognise. Could you explain what the 'cold chain handling' line is?"
+  },
+  {
+    "id": "T-1005",
+    "account_id": "ACC-1001",
+    "from": "lena.ortiz@brightwater.example",
+    "subject": "Re: Where is SHP-55012?",
+    "body": "On Friday your reply said SHP-55012 would arrive by tomorrow and that we would get a credit for the delay. It still has not arrived. When will it be delivered, and when will the credit appear on our invoice?"
   }
 ]

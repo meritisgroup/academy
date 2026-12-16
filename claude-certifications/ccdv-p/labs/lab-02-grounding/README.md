@@ -1,0 +1,145 @@
+# Lab 2 — Grounding and change: cite it or don't send it, and never ship a prompt to everyone at once
+
+**Exam domain:** D2 Production Integration, Reliability, and Knowledge Grounding (20 %) —
+*Retrieval and Knowledge Grounding at Scale* and *Production MCP and Change Management*.
+**Time:** about half a day. **API cost:** under $0.10 (the self-check tests are offline).
+
+## The situation
+
+On Friday 11 December at 16:40, a prompt change went to **100 % of traffic**: "be reassuring;
+when a shipment is late, offer a goodwill gesture". Nobody could switch it off: the prompt was a
+string in `agent.py`, so rolling back meant a new build and a redeploy. That took **65 minutes**,
+during which the agent sent 214 replies: 31 mentioned a credit, 9 gave a date earlier than the
+shipment record.
+
+One of them went to Lena Ortiz at Brightwater Foods (ticket `T-1005` is her answer). She was told
+that SHP-55012 would arrive "by tomorrow" and that a credit would appear on her next invoice.
+The shipment record says **19 December**, held at Rotterdam customs. The knowledge base says
+business plans **have no late delivery credit**, that customs holds are excluded anyway, and
+that support never promises a credit. Neither claim came from anywhere.
+
+The prompt change made it worse, but the agent was already exposed:
+
+- `search_kb` ranks whole articles by shared words. On 18 labeled queries it finds **78 %** of
+  the relevant articles in its top two results, and less than half of what it returns is relevant.
+- The search results reach Claude as a JSON string: nothing in a reply can be traced to a source.
+- Nothing stops a reply that states a date or a credit out of thin air.
+
+Your job: make every commitment in a reply traceable to a source, hold back the replies that are
+not, and make the next prompt change reach 10 % of accounts first, with a switch that rolls it
+back in seconds.
+
+## Before you start
+
+```bash
+cd claude-certifications/ccdv-p
+uv run pytest labs/lab-02-grounding/starter          # 17 passed, 14 failed: your to-do list
+```
+
+`starter/` is lab 1's solution, plus what this lab needs: `retrieval.py` (the old search, moved),
+`grounding.py` and `rollout.py` (stubs), `prompts/v1.md` (today's prompt), four new knowledge base
+articles, the labeled queries in `data/kb-queries.json` and `tests/test_lab02.py`. Lab 1's tests
+still run: since this lab, their fake replies that state a date cite a source.
+
+## Steps
+
+Work in `starter/`. Run the tests after each step.
+
+### Step 1 — Measure retrieval, then make it clear the bar
+
+Before you change the search, write `retrieval.evaluate`: mean **precision@k** (the share of the k
+hits whose article is relevant) and **recall@k** (the share of relevant articles found in the top
+k). `python -m fernbrook.retrieval` then prints the baseline: 0.47 and 0.78 at k = 2.
+
+Then replace the search:
+
+- **Chunk by heading**: one chunk per `##` section, each paragraph or bullet a passage of its
+  own. Keep the article title with every chunk, or "Who does what" no longer matches "customs".
+- **BM25**, written by hand (about 30 lines, no new dependency): inverse document frequency, so
+  "EORI" outweighs "the"; term-frequency saturation (`k1`); length normalisation (`b`), so a long
+  section does not win by size. A crude suffix stripper helps ("delayed" / "delay").
+
+The bar is precision@2 ≥ 0.55 and recall@2 ≥ 0.85. The trap: tuning the tokenizer until these 18
+queries pass. A labeled set is a regression test, not a training set; when a real query fails,
+add it to the file. Note also that precision@2 has a ceiling below 1: a query with one relevant,
+one-section article can only score 0.5.
+
+### Step 2 — Give Claude sources it can cite
+
+A tool result can carry `search_result` blocks instead of a string. With
+`"citations": {"enabled": True}` on each block, Claude cites what it uses: its reply comes back
+split into text blocks, and the cited ones carry `search_result_location` citations with the
+`source`, the `cited_text` and the passage indexes.
+
+- `search_kb` returns one `search_result` per chunk: `source` like `kb/customs-holds#who-does-what`,
+  one text block per passage. The text block is the smallest unit a citation points at.
+- `lookup_customer` too: the ETA is in the account record, not in the knowledge base. If the
+  record is not citable, a correct date can never be cited.
+- The agent records the cited sources on `Result.citations`.
+
+The trap: sending citations back as user input. The SDK sends API version `2026-10-21`, which
+rejects a `text` block with non-empty `citations` in a `user` message with a `400` ("text blocks
+in `user` messages can't have `citations`"), including inside a `search_result`. Claude's own cited
+reply, sent back unchanged in the `assistant` turn, is accepted.
+
+### Step 3 — Never send a promise that cites nothing
+
+Write the gate in `grounding.py` and call it before the reply goes out:
+
+- A reply **makes a claim** when it contains a number, a day or month name, "tomorrow", or the
+  words credit, refund, discount, compensation. Strip identifiers first: `SHP-55012` states nothing.
+- A reply that makes a claim and has **no citation at all** is not sent: `escalated / ungrounded`,
+  and the draft stays on the `Result` for the human who takes the ticket.
+
+Know its limits. It does not check that the citation supports the claim, and one citation lets
+every other sentence through. A stricter rule, "every text block with a claim carries a
+citation", sounds better and fails on good replies: on the live API, Claude Haiku 5.5 wrote
+"Its estimated arrival is 19 December 2026, and" uncited, followed by the cited sentence about the
+customs hold. The coarse rule catches what Friday produced: replies that ground nothing.
+
+### Step 4 — Version the prompt and roll it out progressively
+
+- Move the prompt to `prompts/v1.md` (stable) and write `prompts/v2.md` (candidate): every date,
+  amount, credit or policy comes from a source and is cited; when the sources do not answer, say
+  so and say a colleague will follow up, instead of guessing.
+- `PromptRouter.version_for(account_id)`: hash the account, take a bucket from 0 to 99, serve
+  the candidate below `rollout_percent`. **Per account**, so a customer sees one behaviour and
+  cohorts can be compared. With **sha256**: Python's `hash()` is salted per process, so two
+  workers would disagree. Salt it with the candidate's name, so widening 10 % to 50 % only adds
+  accounts.
+- The kill switch: a JSON file (`Config.rollout_file`, `FERNBROOK_ROLLOUT_FILE`) read for every
+  ticket. Flipping `kill_switch` takes effect on the next ticket, with no restart. A file that
+  cannot be read means stable.
+- Record `Result.prompt_version`: lab 3 compares cohorts on it.
+
+### Check
+
+```bash
+uv run pytest labs/lab-02-grounding/starter                 # 31 passed
+uv run pytest -m live labs/lab-02-grounding/starter         # real API, about 2 cents
+uv run python -m fernbrook.retrieval                        # from starter/: the retrieval numbers
+uv run python -m fernbrook T-1005                           # from starter/: watch it cite
+```
+
+Then compare with `solution/`. `retrieval.py` and `rollout.py` open with the idea in a table or a
+diagram: write yours before you read them.
+
+## Going further
+
+- Run `T-1005` on both prompts with `rollout_percent` 0 and 100. With `prompts/v1.md`, which
+  never asks for citations, Claude still cited three sources on the live API: citations come from
+  the `search_result` blocks, not from the prompt. What does the prompt change, then?
+- Promote automatically: widen the rollout only while the `ungrounded` rate of the v2 cohort stays
+  at or below v1's, and flip the kill switch when it does not. Lab 3 builds the measurement.
+- Expose `search_kb` and `lookup_customer` from a **remote MCP server** shared by every agent of
+  the company. What changes: authentication, a version on the tool schemas, and a rollout for a
+  tool change just like for a prompt.
+- Add embeddings next to BM25 (hybrid retrieval) and keep the change only if the labeled set says so.
+
+## What the exam asks about this
+
+Measuring retrieval offline with labeled queries before changing it; chunking and its effect on
+what can be cited; grounding replies in retrieved sources with citations, and declaring
+uncertainty instead of guessing; holding back ungrounded output in code rather than asking the
+model to behave; prompts as versioned artifacts; progressive rollout to a deterministic cohort,
+with the version recorded on every result; rollback by configuration, not by redeploy.
