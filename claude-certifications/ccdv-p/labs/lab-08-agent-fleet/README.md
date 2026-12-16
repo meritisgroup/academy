@@ -2,9 +2,9 @@
 
 **Exam domain:** D8 Agent Fleet Operations for Software Delivery (10 %) — *parallel agents and task decomposition*,
 *verification and AI code review*, *unattended and event-driven runs*, *organization-wide configuration*.
-**Time:** about half a day. **API cost:** about 1 cent for the live test, about 1 cent per run of
-`python -m fernbrook.fleet` on two tasks (the self-check tests are offline). **Needs:** Claude Code installed; it
-uses your `ANTHROPIC_API_KEY`.
+**Time:** half a day to a day. **API cost:** about 1 cent for the live test, about 1 cent per run of
+`python -m fernbrook.fleet` on two tasks (the self-check tests are offline). **Needs:** Claude Code installed (for the
+live commands only); it uses your `ANTHROPIC_API_KEY`.
 
 ## The situation
 
@@ -33,9 +33,25 @@ first responder Nadia asked for.
 
 ```bash
 cd claude-certifications/ccdv-p
-uv run pytest labs/lab-08-agent-fleet/starter          # 125 passed, 34 failed: your to-do list
+uv run pytest labs/lab-08-agent-fleet/starter          # 233 passed, 91 failed: your to-do list
 claude --version                                       # the lab was written against Claude Code 2.1.350
 ```
+
+Claude Code is needed only for the live commands. Install it as the Claude Code documentation describes: the native
+build (`claude install` switches an npm install to it; on Windows it is `%USERPROFILE%\.local\bin\claude.exe`) or
+`npm install -g @anthropic-ai/claude-code` (on Windows it puts `claude.cmd` in npm's global folder). Either must be on
+`PATH`: the fleet looks it up as `claude` (`Config.claude_bin`).
+
+Words this lab uses. **Worktree**: a second working folder of the same git repository, on its own branch (`git worktree
+add`): two agents edit different folders and share one history. **Rebase**: replay a branch's commits on top of the
+current tip of main. **Fast-forward** (`git merge --ff-only`): move main to the branch tip only if main is an ancestor
+of it, so no merge commit is made and main is never rewritten. **Headless**: `claude -p`, one prompt, no terminal
+session. **`dontAsk`**: a permission mode where a tool the allowlist does not name is denied instead of asked about.
+**`subtype`**: the field of the CLI's JSON result that says how the run ended (`success`, `error_max_turns`,
+`error_max_budget_usd`). **PreToolUse hook**: a program Claude Code runs before a tool call; exit code 2 blocks the
+call. **Managed settings**: settings the IT department deploys to the machine, which users and repositories cannot
+override. **Shadow mode**: the AI reviewer reviews every pull request and its verdict is logged next to the human one,
+but it gates nothing.
 
 `starter/` is lab 7's solution, plus what this lab needs:
 
@@ -46,8 +62,8 @@ claude --version                                       # the lab was written aga
 | `fernbrook/responder.py` | the CI first responder: its brief, `ResponderRun`, a `FileOutbox`, `reproduce`. TODO: `Responder.handle` |
 | `fleet/.claude/settings.json`, `fleet/.claude/hooks/guard.py` | the organization's project settings, copied into every worktree: empty, and a hook that lets everything through |
 | `fleet/managed-settings.example.json` | what the IT department would deploy on every machine: empty |
-| `Config` | `fleet_*`, `responder_*`, `review_*`, `oncall_address` (declared, unused) |
-| `data/fleet/` | `backlog.json` (four tasks, each with the files it touches and its checks), `reviews.jsonl` (40 past PRs: the human verdict, the AI reviewer's findings; `data/generate_reviews.py` rebuilds it), `incidents/CI-0412.json` and its log |
+| `Config` | `fleet_*`, `responder_*`, `review_*`, `oncall_address`. The file tools of `fleet_tools` and `responder_tools` are scoped to the worktree (`Read(./**)`, `Edit(./**)`): a bare `Read` or `Edit` reaches every path you can |
+| `data/fleet/` (in `ccdv-p/data/`, shared by all labs) | `backlog.json` (four tasks, each with the files it touches and its checks), `reviews.jsonl` (40 past PRs: the human verdict, the AI reviewer's findings; `data/generate_reviews.py` rebuilds it), `incidents/CI-0412.json` and its log |
 
 The agents work **on this code base**: the fleet copies the lab folder's `fernbrook/`, `tests/` and `conftest.py`
 into a scratch repository and gives every task a git worktree of it. The tests never call Claude Code: a fake
@@ -63,11 +79,16 @@ Work in `starter/`. Run the tests after each step.
 Every task in `backlog.json` declares the files it `touches`. That list is what makes a conflict predictable before
 any agent starts.
 
-- **Waves.** Two tasks that touch the same file never run at the same time. Put each task in the first wave where no
-  task touches one of its files; a later wave starts from the main branch the earlier waves merged into. FB-304 adds
-  a test to the file FB-302 creates and changes the module FB-303 changes: it waits.
+- **Waves.** Two tasks that touch the same file never run at the same time. Put each task one wave after the last
+  earlier task it shares a file with (wave 1 if there is none); a later wave starts from the main branch the earlier
+  waves merged into. FB-304 adds a test to the file FB-302 creates and changes the module FB-303 changes: it waits.
+  A task listed later never jumps ahead of an earlier one it conflicts with, even into a wave that has room.
+- **A task whose predecessor did not merge does not run.** FB-304 is written against what FB-302 adds. If FB-302 ended
+  `turn_limit`, an agent on FB-304 would edit a file that is not there and spend its budget on it: the status is
+  `skipped`, with the id it waited for, and no agent starts. The chain goes on: whatever shares a file with a skipped
+  task is skipped too.
 - **A scratch repository, one worktree per task.** The fleet copies the code base into a new repository with no
-  remote, and refuses to run inside a git checkout (yours, for a start). Each task gets `git worktree add -b
+  remote, and refuses to run inside a git checkout (yours, for a start), before it creates anything there. Each task gets `git worktree add -b
   fleet/<id>`: its own files and its own branch on one shared history. Create the worktrees one after the other, then
   start the agents in parallel.
 - **A capped, headless command.** `claude -p` with `--output-format json`, a cheap `--model`, `--max-turns`,
@@ -84,6 +105,14 @@ Traps:
   `--max-budget-usd` nothing stops it before the invoice does. Both caps end the run with an error result: plan for it.
 - **`--dangerously-skip-permissions` to stop the prompts.** The prompts stop because nothing is checked any more.
   `dontAsk` with an allowlist stops them too.
+- **A bare `Edit` or `Read` in the allowlist.** It allows every path the user can write or read, `~/.ssh` included.
+  Scope the file tools to the worktree (`Edit(./**)`), and deny the credential folders in the settings (`Read(~/.ssh/**)`).
+  Do not deny all of `Read(~/**)`: the scratch repository is usually under your home, and the agents could not read
+  their own worktree. Rule syntax for paths is Claude Code's, not something `claude --help` lists: check the
+  permissions documentation for your version.
+- **Agent code runs with your key.** After the agent, pytest runs the code it wrote on your machine. `checks_pass`
+  starts it without any `ANTHROPIC_*` variable. The responder's own `Bash(python -m pytest *)` runs inside the agent's
+  process, which needs the key, so that one still sees it: run unattended agents with a key that has a spend limit.
 
 ### Step 2 — Verify, then merge one branch at a time
 
@@ -119,13 +148,31 @@ working tree. Then `fleet/managed-settings.example.json`: what IT deploys to eve
 `C:\Program Files\ClaudeCode\` on Windows), which users cannot override: `disableBypassPermissionsMode`, managed hooks
 and permission rules only, an MCP server allowlist, and the telemetry variables in `env`.
 
+The managed hook runs `python /etc/claude-code/hooks/guard.py`, and **that file does not exist until IT deploys it**:
+copy `fleet/.claude/hooks/guard.py` there with the managed settings (same pipeline, same version). With
+`allowManagedHooksOnly`, a managed hook whose script is missing makes every `Bash` call fail closed: nothing runs. It
+points at an absolute path on purpose: a path under `$CLAUDE_PROJECT_DIR` would be a script the repository, and so
+the agent, can rewrite. Adjust the path on Windows (`C:\Program Files\ClaudeCode\hooks\guard.py`).
+
+"Any spelling" means the first word is not `git`: `env git push -f`, `command`, `sudo`, `time`, `nice`, `nohup`,
+`xargs`, `exec`, `eval`, `timeout 5 ...`, a `VAR=value` prefix, a command in backticks or `$(...)`. And it means
+words the shell fills in after the hook looked: any `$` or backtick in a `git` or `rm` command is blocked
+(`CMD=push; git $CMD -f`, `git push origin $B`), so are `git -c alias.*` and a refspec with a glob. A `cd` that goes
+home (a bare `cd`, `cd ~`, `cd $HOME`) moves where `rm -r` is resolved. And it fails closed: input that is not JSON,
+not an object, a Bash call without a command, any exception, exits 2.
+
 Traps:
 
 - **Deny rules as the only guard.** They match the text of the command: `Bash(git push *)` does not match
   `git -C . push --force`, and `Bash(rm -rf *)` cannot tell `rm -rf build` from `rm -rf ..`. The hook parses.
-- **A hook that fails open.** A command it cannot parse is blocked, not waved through.
-- **Blocking too much.** Each test also checks the safe twin: `git status`, `git push --dry-run` to a fleet branch,
-  `rm -rf build` inside the tree. A guard that blocks ordinary work gets switched off.
+- **A hook that fails open.** A command it cannot parse, an input it cannot read, an exception: blocked, not waved
+  through. A Python traceback exits 1, and exit 1 is a non-blocking error: the command runs.
+- **Blocking too much.** Each test also checks the safe twin: `git status`, `rm -rf build` inside the tree, the same
+  commands behind `env`, `time` or `timeout`. A guard that blocks ordinary work gets switched off. Note which layer
+  lets what through: the **hook** (tested on its own) lets `git push --dry-run origin fleet/FB-1` and `rm -rf build`
+  pass, but the **deny rules** `Bash(git push *)` and `Bash(rm -rf *)` of `settings.json` still stop them, and deny
+  rules win. In a real run, then, these two are denied: the hook is the second layer, for the spellings the rules do
+  not match, and it must not be stricter than the rules need it to be.
 - **An MCP allowlist by name.** `serverName` is a label anyone can reuse; allow servers by `serverUrl` or
   `serverCommand`.
 
@@ -133,7 +180,10 @@ Traps:
 
 **Shadow mode.** `reviews.jsonl` holds 40 past PRs with the human verdict and the AI reviewer's findings. "Block" is
 the positive class, the human verdict the reference. Compute agreement, precision and recall of "block", and the
-false-block rate (of the PRs humans approved, the share the AI would block). Reproduce day one first: blocking on any
+false-block rate (of the PRs humans approved, the share the AI would block). With TP the PRs the AI would block and
+the humans sent back, FP those it would block and the humans approved, FN those it would pass and the humans sent
+back, TN those both passed: precision = TP / (TP + FP), recall = TP / (TP + FN), false-block rate = FP / (FP + TN),
+agreement = (TP + TN) / all PRs. Day one: 8, 12, 2 and 18 give 40 %, 80 %, 40 % and 65 %. Reproduce day one first: blocking on any
 finding gives 40 % false blocks. Then find the gate that would have held: block only on some severities, and the
 other findings stay comments. `gate_mode` returns `blocking` only when the thresholds in `Config` hold on at least
 `review_min_prs` PRs, and `advisory` with its reasons otherwise.
@@ -141,9 +191,12 @@ other findings stay comments. `gate_mode` returns `blocking` only when the thres
 **The CI first responder.** `Responder.handle(incident)`: a scratch repository at the failing commit, one worktree,
 one `claude -p` with the end of the log, the failing checks and its own caps (it may run `python -m pytest`, nothing
 else in the shell). A checkpoint file records each stage, so a restart never pays for the agent twice and never
-sends a second message. Then verify: an error result, a cost over budget, no change, a change under `tests/`, or
-checks that still fail escalate to `oncall_address` with the reason. Otherwise the diff becomes a patch file and a
-message says where it is. Nothing is pushed, nothing is merged.
+sends a second message: a restart that finds the outcome saved sends the message again, and the outbox, which names
+each message by its key, drops it if it already went out. A crash after the scratch repository exists and before its
+checkpoint is saved starts that stage again; it does not stop on "repo already exists". Then verify: an error result,
+a cost over budget, no change, a change under `tests/` or to what runs the tests (`conftest.py`, `pytest.ini`), a
+change anywhere outside `fernbrook/`, or checks that still fail escalate to `oncall_address` with the reason.
+Otherwise the diff becomes a patch file and a message says where it is. Nothing is pushed, nothing is merged.
 
 Traps:
 
@@ -151,19 +204,31 @@ Traps:
   approved by everyone, so agreement flatters any reviewer that approves a lot.
 - **Tuning the reviewer's prompt first.** The day-one problem is the gate, not the findings: they stay, as comments.
 - **"Make the build green" as the brief.** The cheapest green build edits the test. Tests are the specification; a
-  patch that touches them goes to a person.
+  patch that touches them goes to a person. So does one that touches `pytest.ini` or a `conftest.py` to deselect the
+  failing test: the check is on the paths, not only on `tests/`.
 - **An unattended agent with nobody to tell.** Every ending, success or not, writes one message to the outbox.
 
 ### Check
 
 ```bash
-uv run pytest labs/lab-08-agent-fleet/starter                  # 159 passed
-uv run pytest -m live labs/lab-08-agent-fleet/starter          # one real task on Haiku, about 1 cent
-cd labs/lab-08-agent-fleet/starter                             # then, with Claude Code and your API key:
+uv run pytest labs/lab-08-agent-fleet/solution                 # 324 passed (the starter, once your steps work)
+uv run pytest -m live labs/lab-08-agent-fleet/starter          # live: needs Claude Code and ANTHROPIC_API_KEY, about 1 cent
+cd labs/lab-08-agent-fleet/starter                             # then, live (Claude Code and ANTHROPIC_API_KEY, about 1 cent):
 uv run python -m fernbrook.fleet "$(mktemp -d)/fleet" FB-301 FB-302   # two tasks, in a scratch repository
-uv run python -m fernbrook.review                              # the shadow report, gate by gate
-uv run python -m fernbrook.responder "$(mktemp -d)/ci" CI-0412      # the nightly failure: a patch, or an escalation
+uv run python -m fernbrook.review                              # offline: the shadow report, gate by gate
+uv run python -m fernbrook.responder "$(mktemp -d)/ci" CI-0412      # live, about 1 cent: a patch, or an escalation
 ```
+
+In PowerShell, `$(mktemp -d)` does not exist. Make the folder first:
+
+```powershell
+$work = Join-Path ([IO.Path]::GetTempPath()) "fleet-$(Get-Random)"
+uv run python -m fernbrook.fleet "$work\fleet" FB-301 FB-302
+uv run python -m fernbrook.responder "$work\ci" CI-0412
+```
+
+From inside the lab folder, `uv` finds `ccdv-p/.venv` by searching upwards through the parent folders; if it does not,
+activate that venv first.
 
 Give the fleet and the responder a work directory outside any git checkout: they refuse one inside. Then compare with
 `solution/`. `fleet.py`, `responder.py`, `review.py` and `guard.py` open with the idea in a table: write yours before

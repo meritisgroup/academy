@@ -7,9 +7,18 @@ brief. Reuse what fleet.py already has: `scratch_repo`, `agent_command`, `run_ag
 TODO: `Responder.handle`. One agent in its own worktree, with the end of the log and the responder's caps; a checkpoint
 file so that a restart never pays for the agent twice; a patch file and a message to the on-call engineer when the
 checks pass with the agent's change, an escalation otherwise. Nothing pushed, nothing merged.
+
+Four things the first version got wrong, and the tests check: (1) a restart that finds the outcome saved still
+sends its message (the outbox drops a key it holds); (2) a crash after the scratch repository exists and before its
+checkpoint is saved must not end in "repo already exists": clear it with `remove_tree` and do the stage again; (3) the
+only paths a fix may touch are under `fernbrook/`: `tests/`, `conftest.py` and `pytest.ini` are `touched_tests`, any
+other path is `out_of_scope`; (4) the failing checks run through `checks_pass`, which strips `ANTHROPIC_*`.
 """
 
 import json
+import os
+import shutil
+import stat
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +26,8 @@ from pathlib import Path
 from .config import Config
 from .fleet import INCLUDE, LAB, git
 
+CODE = "fernbrook/"  # the only place a fix may go
+TEST_INFRASTRUCTURE = {"conftest.py", "pytest.ini", "setup.cfg", "tox.ini", "pyproject.toml"}  # they decide what runs
 LOG_LINES = 60  # the end of the log is where pytest writes what failed; the whole log would only cost tokens
 
 BRIEF = """You are the CI first responder of the Fernbrook support agent, a Python package. Nobody is watching: work alone.
@@ -71,6 +82,16 @@ class Responder:
     def handle(self, incident: dict) -> ResponderRun:
         """TODO: call self.fault("verify") once the agent's result is saved, before checking its change."""
         return ResponderRun("not_started", "TODO")
+
+
+def remove_tree(path: Path) -> None:
+    """Given: deletes a folder this module made, git's read-only object files included."""
+    def writable(function, name, _error):
+        os.chmod(name, stat.S_IWRITE)
+        function(name)
+
+    if path.exists():
+        shutil.rmtree(path, onerror=writable)
 
 
 def reproduce(repo: Path, incident: dict) -> None:

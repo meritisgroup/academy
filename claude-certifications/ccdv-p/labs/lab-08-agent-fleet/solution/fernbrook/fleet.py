@@ -17,6 +17,7 @@
     tests_failed               the task's checks fail on its branch                        no
     conflict                   the rebase on main stopped: a person takes the branch       no
     tests_failed_after_rebase  green alone, red on top of what merged before it            no
+    skipped                    an earlier task on the same files did not merge: no agent ran  no
 
 Where the safety comes from, outermost first: a scratch repository with no remote, so nothing can be pushed and the
 learner's checkout is never touched; the deny rules and the PreToolUse hook of fleet/.claude, copied into every
@@ -93,16 +94,19 @@ def load_backlog(records: list[dict] | None = None) -> list[Task]:
 
 
 def plan_waves(tasks: list[Task]) -> list[list[Task]]:
-    """Each task goes to the first wave where no task touches one of its files. A later wave starts from the main
-    branch the earlier waves merged into, so two tasks on the same file never work on the same version of it."""
+    """A task goes one wave after the last earlier task it shares a file with, and in wave 1 if there is none. A later
+    wave starts from the main branch the earlier waves merged into, so two tasks on the same file never work on the
+    same version of it, and never in the opposite order from the backlog (a task listed later does not jump ahead of
+    an earlier one it conflicts with, even into a wave that has room)."""
+    level: dict[str, int] = {}
     waves: list[list[Task]] = []
     for task in tasks:
-        for wave in waves:
-            if not any(set(task.touches) & set(other.touches) for other in wave):
-                wave.append(task)
-                break
-        else:
-            waves.append([task])
+        mine = set(task.touches)
+        earlier = [level[other.id] for other in tasks[:tasks.index(task)] if mine & set(other.touches)]
+        level[task.id] = 1 + max(earlier) if earlier else 0
+        while len(waves) <= level[task.id]:
+            waves.append([])
+        waves[level[task.id]].append(task)
     return waves
 
 
@@ -115,9 +119,11 @@ def git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProces
 
 def scratch_repo(work_dir: Path, source: Path = LAB, include: tuple[str, ...] = INCLUDE) -> Path:
     """A fresh repository holding a copy of the code base and the organization's settings, with no remote."""
-    work_dir.mkdir(parents=True, exist_ok=True)
-    if git(work_dir, "rev-parse", "--is-inside-work-tree", check=False).returncode == 0:
+    # Ask git from the nearest folder that exists, and refuse before creating anything inside a checkout.
+    nearest = next(parent for parent in (work_dir.resolve(), *work_dir.resolve().parents) if parent.exists())
+    if git(nearest, "rev-parse", "--is-inside-work-tree", check=False).returncode == 0:
         raise FleetError(f"{work_dir} is inside a git checkout: the fleet only works in a scratch directory")
+    work_dir.mkdir(parents=True, exist_ok=True)
     repo = work_dir / "repo"
     if repo.exists():
         raise FleetError(f"{repo} already exists: use a new work directory for each run")
@@ -171,7 +177,13 @@ def run_agent(command: list[str], brief: str, cwd: Path, timeout_s: float) -> di
 
 
 def agent_env() -> dict:
+    """What the headless CLI runs with: everything, because it needs the API key."""
     return {**os.environ, "FERNBROOK_DATA": str(data.data_dir())}
+
+
+def check_env() -> dict:
+    """What pytest runs with on code an agent wrote: no `ANTHROPIC_*` variable, so no key to read or send anywhere."""
+    return {name: value for name, value in agent_env().items() if not name.upper().startswith("ANTHROPIC_")}
 
 
 def failure_of(result: dict) -> str | None:
@@ -197,7 +209,7 @@ def changed_files(tree: Path) -> list[str]:
 def checks_pass(tree: Path, check: tuple[str, ...], timeout_s: float) -> bool:
     try:
         done = subprocess.run([sys.executable, "-m", "pytest", "-q", *check], cwd=tree, capture_output=True,
-                              timeout=timeout_s, env=agent_env())
+                              timeout=timeout_s, env=check_env())
     except subprocess.TimeoutExpired:
         return False
     return done.returncode == 0
@@ -218,11 +230,19 @@ class Fleet:
         self.repo = scratch_repo(self.work_dir, self.source, self.include)
         runs: list[TaskRun] = []
         for number, wave in enumerate(plan_waves(tasks), start=1):
-            # Worktrees one after the other (git locks its own files), then the agents in parallel.
+            # A task built on files an earlier task was to change does not run if that task did not merge.
+            ready = []
             for task in wave:
+                blocker = self.blocker(task, runs)
+                if blocker:
+                    runs.append(TaskRun(task, number, "skipped", f"waits for {blocker.task.id}, which ended {blocker.status}"))
+                else:
+                    ready.append(task)
+            # Worktrees one after the other (git locks its own files), then the agents in parallel.
+            for task in ready:
                 git(self.repo, "worktree", "add", "-q", "-b", f"fleet/{task.id}", str(self.trees / task.id), "main")
             with ThreadPoolExecutor(self.config.fleet_parallel) as pool:
-                wave_runs = list(pool.map(lambda task: self.work(task, number), wave))
+                wave_runs = list(pool.map(lambda task: self.work(task, number), ready))
             for task_run in wave_runs:  # in backlog order, one at a time
                 if task_run.status == "verified":
                     self.merge(task_run)
@@ -230,6 +250,11 @@ class Fleet:
         self.wall_s = time.monotonic() - started
         self.record(runs)
         return runs
+
+    @staticmethod
+    def blocker(task: Task, runs: list[TaskRun]) -> TaskRun | None:
+        """The earlier run on one of this task's files that did not end merged, if any."""
+        return next((run for run in runs if run.status != "merged" and set(task.touches) & set(run.task.touches)), None)
 
     def work(self, task: Task, wave: int) -> TaskRun:
         run, tree = TaskRun(task, wave), self.trees / task.id

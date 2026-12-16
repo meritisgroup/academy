@@ -10,7 +10,11 @@
       "Bash(wget *)",
       "WebFetch",
       "Read(./.env)",
-      "Read(./.env.*)"
+      "Read(./.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.azure/**)",
+      "Read(~/.claude/**)"
     ]
   },
   "allowManagedPermissionRulesOnly": true,

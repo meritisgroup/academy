@@ -13,14 +13,21 @@
     over_budget         at --max-budget-usd, or its reported cost is over the budget anyway
     agent_error         any other error result, no JSON, a timeout
     no_change           it changed nothing
-    touched_tests       it changed a test: the tests are the specification, a person decides
+    touched_tests       it changed a test, or what runs the tests (conftest.py, pytest.ini): the tests are the
+                        specification, a person decides
+    out_of_scope        it changed anything else outside fernbrook/ (.claude/, a README): not the code under test
     tests_failing       the failing checks still fail with its change
 
 Nothing is pushed, nothing is merged: the patch waits in a file for the on-call engineer, and the only side effect is
-a message in the outbox, written once per incident and outcome.
+a message in the outbox, written once per incident and outcome. A restart does every stage that has no checkpoint,
+including the message: a process that died between saving the outcome and sending it sends it when it comes back,
+and the outbox drops a key it already holds.
 """
 
 import json
+import os
+import shutil
+import stat
 import sys
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
@@ -31,6 +38,8 @@ from .config import Config
 from .fleet import (INCLUDE, LAB, agent_command, changed_files, checks_pass, failure_of, git, run_agent,
                     scratch_repo)
 
+CODE = "fernbrook/"  # the only place a fix may go
+TEST_INFRASTRUCTURE = {"conftest.py", "pytest.ini", "setup.cfg", "tox.ini", "pyproject.toml"}  # they decide what runs
 LOG_LINES = 60  # the end of the log is where pytest writes what failed; the whole log would only cost tokens
 
 BRIEF = """You are the CI first responder of the Fernbrook support agent, a Python package. Nobody is watching: work alone.
@@ -91,10 +100,14 @@ class Responder:
             state.update(stage)
             checkpoint_file.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
-        if "outcome" in state:
-            return ResponderRun(**state["outcome"])
+        if "outcome" in state:  # decided before the crash: say it again, the outbox sends it once
+            outcome = ResponderRun(**state["outcome"])
+            self.notify(incident, outcome)
+            return outcome
         repo, tree = home / "repo", home / "fix"
         if "repo" not in state:
+            for leftover in (repo, tree):  # a crash after the repository, before its checkpoint: start the stage again
+                remove_tree(leftover)
             reproduce(scratch_repo(home, self.source, self.include), incident)
             git(repo, "worktree", "add", "-q", "-b", f"responder/{incident['id']}", str(tree), "main")
             save(repo=git(repo, "rev-parse", "main").stdout.strip())
@@ -118,8 +131,10 @@ class Responder:
             run.reason = "over_budget"
         elif not changed:
             run.reason = "no_change"
-        elif any(path.startswith("tests/") for path in changed):
+        elif any(path.startswith("tests/") or Path(path).name in TEST_INFRASTRUCTURE for path in changed):
             run.reason = "touched_tests"
+        elif any(not path.startswith(CODE) for path in changed):
+            run.reason = "out_of_scope"
         elif not checks_pass(tree, tuple(incident["check"]), self.config.fleet_timeout_s):
             run.reason = "tests_failing"
         else:
@@ -139,6 +154,16 @@ class Responder:
             body = (f"The first responder stopped ({run.reason}) after {run.turns} turns, ${run.cost_usd:.4f}. "
                     f"Nothing was changed on main. Its worktree is left for you in {self.work_dir / incident['id']}.")
         self.outbox.send(f"{incident['id']}-{run.status}", self.config.oncall_address, subject, body)
+
+
+def remove_tree(path: Path) -> None:
+    """Deletes a folder this module made, git's read-only object files included."""
+    def writable(function, name, _error):
+        os.chmod(name, stat.S_IWRITE)
+        function(name)
+
+    if path.exists():
+        shutil.rmtree(path, onerror=writable)
 
 
 def reproduce(repo: Path, incident: dict) -> None:

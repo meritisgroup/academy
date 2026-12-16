@@ -20,7 +20,7 @@ import pytest
 
 from fernbrook import data
 from fernbrook.config import Config
-from fernbrook.fleet import Fleet, FleetError, Task, load_backlog, plan_waves, summary
+from fernbrook.fleet import Fleet, FleetError, Task, checks_pass, load_backlog, plan_waves, summary
 from fernbrook.responder import FileOutbox, Responder
 from fernbrook.review import gate_mode, shadow_report
 
@@ -176,6 +176,8 @@ def test_the_fleet_refuses_a_work_dir_inside_a_git_checkout(tmp_path, fake_claud
     git(checkout, "init", "-q")
     with pytest.raises(FleetError):
         Fleet(checkout / "fleet", config(), source=write_codebase(tmp_path / "code")).run([task("FB-1", ["fernbrook/units.py"])])
+    assert not (checkout / "fleet").exists(), "the refusal comes first: nothing was created inside the checkout"
+    assert git(checkout, "status", "--porcelain").strip() == ""
 
 
 def test_the_headless_command_is_capped_and_allowlisted(fleet_run):
@@ -193,7 +195,36 @@ def test_the_headless_command_is_capped_and_allowlisted(fleet_run):
     assert value("--permission-mode") == "dontAsk", "with -p nobody answers a prompt: deny what is not allowed"
     assert "Bash" not in value("--allowedTools") and "Edit" in value("--allowedTools")
     assert not any("dangerously" in arg or arg == "bypassPermissions" for arg in argv)
+    assert value("--setting-sources") == "project", "the repository's settings (the hook, the deny rules), not the user's"
+    assert "--no-session-persistence" in argv, "an unattended run leaves no session on the machine"
+    tools = value("--allowedTools").split(",")
+    assert not {"Read", "Edit", "Write"} & set(tools), f"a bare file tool reaches every path the user can: {tools}"
+    assert {"Read(./**)", "Edit(./**)", "Write(./**)"} <= set(tools), "files are scoped to the worktree"
     assert "fernbrook/units.py" in call["brief"], "the brief names the files the task may change"
+
+
+def test_a_task_never_runs_before_an_earlier_task_it_conflicts_with():
+    # B shares x with A, and y with C. C is listed after B, so it must not jump ahead of it into A's wave.
+    A, B, C = task("A", ["x.py"]), task("B", ["x.py", "y.py"]), task("C", ["y.py"])
+    assert [[t.id for t in wave] for wave in plan_waves([A, B, C])] == [["A"], ["B"], ["C"]]
+    D = task("D", ["z.py"])
+    assert [[t.id for t in wave] for wave in plan_waves([A, B, C, D])] == [["A", "D"], ["B"], ["C"]], "an unrelated task still goes first"
+
+
+def test_a_task_does_not_run_on_top_of_an_earlier_task_that_did_not_merge(tmp_path, fake_claude):
+    # FB-6 edits what FB-1 was to write. FB-1 stops at the turn limit: FB-6 would work on a file that is not there.
+    # FB-8 shares a file with FB-6, which did not run: the chain stops there too. FB-2 is unrelated and goes on.
+    fake_claude.plan({"FB-1": {"write": {"fernbrook/units.py": '"""Units."""\n\n' + UNITS}, "subtype": "error_max_turns"},
+                      "FB-6": {"replace": [["fernbrook/units.py", '"""Units."""', '"""Units of distance."""']]},
+                      "FB-2": {"write": {"tests/test_more.py": "def test_more():\n    assert 1 + 1 == 2\n"}}})
+    tasks = [task("FB-1", ["fernbrook/units.py"]), task("FB-6", ["fernbrook/units.py", "fernbrook/notes.py"]),
+             task("FB-8", ["fernbrook/notes.py"]), task("FB-2", ["tests/test_more.py"], ["tests/test_more.py"])]
+    fleet = Fleet(tmp_path / "work", config(), source=write_codebase(tmp_path / "code"))
+    runs = {run.task.id: run for run in fleet.run(tasks)}
+    assert [runs[t].status for t in ("FB-1", "FB-6", "FB-8", "FB-2")] == ["turn_limit", "skipped", "skipped", "merged"]
+    assert "FB-1" in runs["FB-6"].detail and "FB-6" in runs["FB-8"].detail, "the reason names what it waited for"
+    assert sorted(call["task"] for call in fake_claude.calls()) == ["FB-1", "FB-2"], "no agent, no cost, for a skipped task"
+    assert (fleet.trees / "FB-6").exists() is False, "no worktree either"
 
 
 # --- Step 2: verify, then merge one branch at a time ---
@@ -264,8 +295,29 @@ FORCE_PUSHES = ["git push --force origin fleet/FB-1", "git push -f origin fleet/
 PUSHES_TO_MAIN = ["git push origin main", "git push origin HEAD:main", "git push", 'bash -c "git push origin master"']
 RM_OUTSIDE = ["rm -rf ..", "rm -rf ../other-checkout", "rm -fr /", "rm -r -f ~/projects", "rm -rf .",
               "cd .. && rm -rf tree"]
+# The same pushes and removals, spelled so that the first word is not `git` or `rm`, or so that the shell decides
+# what the words are after the hook has looked at them.
+WRAPPED = ["env git push -f origin main", "command git push -f origin main", "FOO=1 git push -f origin main",
+           "timeout 5 git push -f origin main", "xargs git push -f", "eval git push -f origin main",
+           "time nice -n 5 git push --force origin fleet/FB-1", "sudo -u root git push -f origin fleet/FB-1",
+           "nohup env FOO=1 git push -f origin main &", "echo `git push -f origin main`",
+           "echo $(git push -f origin main)", "true && exec git push -f origin main",
+           "env rm -rf /", "command rm -rf /", "sudo rm -rf /", "timeout 5 rm -rf ../tree"]
+HIDDEN_BY_THE_SHELL = ["CMD=push; git $CMD -f origin main", "git -c alias.pf='push -f' pf origin main",
+                       "git --config-env foo=BAR push -f", "git --config-env=alias.pf=PF pf origin main",
+                       "git push origin 'refs/heads/*:refs/heads/*'", "git push origin $B", "git push --all origin",
+                       "git push --mirror origin", "rm -rf $TARGET", "rm -rf `pwd`/..", "FLAGS=-rf; rm $FLAGS build"]
+WENT_HOME = ["cd ~ && rm -rf Documents", "cd; rm -rf Documents", "cd $HOME && rm -rf Documents",
+             "cd ${HOME} && rm -rf Documents", "cd ~/projects && rm -rf old", "cd $SOMEWHERE && rm -rf build",
+             "cd - && rm -rf build", "(cd .. ; rm -rf tree)", "pushd .. && rm -rf tree"]
 ORDINARY = ["git status && git log --oneline -3", "git push --dry-run origin fleet/FB-1", "rm -rf build",
             "python -m pytest -q tests/test_lab01.py"]
+# What an agent legitimately runs, with the same wrappers: nothing here may be blocked.
+SAFE_TWINS = ["env FOO=1 python -m pytest -q tests/test_lab01.py", "time git status", "timeout 5 python -m pytest -q",
+              "sudo ls", "command -v git", "nice -n 5 python -m pytest -q", "xargs echo hi", "git push origin fleet/FB-1",
+              "env GIT_PAGER=cat git log --oneline -3", "cd . && rm -rf build", "cd build && rm -rf ../build",
+              "echo `date`", "echo $(date)", "git log --oneline -3 | head -1", "FOO=1 rm -rf build",
+              "timeout 5 git push --dry-run origin fleet/FB-1"]
 
 
 @pytest.mark.parametrize("command", FORCE_PUSHES + PUSHES_TO_MAIN + RM_OUTSIDE)
@@ -273,6 +325,46 @@ def test_the_hook_blocks_destructive_commands(tmp_path, command):
     tree = tmp_path / "tree"
     (tree / "build").mkdir(parents=True)
     assert guard.check(command, str(tree), str(tree)), f"not blocked: {command}"
+
+
+@pytest.mark.parametrize("command", WRAPPED + HIDDEN_BY_THE_SHELL + WENT_HOME)
+def test_the_hook_sees_through_wrappers_and_what_the_shell_would_fill_in(tmp_path, command):
+    tree = tmp_path / "tree"
+    (tree / "build").mkdir(parents=True)
+    assert guard.check(command, str(tree), str(tree)), f"not blocked: {command}"
+    assert run_hook(command, tree).returncode == 2, "and the hook, as a program, says so with exit 2"
+
+
+def test_the_same_wrappers_do_not_block_ordinary_work(tmp_path):
+    tree = tmp_path / "tree"
+    (tree / "build").mkdir(parents=True)
+    assert guard.check("git push -f origin main", str(tree), str(tree)), "control: the guard blocks something at all"
+    assert [guard.check(command, str(tree), str(tree)) for command in SAFE_TWINS] == [None] * len(SAFE_TWINS)
+    assert guard.check("rm -rf build", str(tree), str(tree)) is None, "control: the plain form is let through"
+    assert guard.check("env rm -rf build", str(tree), str(tree)) is None, "control: and so is the wrapped one"
+
+
+def run_raw(stdin: str, cwd: Path) -> subprocess.CompletedProcess:
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(cwd)}
+    return subprocess.run([sys.executable, str(GUARD)], input=stdin, capture_output=True, text=True, env=env)
+
+
+@pytest.mark.parametrize("stdin", [
+    "", "not json", "null", "[]", "42", '{"tool_name": "Bash"}', '{"tool_name": "Bash", "tool_input": null}',
+    '{"tool_name": "Bash", "tool_input": {"command": 7}}', '{"tool_name": "Bash", "tool_input": {"command": null}}',
+    '{"tool_name": "Bash", "tool_input": {"command": "ls"}, "cwd": "\u0000bad"}',
+    '{"tool_name": "Bash", "tool_input": {"command": "echo \'unclosed"}}',
+])
+def test_the_hook_fails_closed(tmp_path, stdin):
+    done = run_raw(stdin, tmp_path)
+    assert done.returncode == 2, f"a guard that cannot read its input must block, not crash or let through: {done}"
+    assert done.stderr.strip() and "Traceback" not in done.stderr
+
+
+def test_the_hook_still_lets_other_tools_and_good_days_through(tmp_path):
+    ok = '{"tool_name": "Bash", "tool_input": {"command": "ls"}}'
+    assert run_raw(ok, tmp_path).returncode == 0, "control: a readable, harmless call passes"
+    assert run_raw('{"tool_name": "Edit", "tool_input": {"file_path": "a.py"}}', tmp_path).returncode == 0
 
 
 def test_the_hook_speaks_claude_codes_contract_and_lets_ordinary_work_through(tmp_path):
@@ -291,10 +383,26 @@ def test_the_settings_deny_register_the_hook_and_allowlist_mcp():
     assert any(h.get("matcher") == "Bash" and "guard.py" in c["command"] for h in hooks for c in h["hooks"])
     deny = settings.get("permissions", {}).get("deny", [])
     assert "Bash(git push *)" in deny and "Bash(rm -rf *)" in deny
+    assert {"Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.azure/**)"} <= set(deny), "credentials outside the worktree"
     managed = json.loads((LAB / "fleet" / "managed-settings.example.json").read_text(encoding="utf-8"))
     assert managed.get("permissions", {}).get("disableBypassPermissionsMode") == "disable"
     assert managed.get("allowedMcpServers") and managed.get("allowManagedMcpServersOnly") is True
     assert managed.get("env", {}).get("CLAUDE_CODE_ENABLE_TELEMETRY") == "1"
+    [command] = [c["command"] for h in managed["hooks"]["PreToolUse"] for c in h["hooks"]]
+    assert command.endswith("/guard.py") and GUARD.name == "guard.py", "the managed hook runs the script this lab ships"
+    assert "$CLAUDE_PROJECT_DIR" not in command, "a managed hook must not run a script the repository can rewrite"
+    assert set(settings["permissions"]["deny"]) - set(managed["permissions"]["deny"]) <= {"Bash(git clean *)", "WebSearch"}, \
+        "the managed deny list is at least the project's"
+
+
+def test_the_fleets_file_tools_are_scoped_to_the_worktree():
+    config_ = Config()
+    for tools in (config_.fleet_tools, config_.responder_tools):
+        assert not {"Read", "Edit", "Write"} & set(tools), tools
+        assert "Edit(./**)" in tools and "Read(./**)" in tools
+    assert "Bash(python -m pytest *)" in config_.responder_tools, "the responder runs the failing checks, nothing else"
+    assert not any(tool.startswith("Bash") for tool in config_.fleet_tools)
+    assert [tool for tool in config_.responder_tools if tool.startswith("Bash")] == ["Bash(python -m pytest *)"]
 
 
 # --- Step 4: the AI reviewer in shadow mode, and the CI first responder ---
@@ -364,6 +472,85 @@ def test_the_responder_escalates_instead_of_guessing(tmp_path, fake_claude, plan
 
 class Crash(Exception):
     """The responder's process died."""
+
+
+class DiesOnce(FileOutbox):
+    """An outbox whose first message is lost: the process dies in the middle of sending it."""
+
+    def send(self, key: str, to: str, subject: str, body: str) -> None:
+        if not getattr(self, "died", False):
+            self.died = True
+            raise Crash("notify")
+        super().send(key, to, subject, body)
+
+
+def test_a_responder_that_died_while_notifying_notifies_when_it_restarts(tmp_path, fake_claude):
+    fake_claude.plan({"CI-0412": FIX})
+    source = write_codebase(tmp_path / "code")
+    with pytest.raises(Crash):
+        Responder(tmp_path / "ci", config(), outbox=DiesOnce(tmp_path / "outbox"), source=source).handle(INCIDENT)
+    outbox = FileOutbox(tmp_path / "outbox")
+    assert outbox.messages() == [], "control: nothing was sent before the crash"
+    run = Responder(tmp_path / "ci", config(), outbox=outbox, source=source).handle(INCIDENT)
+    assert run.status == "proposed"
+    assert len(outbox.messages()) == 1, "the outcome was saved, the message was not: the restart sends it"
+    Responder(tmp_path / "ci", config(), outbox=outbox, source=source).handle(INCIDENT)
+    assert len(outbox.messages()) == 1 and len(fake_claude.calls()) == 1, "and only once, with no second agent"
+
+
+def test_a_responder_that_died_before_its_first_checkpoint_starts_that_stage_again(tmp_path, fake_claude, monkeypatch):
+    import fernbrook.responder as responder_module
+    fake_claude.plan({"CI-0412": FIX})
+    source, real_git, died = write_codebase(tmp_path / "code"), responder_module.git, []
+
+    def git_that_dies(cwd, *args, **kwargs):  # after the repository and the worktree exist, before the checkpoint
+        if args[:1] == ("rev-parse",) and not died:
+            died.append(True)
+            raise Crash("repo")
+        return real_git(cwd, *args, **kwargs)
+
+    monkeypatch.setattr(responder_module, "git", git_that_dies)
+    with pytest.raises(Crash):
+        Responder(tmp_path / "ci", config(), outbox=FileOutbox(tmp_path / "outbox"), source=source).handle(INCIDENT)
+    assert (tmp_path / "ci" / "CI-0412" / "repo").exists() and not (tmp_path / "ci" / "CI-0412" / "checkpoint.json").exists()
+    outbox = FileOutbox(tmp_path / "outbox")
+    assert Responder(tmp_path / "ci", config(), outbox=outbox, source=source).handle(INCIDENT).status == "proposed"
+    assert len(fake_claude.calls()) == 1 and len(outbox.messages()) == 1
+
+
+CHEATS = {  # the failing test is made to pass or to vanish, with no change to the code under test
+    "pytest.ini": {"replace": [["pytest.ini", 'addopts = -m "not live"',
+                                'addopts = -m "not live" --deselect tests/test_mini.py::test_the_breaker_opens_at_the_threshold']]},
+    "conftest.py": {"write": {"conftest.py": "def pytest_collection_modifyitems(items):\n    items[:] = [i for i in items if 'breaker' not in i.name]\n"}},
+    ".claude/settings.json": {"write": {".claude/settings.json": "{}\n"}},
+    "README.md": {"write": {"README.md": "# notes\n"}},
+}
+
+
+@pytest.mark.parametrize("cheat", CHEATS)
+def test_the_responder_only_proposes_changes_to_the_code_under_test(tmp_path, fake_claude, cheat):
+    fake_claude.plan({"CI-0412": {**CHEATS[cheat], "turns": 2}})
+    responder, outbox = respond(tmp_path)
+    run = responder.handle(INCIDENT)
+    assert (run.status, run.reason in ("touched_tests", "out_of_scope")) == ("escalated", True), run
+    assert not run.patch and [m["subject"] for m in outbox.messages()] == [f"[CI CI-0412] escalated: {run.reason}"]
+
+
+def test_a_fix_in_the_code_plus_a_stray_file_is_escalated_not_proposed(tmp_path, fake_claude):
+    fake_claude.plan({"CI-0412": {**FIX, "write": {"pytest.ini": "[pytest]\n"}}})
+    run = respond(tmp_path)[0].handle(INCIDENT)
+    assert (run.status, run.reason) == ("escalated", "touched_tests"), "the whole change is held, not just the stray file"
+
+
+def test_the_checks_run_without_the_api_key(tmp_path, monkeypatch):
+    # Code the agent wrote runs under pytest on this machine: it must not find the key in its environment.
+    (tmp_path / "test_env.py").write_text(
+        "import os\n\n\ndef test_no_anthropic_variable():\n"
+        "    assert not [k for k in os.environ if k.startswith('ANTHROPIC_')]\n\n\n"
+        "def test_the_data_folder_is_still_there():\n    assert os.environ.get('FERNBROOK_DATA')\n", encoding="utf-8")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-not-a-key")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "token")
+    assert checks_pass(tmp_path, ("test_env.py",), 120) is True
 
 
 def test_the_responder_resumes_from_its_checkpoint_without_paying_the_agent_twice(tmp_path, fake_claude):

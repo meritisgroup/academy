@@ -5,7 +5,11 @@ Claude Code runs it before every Bash call, the call as JSON on stdin: {"tool_na
 call, and stderr goes back to Claude as the reason; exit 0 lets the permission rules decide. Standard library only:
 it runs with whatever `python` is installed.
 
-TODO: `check` returns the reason to block a force push, a push to main, or `rm -r` outside the working tree.
+TODO: `check` returns the reason to block a force push, a push to main, or `rm -r` outside the working tree, however
+the command is spelled: behind `env`, `command`, `sudo`, `time`, `xargs`, `eval`, `timeout N` or a `VAR=value` prefix;
+with a `$` or a backtick in a git or rm command (the shell fills it in after you looked); with `git -c alias.*`; with a
+glob refspec; after a `cd` that goes home (a bare `cd`, `cd ~`, `cd $HOME`). Fail closed: `main` must exit 2 on any
+input it cannot read (not JSON, not an object, no command) and on any exception, never crash and never let through.
 """
 
 import json

@@ -89,9 +89,10 @@ class Config:
     fleet_budget_usd: float = 0.10  # --max-budget-usd, per agent
     fleet_parallel: int = 3  # agents at work at the same time
     fleet_timeout_s: float = 600.0  # per agent, and per test run
-    fleet_tools: tuple[str, ...] = ("Read", "Edit", "Write", "Glob", "Grep")  # --allowedTools of a fleet agent
+    # --allowedTools of a fleet agent. A bare `Read` or `Edit` reaches every path the user can; `./**` is the worktree.
+    fleet_tools: tuple[str, ...] = ("Read(./**)", "Edit(./**)", "Write(./**)", "Glob", "Grep")
     # The CI first responder may also run the failing tests.
-    responder_tools: tuple[str, ...] = ("Read", "Edit", "Glob", "Grep", "Bash(python -m pytest *)")
+    responder_tools: tuple[str, ...] = ("Read(./**)", "Edit(./**)", "Glob", "Grep", "Bash(python -m pytest *)")
     responder_max_turns: int = 15
     responder_budget_usd: float = 0.25
     oncall_address: str = "oncall@fernbrook.example"  # who hears from the responder

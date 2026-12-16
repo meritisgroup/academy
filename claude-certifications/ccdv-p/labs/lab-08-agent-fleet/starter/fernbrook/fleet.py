@@ -5,7 +5,8 @@ of it committed on main at the end. Given and kept: `Task`, `TaskRun`, `load_bac
 its first check), `run_agent`, `failure_of`, `changed_files`, `checks_pass`, the brief, and `main`.
 
 TODO (step 1): `plan_waves`, the refusal in `scratch_repo`, `agent_command`, one worktree per task in `Fleet.run`.
-TODO (step 2): `Fleet.work` verifies, `Fleet.merge` lands a branch on main, `Fleet.record` and `summary`.
+TODO (step 2): `Fleet.work` verifies, `Fleet.merge` lands a branch on main, `Fleet.record` and `summary`; and in
+`Fleet.run`, a task that shares a file with an earlier task that did not merge is not run: status `skipped`.
 """
 
 import json
@@ -78,7 +79,8 @@ def load_backlog(records: list[dict] | None = None) -> list[Task]:
 
 
 def plan_waves(tasks: list[Task]) -> list[list[Task]]:
-    """TODO: groups of tasks that can run at the same time; a later group starts from what the earlier ones merged."""
+    """TODO: groups of tasks that can run at the same time; a later group starts from what the earlier ones merged.
+    A task goes after every earlier task it shares a file with (and never ahead of one, even into a wave with room)."""
     return [list(tasks)]
 
 
@@ -91,8 +93,9 @@ def git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProces
 
 def scratch_repo(work_dir: Path, source: Path = LAB, include: tuple[str, ...] = INCLUDE) -> Path:
     """A fresh repository holding a copy of the code base and the organization's settings, with no remote."""
+    # TODO: refuse a work_dir that is inside a git checkout (the learner's own, for a start) BEFORE creating it:
+    # ask git from the nearest folder that exists, then `work_dir.mkdir(...)`.
     work_dir.mkdir(parents=True, exist_ok=True)
-    # TODO: refuse a work_dir that is inside a git checkout (the learner's own, for a start).
     repo = work_dir / "repo"
     if repo.exists():
         raise FleetError(f"{repo} already exists: use a new work directory for each run")
@@ -136,7 +139,13 @@ def run_agent(command: list[str], brief: str, cwd: Path, timeout_s: float) -> di
 
 
 def agent_env() -> dict:
+    """What the headless CLI runs with: everything, because it needs the API key."""
     return {**os.environ, "FERNBROOK_DATA": str(data.data_dir())}
+
+
+def check_env() -> dict:
+    """What pytest runs with on code an agent wrote: no `ANTHROPIC_*` variable, so no key to read or send anywhere."""
+    return {name: value for name, value in agent_env().items() if not name.upper().startswith("ANTHROPIC_")}
 
 
 def failure_of(result: dict) -> str | None:
@@ -162,7 +171,7 @@ def changed_files(tree: Path) -> list[str]:
 def checks_pass(tree: Path, check: tuple[str, ...], timeout_s: float) -> bool:
     try:
         done = subprocess.run([sys.executable, "-m", "pytest", "-q", *check], cwd=tree, capture_output=True,
-                              timeout=timeout_s, env=agent_env())
+                              timeout=timeout_s, env=check_env())
     except subprocess.TimeoutExpired:
         return False
     return done.returncode == 0
