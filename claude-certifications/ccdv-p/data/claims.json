@@ -1,0 +1,15 @@
+{
+  "tickets": {
+    "T-1002": {
+      "received": "2026-12-14",
+      "attachments": [
+        "SHP-56100-box03-outside.jpg",
+        "SHP-56100-box03-contents.jpg",
+        "SHP-56100-box11-outside.jpg"
+      ]
+    }
+  },
+  "shipments": {
+    "SHP-56100": {"transport_price_eur": 980.0}
+  }
+}

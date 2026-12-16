@@ -15,7 +15,7 @@ Each lab is about half a day. Its `starter/` is the previous lab's `solution/`.
 | [4. Evaluation](labs/lab-04-evaluation/) | D5 (12 %) | golden set with code graders tested on null and live runs, LLM judge calibrated against human labels (Cohen's kappa, position bias, both orders, rubric with structured output), release gate that names the regression | ready |
 | [5. Guardrails](labs/lab-05-guardrails/) | D7 (11 %) | policy outside the model before every tool call (account scope, recipient allowlist with human approval, caps, audit without content), red-team suite with an obedient fake model and false-positive / false-negative counts, PII redaction and cross-account checks, workload identity | ready |
 | [6. Cost, latency and context](labs/lab-06-cost-latency/) | D6 (8 %), D1 (17 %) | prompt caching that hits (stable prefix, breakpoints, cache priced per model), cost per resolved ticket and monthly forecast, triage and cascade measured against one cheaper model, nightly digest on the Batches API, streaming and prefetch for the first word, context editing and its cost to the cache | ready |
-| 7. Durable multi-agent | D1 (17 %) | supervisor and workers, checkpoints, resume after a crash, approvals | planned |
+| [7. Durable multi-agent](labs/lab-07-multi-agent/) | D1 (17 %) | when not to use multi-agent, a supervisor with structured output and workers in parallel with isolated context and typed results, SQLite checkpoints and resume after a crash, an idempotent outbox, a model change under a waiting run, human approval as persisted state | ready |
 | 8. Coding-agent fleet | D8 (10 %) | headless Claude Code, parallel worktrees, AI code review in shadow mode | planned |
 
 ## Setup
