@@ -2,7 +2,7 @@
 
 **Exam domain:** D6 Cost and Latency Optimization at Scale (8 %), and the *context and memory architecture*
 skill of D1 (17 %).
-**Time:** about half a day. **API cost:** about 2 cents for the live test; about $0.21 if you also run the live
+**Time:** half a day to a day. **API cost:** about 2 cents for the live test; about $0.21 if you also run the live
 comparison of configurations (`economics --live`, optional), and under $0.001 for the nightly batch.
 
 ## The situation
@@ -43,8 +43,8 @@ uv run pytest labs/lab-06-cost-latency/starter          # 174 passed, 23 failed:
 | `fernbrook/nightly.py` | the digest and its `main` (given); `batch_requests`, `wait`, `collect` (stubs) |
 | `Config` | `cache_ttl`, `prefetch`, `route_by_complexity`, `triage_model`, `simple_route`, `clear_tool_results_at`, `keep_tool_uses`, `clear_at_least`, `summary_model` (declared, unused) |
 | `SupportAgent(on_text=...)`, `Result` | `on_text` declared, unused; `route`, `cascaded`, `first_text_s`, `latency_s`, `cleared_input_tokens` |
-| `data/escalations-week.jsonl` | six escalated tickets of the week, with their reason and the draft, for the nightly digest |
-| `data/threads/TH-3001.json` | one customer, five messages in the same thread |
+| `data/escalations-week.jsonl` (in `ccdv-p/data/`, shared by all labs) | six escalated tickets of the week, with their reason and the draft, for the nightly digest |
+| `data/threads/TH-3001.json` (same folder) | one customer, five messages in the same thread |
 
 `tests/fakes.py` now also plays a stream (server-sent events) and the Batches API. Labs 2 and 5's tests read
 the system prompt through `system_text()`: it may become a list of blocks.

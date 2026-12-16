@@ -5,7 +5,9 @@ the customer support agent of *Fernbrook Logistics*, a fictional freight company
 tickets, looks up the customer account, searches a knowledge base and replies. You receive a
 version that works on a good day; each lab takes it one step closer to production.
 
-Each lab is about half a day. Its `starter/` is the previous lab's `solution/`.
+Each lab is half a day, except labs 3, 6 and 8, which take half a day to a day. Its `starter/` is the previous
+lab's `solution/`. Shared data (tickets, customers, knowledge base, traces, red-team cases, fleet backlog) lives in
+`ccdv-p/data/`, not in each `starter/`.
 
 | Lab | Exam domains | You build | Status |
 |---|---|---|---|
@@ -20,14 +22,24 @@ Each lab is about half a day. Its `starter/` is the previous lab's `solution/`.
 
 ## Setup
 
+The commands in the labs are written for bash (Git Bash or WSL on Windows). PowerShell equivalents:
+
 ```bash
 cd claude-certifications/ccdv-p
 uv sync                      # Python 3.11+, installs the pinned SDKs and pytest
-export ANTHROPIC_API_KEY=... # your own key
+export ANTHROPIC_API_KEY=... # your own key (only the live commands need it)
 uv run pytest labs/lab-01-reliability/starter
 ```
 
-Without `uv`: `python -m venv .venv`, activate it,
+```powershell
+cd claude-certifications\ccdv-p
+uv sync
+$env:ANTHROPIC_API_KEY = "..."    # only the live commands need it
+uv run pytest labs/lab-01-reliability/starter
+```
+
+Without `uv`: `python -m venv .venv`, activate it (`source .venv/bin/activate`; Git Bash on Windows:
+`source .venv/Scripts/activate`; PowerShell: `.venv\Scripts\Activate.ps1`),
 `pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`.
 
 - **Self-check tests are offline** and free: a fake API answers, the real SDK client runs

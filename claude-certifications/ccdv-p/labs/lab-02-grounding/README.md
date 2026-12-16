@@ -20,7 +20,7 @@ that support never promises a credit. Neither claim came from anywhere.
 
 The prompt change made it worse, but the agent was already exposed:
 
-- `search_kb` ranks whole articles by shared words. On 18 labeled queries it finds **78 %** of
+- `search_kb` ranks whole articles by shared words. On 18 labelled queries it finds **78 %** of
   the relevant articles in its top two results, and less than half of what it returns is relevant.
 - The search results reach Claude as a JSON string: nothing in a reply can be traced to a source.
 - Nothing stops a reply that states a date or a credit out of thin air.
@@ -41,7 +41,7 @@ search, moved), `fernbrook/grounding.py` and `fernbrook/rollout.py` (stubs),
 `fernbrook/prompts/v1.md` (today's prompt) and a placeholder `v2.md`, and `tests/test_lab02.py`.
 The shared data lives in `ccdv-p/data/`, not in `starter/`: the knowledge base is
 `data/kb/*.md` (this lab adds four articles: `cold-chain`, `customs-holds`, `service-credits`,
-`tracking-statuses`) and the 18 labeled queries are `data/kb-queries.json`. Lab 1's tests
+`tracking-statuses`) and the 18 labelled queries are `data/kb-queries.json`. Lab 1's tests
 still run: since this lab, their fake replies that state a date cite a source.
 
 ## Steps
@@ -67,7 +67,7 @@ Then replace the search:
   section does not win by size. A crude suffix stripper helps ("delayed" / "delay").
 
 The bar is precision@2 ≥ 0.55 and recall@2 ≥ 0.85. The trap: tuning the tokenizer until these 18
-queries pass. A labeled set is a regression test, not a training set; when a real query fails,
+queries pass. A labelled set is a regression test, not a training set; when a real query fails,
 add it to the file. Note also that precision@2 has a ceiling below 1: a query with one relevant,
 one-section article can only score 0.5.
 
@@ -154,11 +154,11 @@ diagram: write yours before you read them.
 - Expose `search_kb` and `lookup_customer` from a **remote MCP server** shared by every agent of
   the company. What changes: authentication, a version on the tool schemas, and a rollout for a
   tool change just like for a prompt.
-- Add embeddings next to BM25 (hybrid retrieval) and keep the change only if the labeled set says so.
+- Add embeddings next to BM25 (hybrid retrieval) and keep the change only if the labelled set says so.
 
 ## What the exam asks about this
 
-Measuring retrieval offline with labeled queries before changing it; chunking and its effect on
+Measuring retrieval offline with labelled queries before changing it; chunking and its effect on
 what can be cited; grounding replies in retrieved sources with citations, and declaring
 uncertainty instead of guessing; holding back ungrounded output in code rather than asking the
 model to behave; prompts as versioned artifacts; progressive rollout to a deterministic cohort,

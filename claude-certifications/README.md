@@ -1,8 +1,8 @@
 # Claude certifications — hands-on labs
 
 Labs that go with the Meritis Academy preparation courses for the Claude certifications.
-Each certification has one running project, built up lab after lab; one lab is about
-half a day.
+Each certification has one running project, built up lab after lab; one lab is half a day
+(labs 3, 6 and 8 of CCDV-P: half a day to a day).
 
 | Certification | Folder | Status |
 |---|---|---|
