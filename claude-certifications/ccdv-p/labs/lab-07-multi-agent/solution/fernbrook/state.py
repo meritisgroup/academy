@@ -7,19 +7,24 @@
                                       that produced it                                 checkpoint
     approvals  ticket                 what a person must approve, their decision,      when the run stops for it, when
                                       who decided                                      the person decides
-    outbox     idempotency key        the e-mail, and whether it was delivered         before delivery, and after it
+    outbox     idempotency key        the e-mail, whether a pod claimed it (and       before delivery, when a pod claims
+                                      when), whether it was delivered                 it, and after it
 
 A checkpoint is written once and never replaced: a replayed step finds it and does nothing. A run holds its own
 ticket, so any pod can resume it from its id alone. An e-mail is recorded under its key before it is delivered and
-marked delivered after: a replay finds the key delivered and sends nothing. One window is left, a crash between the
-delivery and the mark: the e-mail then goes again under the same key, which the mail system can use to drop it.
-At least once and deduplicated, rather than at most once and sometimes lost.
+marked delivered after: a replay finds the key delivered and sends nothing. Two pods that replay at the same moment
+cannot both deliver: a pod first CLAIMS the key with one atomic UPDATE (a lease: "this key is mine until <time>"),
+and delivers only if the update changed a row. One window is left, a crash after the claim: the lease expires, and
+the next pod delivers again under the same key, which the mail system can use to drop. At least once and
+deduplicated, rather than at most once and sometimes lost.
 """
 
 import json
 import sqlite3
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Callable
 
 from .tools import Outbox
 
@@ -33,7 +38,8 @@ CREATE TABLE IF NOT EXISTS approvals (
     ticket_id TEXT PRIMARY KEY, proposal TEXT NOT NULL, approved INTEGER, decided_by TEXT, note TEXT,
     requested_at TEXT NOT NULL, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS outbox (
-    key TEXT PRIMARY KEY, recipient TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, delivered INTEGER NOT NULL);
+    key TEXT PRIMARY KEY, recipient TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL,
+    delivered INTEGER NOT NULL, claimed_at REAL);  -- delivered: 0 recorded, 2 claimed by a pod (a lease), 1 delivered
 """
 
 
@@ -52,7 +58,7 @@ class Store:
     call the model, and the runner saves their results."""
 
     def __init__(self, path: str):
-        self.db = sqlite3.connect(path)
+        self.db = sqlite3.connect(path, timeout=30)  # two pods on one file wait for each other's write, not fail
         self.db.executescript(SCHEMA)
 
     def start(self, ticket: dict) -> None:
@@ -80,10 +86,15 @@ class Store:
         rows = self.db.execute("SELECT step, output, model FROM steps WHERE ticket_id = ? ORDER BY saved_at", (ticket_id,))
         return {step: Checkpoint(json.loads(output), model) for step, output, model in rows}
 
-    def save(self, ticket_id: str, step: str, output: dict, model: str) -> None:
+    def save(self, ticket_id: str, step: str, output: dict, model: str) -> Checkpoint:
+        """Writes a checkpoint once and returns the one in the table: when another pod saved the step first, that is
+        its output, not this caller's. Carry on with the returned one, or the two pods diverge."""
         with self.db:
             self.db.execute("INSERT OR IGNORE INTO steps VALUES (?, ?, ?, ?, ?)",
                             (ticket_id, step, json.dumps(output), model, now()))
+        saved, saved_model = self.db.execute("SELECT output, model FROM steps WHERE ticket_id = ? AND step = ?",
+                                             (ticket_id, step)).fetchone()
+        return Checkpoint(json.loads(saved), saved_model)
 
     def request_approval(self, ticket_id: str, proposal: str) -> None:
         """Asks once: a replayed step finds the request, and the decision if there is one, where they were."""
@@ -112,20 +123,32 @@ class Store:
 class DurableOutbox:
     """Sends each e-mail once per idempotency key, however often the step that sends it is replayed."""
 
-    def __init__(self, store: Store, mail: Outbox):
+    def __init__(self, store: Store, mail: Outbox, lease_s: float = 60.0, clock: Callable[[], float] = time.time):
         self.store = store
         self.mail = mail  # the mail system: it receives what this outbox delivers
+        self.lease_s = lease_s  # how long a pod owns a key it claimed, if it dies before it finishes
+        self.clock = clock
 
     def send(self, key: str, to: str, subject: str, body: str) -> bool:
-        """True if the e-mail was delivered now, False if this key was delivered before."""
+        """True if this call delivered the e-mail, False if this key was delivered, or is being delivered by a pod
+        whose lease has not run out."""
         db = self.store.db
         with db:
-            db.execute("INSERT OR IGNORE INTO outbox VALUES (?, ?, ?, ?, 0)", (key, to, subject, body))
-        to, subject, body, delivered = db.execute(
-            "SELECT recipient, subject, body, delivered FROM outbox WHERE key = ?", (key,)).fetchone()
-        if delivered:
+            db.execute("INSERT OR IGNORE INTO outbox VALUES (?, ?, ?, ?, 0, NULL)", (key, to, subject, body))
+        now = self.clock()
+        with db:  # one statement: of two pods, exactly one changes the row
+            claimed = db.execute(
+                "UPDATE outbox SET delivered = 2, claimed_at = ? WHERE key = ? "
+                "AND (delivered = 0 OR (delivered = 2 AND claimed_at < ?))", (now, key, now - self.lease_s)).rowcount == 1
+        if not claimed:
             return False
-        self.mail.send(to, subject, body)  # the recorded e-mail, not a new draft: a replay sends what the first try meant
+        to, subject, body = db.execute("SELECT recipient, subject, body FROM outbox WHERE key = ?", (key,)).fetchone()
+        try:
+            self.mail.send(to, subject, body)  # the recorded e-mail, not a new draft: a replay sends what the first try meant
+        except Exception:
+            with db:
+                db.execute("UPDATE outbox SET delivered = 0 WHERE key = ?", (key,))  # failed, not dead: free the key now
+            raise
         with db:
             db.execute("UPDATE outbox SET delivered = 1 WHERE key = ?", (key,))
         return True

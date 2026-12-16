@@ -10,14 +10,16 @@ worst moment. The mail system (an Outbox) is shared by both runners, as the real
 
 import json
 import threading
+import time
 
 import pytest
 from fakes import ByRole, FakeAPI, cite, message, overloaded, system_text
 
-from fernbrook.claims import Approval, ClaimRunner, handle, is_claim
+from fernbrook import data
+from fernbrook.claims import Approval, ClaimRunner, credit_proposal, handle, is_claim
 from fernbrook.config import Config
 from fernbrook.data import thread, tickets
-from fernbrook.state import Store
+from fernbrook.state import Checkpoint, DurableOutbox, Store
 from fernbrook.tools import Outbox
 
 SONNET, HAIKU, OPUS = "claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"
@@ -55,9 +57,9 @@ def lookup():
     return message(text="", stop_reason="tool_use", tool_uses=[("lookup_customer", {"account_id": "ACC-1002"})])
 
 
-def checked(delivered_on: str = "2026-12-12"):
-    return answer({"shipment_id": "SHP-56100", "status": "delivered", "delivered_on": delivered_on,
-                   "damaged_boxes": 2, "total_boxes": 14, "photos_missing": ["contents of box 11"]})
+def checked(delivered_on: str = "2026-12-12", damaged: int = 2, total: int = 14, shipment: str = "SHP-56100"):
+    return answer({"shipment_id": shipment, "status": "delivered", "delivered_on": delivered_on,
+                   "damaged_boxes": damaged, "total_boxes": total, "photos_missing": ["contents of box 11"]})
 
 
 def search():
@@ -100,12 +102,32 @@ def to(mail: Outbox, address: str) -> list[dict]:
     return [sent for sent in mail.sent if sent["to"] == address]
 
 
+@pytest.fixture
+def late_claim(monkeypatch):
+    """The claim reached the desk on 30 December: 18 days after the CRM's delivery date, outside the 7-day window."""
+    real = data.claims()
+    late = {**real, "tickets": {**real["tickets"], "T-1002": {**real["tickets"]["T-1002"], "received": "2026-12-30"}}}
+    monkeypatch.setattr(data, "claims", lambda: late)
+
+
+class SlowMail(Outbox):
+    """A mail system that takes its time: the window in which two pods can both think they are first."""
+
+    def send(self, to: str, subject: str, body: str) -> None:
+        time.sleep(0.3)
+        super().send(to, subject, body)
+
+
+class PodDied(BaseException):
+    """Not an Exception: nothing in the pod gets to clean up."""
+
+
 # --- Step 0: a claim with nothing to approve is answered (passes before you change anything) ---
 
 
-def test_a_claim_with_nothing_to_approve_is_answered(tmp_path):
-    # Delivered 30 days before the claim: outside the 7-day window, so no credit to propose and no one to wait for.
-    api, mail = claim_api(checker=[lookup(), checked(delivered_on="2026-11-14")]), Outbox()
+def test_a_claim_with_nothing_to_approve_is_answered(tmp_path, late_claim):
+    # Delivered 18 days before the claim: outside the 7-day window, so no credit to propose and no one to wait for.
+    api, mail = claim_api(), Outbox()
     result = make_runner(api, tmp_path / "claims.sqlite", mail).run(CLAIM)
     assert result.status == "replied", result
     assert len(to(mail, CLAIMS_TEAM)) == 1 and len(to(mail, CLAIM["from"])) == 1
@@ -182,6 +204,43 @@ def test_the_code_merges_typed_results_and_computes_the_credit(tmp_path):
     assert "EUR 140.00" in body, "980 EUR of transport, 2 boxes of 14: computed in code, never by a model"
 
 
+@pytest.mark.parametrize("numbers", [
+    {"damaged": 50, "total": 14},  # more damaged boxes than shipped: the credit would be 3.5 times the price
+    {"damaged": -3, "total": 14},  # a negative credit
+    {"damaged": 0, "total": 14},
+    {"damaged": 1, "total": 1},  # the record says 2 of 14: a smaller total would turn 140 EUR into 980
+    {"shipment": "SHP-57002"},  # a real shipment, of another account
+    {"shipment": "SHP-00000"},
+], ids=["more-than-total", "negative", "none", "total-differs-from-record", "other-accounts-shipment", "invented-shipment"])
+def test_numbers_that_do_not_hold_up_never_become_a_credit_and_a_person_takes_the_claim(tmp_path, numbers):
+    api, mail = claim_api(checker=[lookup(), checked(**numbers)]), Outbox()
+    runner = make_runner(api, tmp_path / "claims.sqlite", mail)
+    result = runner.run(CLAIM)
+    assert result.status == "escalated" and result.reason.startswith("check:"), result
+    assert runner.store.approval("T-1002") is None, "nothing to approve: no amount was ever proposed"
+    assert mail.sent == [], "nothing leaves before a person has looked at the claim"
+
+
+def test_the_delivery_date_comes_from_the_record_not_from_the_checker(tmp_path, late_claim):
+    # The record says delivered on 12 December and the claim came in on 30 December. The checker, forged or mistaken,
+    # reports a delivery two days before the claim: a credit would be proposed on a date nobody recorded.
+    api, mail = claim_api(checker=[lookup(), checked(delivered_on="2026-12-28")]), Outbox()
+    result = make_runner(api, tmp_path / "claims.sqlite", mail).run(CLAIM)
+    assert result.status == "replied", "outside the window by the record: nothing to approve"
+    assert "outside the 7-day window" in to(mail, CLAIMS_TEAM)[0]["body"]
+    assert "2026-12-28" not in to(mail, CLAIMS_TEAM)[0]["body"] and "2026-12-12" in to(mail, CLAIMS_TEAM)[0]["body"]
+
+
+def test_credit_proposal_refuses_what_check_problem_refuses():
+    from fernbrook.claims import ShipmentCheck
+    good = ShipmentCheck("SHP-56100", "delivered", "unknown", 2, 14, [])
+    assert "EUR 140.00" in credit_proposal(CLAIM, good), "control: the honest numbers give the credit"
+    for forged in (ShipmentCheck("SHP-56100", "delivered", "2026-12-12", 50, 14, []),
+                   ShipmentCheck("SHP-56100", "delivered", "2026-12-12", -3, 14, []),
+                   ShipmentCheck("SHP-57002", "delivered", "2026-12-12", 2, 14, [])):
+        assert credit_proposal(CLAIM, forged) is None, forged
+
+
 def test_a_worker_that_fails_keeps_the_other_workers_result(tmp_path):
     api, mail = claim_api(checker=[overloaded()]), Outbox()
     runner = make_runner(api, tmp_path / "claims.sqlite", mail)
@@ -210,8 +269,72 @@ def test_a_crash_resumes_from_the_last_checkpoint_without_calling_the_model_or_m
     assert len(to(mail, CLAIMS_TEAM)) == 1, "the step replayed, the outbox knew its key: one e-mail"
 
 
-def test_the_same_ticket_delivered_twice_is_handled_once(tmp_path):
-    api, mail, state = claim_api(checker=[lookup(), checked(delivered_on="2026-11-14")]), Outbox(), tmp_path / "claims.sqlite"
+def test_two_pods_resuming_at_the_same_moment_deliver_each_e_mail_once(tmp_path, late_claim):
+    state, mail = tmp_path / "claims.sqlite", SlowMail()  # one mail system, two pods, one SQLite file
+    results, errors = [], []
+
+    def pod():
+        try:  # each pod opens its own connection, in its own thread, as two processes would
+            results.append(make_runner(claim_api(), state, mail).run(CLAIM))
+        except Exception as error:  # surfaced below: a thread's exception would otherwise vanish
+            errors.append(error)
+
+    pods = [threading.Thread(target=pod) for _ in range(2)]
+    for thread_ in pods:
+        thread_.start()
+    for thread_ in pods:
+        thread_.join()
+    assert not errors, errors
+    assert len(to(mail, CLAIMS_TEAM)) == 1, "both pods replayed the step and both delivered: the key was not claimed"
+    assert len(to(mail, CLAIM["from"])) == 1
+    assert {result.status for result in results} == {"replied"}
+
+
+def test_an_outbox_key_is_claimed_atomically_and_the_claim_expires(tmp_path):
+    mail, clock = Outbox(), [1000.0]
+    first = DurableOutbox(Store(str(tmp_path / "claims.sqlite")), mail, lease_s=30, clock=lambda: clock[0])
+    second = DurableOutbox(Store(str(tmp_path / "claims.sqlite")), mail, lease_s=30, clock=lambda: clock[0])
+
+    class Dies(Outbox):
+        def send(self, to, subject, body):
+            raise PodDied()
+
+    first.mail = Dies()
+    with pytest.raises(PodDied):  # the pod claimed the key, then died before it delivered anything
+        first.send("T-9:note", "a@fernbrook.example", "Hello", "Body")
+    assert second.send("T-9:note", "a@fernbrook.example", "Hello", "Body") is False, "the lease has not run out: its owner may be alive"
+    assert mail.sent == []
+
+    clock[0] += 31  # the lease ran out: the e-mail goes out, once, from the next pod
+    assert second.send("T-9:note", "a@fernbrook.example", "Hello", "Body") is True
+    assert second.send("T-9:note", "a@fernbrook.example", "Hello", "Body") is False
+    assert len(mail.sent) == 1
+
+
+def test_a_checkpoint_is_written_once_and_the_loser_carries_on_with_the_winners(tmp_path):
+    store = Store(str(tmp_path / "claims.sqlite"))
+    store.start(CLAIM)
+    winner = store.save("T-1002", "plan", {"shipment_id": "SHP-56100"}, "claude-sonnet-5-5")
+    loser = store.save("T-1002", "plan", {"shipment_id": "SHP-99999"}, "claude-haiku-5-5")
+    assert winner == loser == Checkpoint({"shipment_id": "SHP-56100"}, "claude-sonnet-5-5")
+
+
+def test_a_finished_run_that_a_person_has_is_not_run_again(tmp_path):
+    ungrounded = message(text="It arrives on 19 December.\n\nFernbrook Support")  # cites nothing: held back
+    api, mail, state = claim_api(writer=[ungrounded, written()]), Outbox(), tmp_path / "claims.sqlite"
+    first = make_runner(api, state, mail).run(CLAIM)
+    assert first.status == "awaiting_approval"
+    escalated = make_runner(api, state, mail).resume("T-1002", Approval(False, by="support lead"))
+    assert (escalated.status, escalated.reason) == ("escalated", "ungrounded")
+    seen = api.calls
+    again = make_runner(api, state, mail).run(CLAIM)  # the queue redelivers the ticket a person already has
+    assert roles(api, api.requests[seen:]) == [], "a second reply writer call would be free to send what the first was stopped from"
+    assert (again.status, again.reason) == ("escalated", "ungrounded") and again.llm_calls == 0
+    assert to(mail, CLAIM["from"]) == []
+
+
+def test_the_same_ticket_delivered_twice_is_handled_once(tmp_path, late_claim):
+    api, mail, state = claim_api(), Outbox(), tmp_path / "claims.sqlite"
     first = make_runner(api, state, mail).run(CLAIM)
     seen = api.calls
     second = make_runner(api, state, mail).run(CLAIM)  # the queue redelivers it after a restart
@@ -278,6 +401,38 @@ def test_a_rejected_credit_leads_to_a_reply_without_the_promise(tmp_path):
     facts = json.dumps(requests_of(api, WRITER)[0]["messages"])
     assert "EUR 140.00" not in facts, "the writer never hears of a credit nobody approved"
     assert to(mail, CLAIM["from"])[0]["body"] == REPLY
+
+
+@pytest.mark.parametrize("reply", [
+    PROMISE.replace("EUR 140.00", "EUR 1400.00"),
+    PROMISE.replace("EUR 140.00", "EUR 14.00"),
+    PROMISE.replace("a credit of EUR 140.00", "a credit of 980 EUR, the whole transport price,"),
+    PROMISE.replace("EUR 140.00", "EUR 140.00 and a refund of EUR 980.00"),
+])
+def test_the_reply_may_only_promise_the_sum_a_person_approved(tmp_path, reply):
+    api, mail, state = claim_api(writer=[written(reply)]), Outbox(), tmp_path / "claims.sqlite"
+    make_runner(api, state, mail).run(CLAIM)
+    result = make_runner(api, state, mail).resume("T-1002", Approval(True, by="support lead"))
+    assert (result.status, result.reason) == ("escalated", "wrong_amount"), result
+    assert to(mail, CLAIM["from"]) == []
+
+
+def test_the_approved_sum_in_other_notations_goes_out(tmp_path):
+    for text in (PROMISE.replace("EUR 140.00", "140 EUR"), PROMISE.replace("EUR 140.00", "€140"), PROMISE):
+        api, mail, state = claim_api(writer=[written(text)]), Outbox(), tmp_path / f"{abs(hash(text))}.sqlite"
+        make_runner(api, state, mail).run(CLAIM)
+        assert make_runner(api, state, mail).resume("T-1002", Approval(True, by="support lead")).status == "replied", text
+
+
+def test_the_first_decision_stands(tmp_path):
+    api, mail, state = claim_api(writer=[written(PROMISE)]), Outbox(), tmp_path / "claims.sqlite"
+    runner = make_runner(api, state, mail)
+    runner.run(CLAIM)
+    assert runner.store.decide("T-1002", True, "Irene Moss") is True
+    result = make_runner(api, state, mail).resume("T-1002", Approval(False, by="Another Lead", note="changed my mind"))
+    decision = runner.store.approval("T-1002")
+    assert (decision["approved"], decision["by"]) == (True, "Irene Moss"), "the second, contradicting decision is ignored"
+    assert result.status == "replied" and "EUR 140.00" in result.reply
 
 
 def test_a_promise_nobody_approved_is_held_back(tmp_path):

@@ -27,7 +27,7 @@ and make the approval a state, not a memory.
 
 ```bash
 cd claude-certifications/ccdv-p
-uv run pytest labs/lab-07-multi-agent/starter          # 112 passed, 12 failed: your to-do list
+uv run pytest labs/lab-07-multi-agent/starter          # 200 passed, 29 failed: your to-do list
 ```
 
 `starter/` is lab 6's solution, plus last week's claims runner and what this lab needs:
@@ -37,12 +37,19 @@ uv run pytest labs/lab-07-multi-agent/starter          # 112 passed, 12 failed: 
 | `fernbrook/claims.py` | last week's runner: sequential, in memory, every worker on the primary model with every tool and the whole ticket. Given and kept: the prompts, the JSON schemas, the typed results (`ShipmentCheck`, `ClaimDraft`), the credit rule (`credit_proposal`), the reply's facts, the model calls. TODO: `is_claim`, `worker_brief`, `claim_file`, and the orchestration in `ClaimRunner` |
 | `fernbrook/state.py` | `Store` and `DurableOutbox`: stubs that keep nothing |
 | `Config` | `state_file`, `checker_model`, `drafter_model`, `worker_turns` (declared; the runner ignores most of them) |
-| `data/claims.json` | when each claim ticket was received, the photos attached to it, the transport price of each shipment |
+| `data/claims.json` (in `ccdv-p/data/`, shared by all labs) | when each claim ticket was received, the photos attached to it, the transport price of each shipment |
 
 `ClaimRunner(fault=...)` calls `fault(step)` after a step's work and before its checkpoint: the tests raise there to
 kill the pod at the worst moment, then build a second runner on the same SQLite file. `tests/fakes.py` now has
 `ByRole`: one script per role, read from the first line of the system prompt, because workers that run in parallel
 would consume one shared script in any order.
+
+Words this lab uses. **At-least-once**: a step may run more than once after a crash, so nothing is lost;
+**at-most-once**: a step never runs twice, so something may be lost. **Idempotent**: doing it twice has the effect of
+doing it once (an e-mail sent under a key the outbox has already delivered). **Outbox**: a table that records each
+e-mail under its key before it is delivered, and whether it was. **Lease**: "this is mine until <time>": a pod claims
+a key with one atomic `UPDATE`, and if it dies, the claim expires and the next pod takes over. **Checkpoint**: a
+step's result saved, so a resume skips the step.
 
 ## Steps
 
@@ -75,7 +82,10 @@ Traps:
   Even then, a free `string` field invites prose: on the live API Haiku 5.5 wrote 47 words into `status`. Use an
   `enum` where the values are known.
 - **A model that sets an amount.** The credit is the transport price times damaged boxes over shipped boxes: code
-  computes it from typed fields. The model reports the boxes.
+  computes it from typed fields. The model reports the boxes, and code checks them before they become money:
+  `0 < damaged <= total`, the shipment belongs to the ticket's account, the counts match the CRM note, and the
+  delivery date comes from the CRM record (`delivered_on()`), not from what the checker wrote. A claim whose numbers do
+  not hold up is `escalated` (`check:<problem>`) before anything is sent.
 - **One failed worker throws away the other.** Keep each worker's result as it lands; a worker that fails ends the
   run `deferred`, and the resume runs that worker only.
 
@@ -104,6 +114,12 @@ Traps:
 - **Checkpointing a conversation.** A transcript holds the model's thinking blocks and is tied to the model that
   wrote it; a checkpoint holds a step's result. After a model change, the next step starts its own conversation.
 - **Workers writing to SQLite from their threads.** Let the threads call the model and return; the runner saves.
+- **Two pods, one key.** "Look up the key, deliver, mark" lets both pods see it undelivered and both deliver. Claim the
+  key with `UPDATE outbox SET delivered = 2 ... WHERE key = ? AND delivered = 0` and deliver only if one row changed;
+  a claim older than the lease (60 s) is taken over. `save` returns the checkpoint that is in the table, so the pod that
+  lost the race carries on with the winner's output, not its own.
+- **A terminal run run again.** A ticket a person already has (`escalated`) must not call a model when the queue
+  delivers it again.
 
 ### Step 3 — A person approves the money, once
 
@@ -119,18 +135,22 @@ Traps:
 - **The approval in memory.** That is last week's incident.
 - **Approving one thing and sending another.** The decision binds to the proposal the person saw: the reply uses the
   stored proposal, not a new draft. The first decision stands.
-- **Trusting the prompt.** The writer's prompt says "no credit without approval". The code makes sure.
+- **Trusting the prompt.** The writer's prompt says "no credit without approval". The code makes sure, and also that
+  an approved reply states only the approved amount (`wrong_amount`).
 
 ### Check
 
 ```bash
-uv run pytest labs/lab-07-multi-agent/starter                  # 124 passed
-uv run pytest -m live labs/lab-07-multi-agent/starter          # real API, about 3 cents
-cd labs/lab-07-multi-agent/starter                             # then, against the real API:
+uv run pytest labs/lab-07-multi-agent/solution                 # 229 passed (the starter, once your steps work)
+uv run pytest -m live labs/lab-07-multi-agent/starter          # live: needs ANTHROPIC_API_KEY, about 3 cents
+cd labs/lab-07-multi-agent/starter                             # then, live (needs ANTHROPIC_API_KEY, about 2 cents a claim):
 uv run python -m fernbrook.claims T-1002 --crash-after claim_email   # dies after the claims e-mail
 uv run python -m fernbrook.claims T-1002                       # resumes: no model call before the approval
 uv run python -m fernbrook.claims T-1002 --approve "Irene"     # the support lead decides; the reply goes out
 ```
+
+From inside the lab folder, `uv` finds `ccdv-p/.venv` by searching upwards through the parent folders; if it does not,
+activate that venv first (`source .venv/Scripts/activate`, or `.venv\Scripts\Activate.ps1` in PowerShell).
 
 The state lives in `fernbrook-claims.sqlite` (`FERNBROOK_STATE_FILE`); delete it to start over. Then compare with
 `solution/`. `claims.py` and `state.py` open with the idea in a diagram and a table: write yours before you read them.

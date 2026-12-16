@@ -16,6 +16,7 @@ facts, the model calls. To write: the TODOs below, and state.py. See the lab's R
 """
 
 import json
+import re
 import sys
 import threading
 from dataclasses import dataclass, field
@@ -191,11 +192,38 @@ def handle(ticket: dict, agent, runner: "ClaimRunner"):
     return runner.run(ticket) if is_claim(ticket) else agent.handle(ticket)
 
 
+def crm_shipment(ticket: dict, shipment_id: str) -> dict | None:
+    """The shipment's record, if it is one of the ticket's own account: what the checker says it checked."""
+    record = data.customers().get(ticket["account_id"], {})
+    return next((shipment for shipment in record.get("shipments", []) if shipment["id"] == shipment_id), None)
+
+
+def delivered_on(ticket: dict, check: ShipmentCheck) -> str | None:
+    """The delivery date, from the CRM record. The checker's own `delivered_on` is what a model read or wrote: a date
+    that decides whether money is proposed comes from the record."""
+    shipment = crm_shipment(ticket, check.shipment_id)
+    return shipment["eta"] if shipment and shipment["status"] == "delivered" else None
+
+
+def check_problem(ticket: dict, check: ShipmentCheck) -> str | None:
+    """Why the checker's numbers cannot be trusted with an amount of money, or None. A model reports; code verifies."""
+    shipment = crm_shipment(ticket, check.shipment_id)
+    if shipment is None:
+        return "unknown_shipment"  # not a shipment of this account: another customer's, or invented
+    boxes = (check.damaged_boxes, check.total_boxes)
+    if not all(type(count) is int for count in boxes) or not 0 < check.damaged_boxes <= check.total_boxes:
+        return "invalid_boxes"
+    recorded = re.search(r"(\d+) of (\d+) boxes", shipment.get("note") or "")  # "2 of 14 boxes reported crushed"
+    if recorded and (int(recorded[1]), int(recorded[2])) != boxes:
+        return "boxes_differ_from_record"
+    return None
+
+
 def within_window(ticket: dict, check: ShipmentCheck) -> bool | None:
     """Was the claim received within the claim window? None when a date is missing."""
     received = data.claims()["tickets"].get(ticket["id"], {}).get("received")
     try:
-        days = (date.fromisoformat(received) - date.fromisoformat(check.delivered_on)).days
+        days = (date.fromisoformat(received) - date.fromisoformat(delivered_on(ticket, check))).days
     except (TypeError, ValueError):
         return None
     return 0 <= days <= CLAIM_WINDOW_DAYS
@@ -203,9 +231,10 @@ def within_window(ticket: dict, check: ShipmentCheck) -> bool | None:
 
 def credit_proposal(ticket: dict, check: ShipmentCheck) -> str | None:
     """The goodwill credit a support lead may approve: the transport price of the damaged boxes, for a claim received
-    within the window. Computed here from typed results: a model never sets an amount."""
+    within the window. Computed here from typed results: a model never sets an amount, and the numbers it reports
+    are checked first (check_problem)."""
     price = data.claims()["shipments"].get(check.shipment_id, {}).get("transport_price_eur")
-    if not (price and check.damaged_boxes and check.total_boxes and within_window(ticket, check)):
+    if check_problem(ticket, check) or not (price and within_window(ticket, check)):
         return None
     amount = price * check.damaged_boxes / check.total_boxes
     return (f"a goodwill credit of EUR {amount:.2f} on the next invoice, for {check.damaged_boxes} of "
@@ -234,7 +263,7 @@ def reply_facts(ticket: dict, check: ShipmentCheck, draft: ClaimDraft, approval:
         f"Ticket {ticket['id']}, shipment {check.shipment_id}.",
         f"What the customer wrote:\n<customer_message>\n{ticket['body']}\n</customer_message>",
         "The claim file went to the claims team today.",
-        f"Shipment record: {check.status}, delivered on {check.delivered_on}; "
+        f"Shipment record: {check.status}, delivered on {delivered_on(ticket, check) or 'unknown'}; "
         f"{check.damaged_boxes} of {check.total_boxes} boxes damaged.",
         f"Photos still needed: {', '.join(check.photos_missing) or 'none'}.",
         f"What the procedure still asks of the customer:\n{steps}",

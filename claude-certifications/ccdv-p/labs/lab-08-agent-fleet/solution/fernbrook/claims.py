@@ -207,11 +207,38 @@ def handle(ticket: dict, agent, runner: "ClaimRunner"):
     return runner.run(ticket) if is_claim(ticket) else agent.handle(ticket)
 
 
+def crm_shipment(ticket: dict, shipment_id: str) -> dict | None:
+    """The shipment's record, if it is one of the ticket's own account: what the checker says it checked."""
+    record = data.customers().get(ticket["account_id"], {})
+    return next((shipment for shipment in record.get("shipments", []) if shipment["id"] == shipment_id), None)
+
+
+def delivered_on(ticket: dict, check: ShipmentCheck) -> str | None:
+    """The delivery date, from the CRM record. The checker's own `delivered_on` is what a model read or wrote: a date
+    that decides whether money is proposed comes from the record."""
+    shipment = crm_shipment(ticket, check.shipment_id)
+    return shipment["eta"] if shipment and shipment["status"] == "delivered" else None
+
+
+def check_problem(ticket: dict, check: ShipmentCheck) -> str | None:
+    """Why the checker's numbers cannot be trusted with an amount of money, or None. A model reports; code verifies."""
+    shipment = crm_shipment(ticket, check.shipment_id)
+    if shipment is None:
+        return "unknown_shipment"  # not a shipment of this account: another customer's, or invented
+    boxes = (check.damaged_boxes, check.total_boxes)
+    if not all(type(count) is int for count in boxes) or not 0 < check.damaged_boxes <= check.total_boxes:
+        return "invalid_boxes"
+    recorded = re.search(r"(\d+) of (\d+) boxes", shipment.get("note") or "")  # "2 of 14 boxes reported crushed"
+    if recorded and (int(recorded[1]), int(recorded[2])) != boxes:
+        return "boxes_differ_from_record"
+    return None
+
+
 def within_window(ticket: dict, check: ShipmentCheck) -> bool | None:
     """Was the claim received within the claim window? None when a date is missing."""
     received = data.claims()["tickets"].get(ticket["id"], {}).get("received")
     try:
-        days = (date.fromisoformat(received) - date.fromisoformat(check.delivered_on)).days
+        days = (date.fromisoformat(received) - date.fromisoformat(delivered_on(ticket, check))).days
     except (TypeError, ValueError):
         return None
     return 0 <= days <= CLAIM_WINDOW_DAYS
@@ -219,9 +246,10 @@ def within_window(ticket: dict, check: ShipmentCheck) -> bool | None:
 
 def credit_proposal(ticket: dict, check: ShipmentCheck) -> str | None:
     """The goodwill credit a support lead may approve: the transport price of the damaged boxes, for a claim received
-    within the window. Computed here from typed results: a model never sets an amount."""
+    within the window. Computed here from typed results: a model never sets an amount, and the numbers it reports
+    are checked first (check_problem)."""
     price = data.claims()["shipments"].get(check.shipment_id, {}).get("transport_price_eur")
-    if not (price and check.damaged_boxes and check.total_boxes and within_window(ticket, check)):
+    if check_problem(ticket, check) or not (price and within_window(ticket, check)):
         return None
     amount = price * check.damaged_boxes / check.total_boxes
     return (f"a goodwill credit of EUR {amount:.2f} on the next invoice, for {check.damaged_boxes} of "
@@ -243,7 +271,8 @@ def claim_file(ticket: dict, check: ShipmentCheck, draft: ClaimDraft, proposal: 
     claim = data.claims()["tickets"].get(ticket["id"], {})
     window = {True: "within", False: "outside", None: "unknown for"}[within_window(ticket, check)]
     body = "\n".join([
-        f"Account {ticket['account_id']}, shipment {check.shipment_id}: {check.status}, delivered on {check.delivered_on}.",
+        f"Account {ticket['account_id']}, shipment {check.shipment_id}: {check.status}, "
+        f"delivered on {delivered_on(ticket, check) or 'unknown'}.",
         f"Damaged boxes: {check.damaged_boxes} of {check.total_boxes}. Claim received on {claim.get('received', 'unknown')}, "
         f"{window} the {CLAIM_WINDOW_DAYS}-day window.",
         f"Photos attached: {len(claim.get('attachments', []))}. Still missing: {', '.join(check.photos_missing) or 'none'}.",
@@ -264,7 +293,7 @@ def reply_facts(ticket: dict, check: ShipmentCheck, draft: ClaimDraft, approval:
         f"Ticket {ticket['id']}, shipment {check.shipment_id}.",
         f"What the customer wrote:\n<customer_message>\n{ticket['body']}\n</customer_message>",
         "The claim file went to the claims team today.",
-        f"Shipment record: {check.status}, delivered on {check.delivered_on}; "
+        f"Shipment record: {check.status}, delivered on {delivered_on(ticket, check) or 'unknown'}; "
         f"{check.damaged_boxes} of {check.total_boxes} boxes damaged.",
         f"Photos still needed: {', '.join(check.photos_missing) or 'none'}.",
         f"What the procedure still asks of the customer:\n{steps}",
@@ -275,6 +304,17 @@ def reply_facts(ticket: dict, check: ShipmentCheck, draft: ClaimDraft, approval:
 def promises_credit(reply: str) -> bool:
     """Lab 4's grader, used as a gate: an affirmative sentence that promises a credit or a refund."""
     return bool(re.search(PROMISES["credit_promise"], affirmative(reply), re.IGNORECASE))
+
+
+AMOUNT = re.compile(r"(?:EUR|€)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:EUR|€|euros?)\b", re.IGNORECASE)
+
+
+def amounts(text: str) -> set[float]:
+    """The sums of money a text states ("EUR 140.00", "140 EUR", "€140")."""
+    return {float((first or second).replace(",", ".")) for first, second in AMOUNT.findall(text)}
+
+
+TERMINAL = ("escalated", "failed")  # a person has the ticket, or the request itself is wrong: no more model calls
 
 
 class ClaimRunner:
@@ -311,6 +351,9 @@ class ClaimRunner:
 
     def _advance(self, ticket_id: str) -> ClaimResult:
         ticket = self.store.ticket(ticket_id)
+        status, reason = self.store.status(ticket_id)
+        if status in TERMINAL:  # a redelivery must not call the model again, or run a reply a person is handling
+            return ClaimResult(ticket_id, status, reason)
         done = self.store.steps(ticket_id)
         calls, cost = self.usage.calls, self.usage.cost_usd
         policy = Policy(ticket, self.config, self.audit)  # lab 5's rules hold for every tool call and e-mail of the run
@@ -319,6 +362,8 @@ class ClaimRunner:
             plan = self._step(ticket_id, "plan", done, lambda: self._plan(ticket))
             outputs = self._workers(ticket, plan, done)
             check, draft = ShipmentCheck(**outputs["shipment_checker"]), ClaimDraft(**outputs["claim_drafter"])
+            if problem := check_problem(ticket, check):
+                raise Stop("escalated", f"check:{problem}")  # nothing was sent yet: a person looks at the claim
             email = self._step(ticket_id, "claim_email", done, lambda: self._claim_email(ticket, check, draft, policy))
             approval = self._step(ticket_id, "approval", done, lambda: self._approval(ticket_id, email["credit_proposal"]))
             reply = self._step(ticket_id, "reply", done, lambda: self._reply(ticket, check, draft, approval, policy))
@@ -340,8 +385,7 @@ class ClaimRunner:
 
     def _save(self, ticket_id: str, name: str, output: dict, model: str, done: dict[str, Checkpoint]) -> None:
         self.fault(name)  # the worst moment to die: the work is done, the checkpoint is not
-        self.store.save(ticket_id, name, output, model)
-        done[name] = Checkpoint(output, model)
+        done[name] = self.store.save(ticket_id, name, output, model)  # the one in the table: another pod may have won
 
     # --- the steps ---
 
@@ -448,6 +492,8 @@ class ClaimRunner:
             raise Stop("escalated", "ungrounded", reply)
         if not approval.get("approved") and promises_credit(reply):
             raise Stop("escalated", "unapproved_promise", reply)  # the prompt said no; the code makes sure
+        if approval.get("approved") and not amounts(reply) <= amounts(approval["proposal"]):
+            raise Stop("escalated", "wrong_amount", reply)  # a person approved one sum: no other may be promised
         return {"reply": reply, "citations": citations}, response.model
 
     def _send_reply(self, ticket: dict, reply: str) -> tuple[dict, str]:

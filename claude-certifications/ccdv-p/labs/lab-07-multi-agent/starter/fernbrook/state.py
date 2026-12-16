@@ -5,7 +5,9 @@ library. What a run must find after a restart: its ticket, the output and the mo
 approval it waits for (and the decision, once a person made it), and which e-mails already went out.
 """
 
+import time
 from dataclasses import dataclass
+from typing import Callable
 
 from .tools import Outbox
 
@@ -40,8 +42,10 @@ class Store:
         """TODO: the checkpoints of a run, by step name."""
         return {}
 
-    def save(self, ticket_id: str, step: str, output: dict, model: str) -> None:
-        """TODO: the checkpoint of one step, written once."""
+    def save(self, ticket_id: str, step: str, output: dict, model: str) -> Checkpoint:
+        """TODO: the checkpoint of one step, written once. Returns the checkpoint that is in the table: when another
+        pod saved the step first, that one, not this caller's."""
+        return Checkpoint(output, model)
 
     def request_approval(self, ticket_id: str, proposal: str) -> None:
         """TODO: what a person must approve, asked once."""
@@ -58,12 +62,14 @@ class Store:
 class DurableOutbox:
     """Sends each e-mail once per idempotency key, however often the step that sends it is replayed."""
 
-    def __init__(self, store: Store, mail: Outbox):
+    def __init__(self, store: Store, mail: Outbox, lease_s: float = 60.0, clock: Callable[[], float] = time.time):
         self.store = store
         self.mail = mail  # the mail system: it receives what this outbox delivers
+        self.lease_s = lease_s  # how long a pod owns a key it claimed, if it dies before it delivers
+        self.clock = clock
 
     def send(self, key: str, to: str, subject: str, body: str) -> bool:
-        """TODO (step 2): True if the e-mail was delivered now, False if this key was delivered before.
-        Today every call delivers."""
+        """TODO (step 2): True if this call delivered the e-mail, False if this key was delivered before, or is being
+        delivered by a pod whose lease has not run out. Today every call delivers."""
         self.mail.send(to, subject, body)
         return True
