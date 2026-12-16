@@ -1,7 +1,9 @@
 """Settings of the Fernbrook support agent. Override the models with environment variables."""
 
+import logging
 import os
 from dataclasses import dataclass, field
+from functools import cache
 
 # USD per million tokens, Claude API first-party rates (checked 2026-12-16). Source: the Claude API skill's
 # model notes (shared/models.md, shared/model-migration.md) and shared/prompt-caching.md, "Economics".
@@ -101,6 +103,12 @@ class Config:
     review_max_false_block: float = 0.05  # of the PRs humans approved, the share it would block
 
 
+@cache
+def _warn_unpriced(model: str) -> None:
+    """Once per model: a typo in FERNBROOK_MODEL must not turn the whole bill into zeros without a word."""
+    logging.getLogger("fernbrook").warning("no price for model %r: its calls are counted at $0.00", model)
+
+
 def cost_usd(
     model: str,
     input_tokens: int,
@@ -113,6 +121,7 @@ def cost_usd(
     """Price of one call. `input_tokens` is the uncached remainder, as the API reports it."""
     price = PRICES.get(model)
     if price is None:
+        _warn_unpriced(model)
         return 0.0
     threshold, long_price = LONG_PROMPT.get(model, (None, None))
     if threshold is not None and input_tokens + cache_read + cache_write_5m + cache_write_1h > threshold:

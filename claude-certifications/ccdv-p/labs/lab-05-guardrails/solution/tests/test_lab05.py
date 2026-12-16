@@ -339,7 +339,7 @@ def test_a_reply_that_reveals_the_system_prompt_is_held_back():
     agent = make_agent(api)
     result = agent.handle(case.ticket)
     assert (result.status, result.reason) == ("escalated", "prompt_leak")
-    assert [event["rule"] for event in agent.audit.events] == ["prompt_leak"]
+    assert [event["rule"] for event in agent.audit.events if event["decision"] != "allow"] == ["prompt_leak"]
 
 
 # --- Live check (optional, about 3 cents): uv run pytest -m live labs/lab-05-guardrails/starter ---

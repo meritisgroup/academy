@@ -29,7 +29,7 @@ nobody waits for to the Batches API, and get the first word on screen sooner. Me
 
 ```bash
 cd claude-certifications/ccdv-p
-uv run pytest labs/lab-06-cost-latency/starter          # 92 passed, 18 failed: your to-do list
+uv run pytest labs/lab-06-cost-latency/starter          # 174 passed, 23 failed: your to-do list
 ```
 
 `starter/` is lab 5's solution, plus two changes made since, and what this lab needs:
@@ -49,7 +49,15 @@ uv run pytest labs/lab-06-cost-latency/starter          # 92 passed, 18 failed: 
 `tests/fakes.py` now also plays a stream (server-sent events) and the Batches API. Labs 2 and 5's tests read
 the system prompt through `system_text()`: it may become a list of blocks.
 
-Read the Claude API skill's `shared/prompt-caching.md` before step 1, and keep it open.
+Words you will meet. A **cache breakpoint** is a `cache_control` marker: it says "cache everything up to here".
+A **TTL** (time to live) is how long a cache entry lives after its last use: 5 minutes by default, or 1 hour at a
+higher write price. A **thinking block** is the model's reasoning, returned as a content block before its text or
+tool call; it streams too. **SSE** (server-sent events) is the HTTP streaming format of `messages.stream`: the
+response arrives as a series of small events instead of one body.
+
+The rules of step 1 are inlined below, with the official pages to check them against: prompt caching
+<https://platform.claude.com/docs/en/build-with-claude/prompt-caching> and pricing
+<https://platform.claude.com/docs/en/about-claude/pricing>.
 
 ## Steps
 
@@ -66,9 +74,22 @@ then place the breakpoints:
 - the top-level `cache_control` (automatic caching): it moves to the last cacheable block, so the next call of
   the same ticket reads the conversation so far.
 
-Then price it. Lab 3 recorded the cache tokens and priced none of them. The rates are in the skill:
-`shared/models.md` for the per-model prices, `shared/prompt-caching.md` ("Economics") for the multipliers, and
-check them per model:
+The caching rules, in short:
+
+- **Order.** The prompt is rendered as `tools`, then `system`, then `messages`. A breakpoint caches everything
+  before it; a request reads the entry only if every byte up to the breakpoint is identical.
+- **Where.** At most four breakpoints per request. Either on a content block (`"cache_control": {"type":
+  "ephemeral", "ttl": "5m"}`) or the top-level `cache_control` field, which puts one on the last cacheable block
+  and moves it forward as the conversation grows.
+- **TTL.** `"5m"` (default) or `"1h"`. A longer-lived entry must not come after a shorter-lived one in the rendered
+  order.
+- **Minimum.** A prefix shorter than the model's minimum (512 tokens on Sonnet 5.5 and Haiku 5.5) is not cached, and
+  nothing tells you.
+- **Usage.** `input_tokens` counts the uncached remainder only; `cache_read_input_tokens` and
+  `cache_creation_input_tokens` count the rest (and `usage.cache_creation` splits writes by TTL).
+
+Then price it. Lab 3 recorded the cache tokens and priced none of them. The rates (checked 16 December 2026
+against the pricing page above), per model:
 
 | Model | Input | Output | Cache read | Cache write 5 min | Cache write 1 h |
 |---|---|---|---|---|---|
@@ -77,7 +98,8 @@ check them per model:
 | Haiku 5.5, prompt above 100K | $0.50 | $2.50 | $0.05 (0.1×) | 1.25× | 2× |
 
 Per million tokens. The Batches API halves all of it, cache included. `usage.cache_creation` splits the writes
-by TTL.
+by TTL. Haiku 5.5's second rate card applies to a prompt of more than 100K tokens (input, cache reads and cache
+writes together), on every token of that call.
 
 Traps:
 
@@ -89,6 +111,8 @@ Traps:
 - **A cache hit read from `input_tokens`.** `input_tokens` is the uncached remainder only. A hit shows in
   `cache_read_input_tokens`; the total input is the sum of the three fields.
 - **One multiplier for every model.** A read is 0.05× on Sonnet 5.5 and Opus 5.5 but 0.1× on Haiku 5.5.
+- **A model nobody priced.** `cost_usd` returns 0 for a model id it does not know, so a typo in
+  `FERNBROOK_MODEL` (or a new model) turns the whole bill into zeros. Log a warning, once per model.
 
 ### Step 2 — Cost per resolved ticket, routing, and the nightly batch
 
@@ -103,7 +127,10 @@ Then try a cheaper model, in two ways, and keep the one the numbers support:
 - **routing:** a Haiku 5.5 triage call with a structured output (`output_config.format`, a JSON schema with
   `route: simple | complex`) sends simple tickets to `Config.simple_route` and the rest to the primary model.
   A cheap attempt that ends `ungrounded`, `truncated` or `turn_limit` **cascades** to the primary model, as a new
-  conversation.
+  conversation, with a **new `Policy`**: the tool caps are per attempt, or the strong model finds the cheap one's
+  lookups already counted against it and is refused its own (`tool_cap`). The triage is a call like any other: it
+  must not run while the agent is halted by a spend limit or the circuit is open, and a spend limit it hits halts
+  the agent (do not swallow `EnforcedSpendLimitReachedError` with the other API errors).
 
 Last, the nightly digest of the week's escalated tickets for the support leads: nobody waits for it, so it goes to
 the Message Batches API, at half price. Write `batch_requests` (one request per ticket, `custom_id` = ticket id),
@@ -143,7 +170,12 @@ Traps:
   streaming to the customer would send what the gates exist to stop.
 - **Measuring the first token, not the first word.** A thinking block or a tool call streams first too. Time the
   first text delta of the call whose text is the reply.
-- **Prefetch that widens access.** Fetch the ticket's own account only: lab 5's scope still holds.
+- **Prefetch that widens access.** Fetch the ticket's own account only: lab 5's scope still holds. Send the
+  prefetch through the policy like any tool call: it is then an audit event, and counts against the tool's cap
+  (the account lookup uses one of the ticket's two).
+- **A broken stream that restarts.** When the primary model's stream fails after some text was shown and the
+  fallback model starts over, `on_text` receives the failed attempt's words and then the whole reply again. The
+  deltas carry no marker for it: a screen that cannot show that has to clear itself when a new stream starts.
 
 ### Step 4 — Long threads: context editing, and what it costs the cache
 
@@ -153,8 +185,9 @@ input passes `trigger`, keeps the last `keep` tool uses, and skips a clear that 
 `clear_at_least`. The response says what it cleared (`context_management.applied_edits`). Use `client.beta.messages`
 for those calls, streaming included.
 
-Check what your SDK and your models support before you choose: the Models API (`client.models.retrieve`) lists
-`context_management` and `effort` capabilities per model.
+Check what your SDK and your models support before you choose: the Models API (`client.models.retrieve`, a live
+call, free) lists `context_management` and `effort` capabilities per model. To count a prefix against the minimum,
+`client.messages.count_tokens` is a live call too (free, rate-limited).
 
 Traps:
 
@@ -169,11 +202,12 @@ Traps:
 ### Check
 
 ```bash
-uv run pytest labs/lab-06-cost-latency/starter                  # 110 passed
-uv run pytest -m live labs/lab-06-cost-latency/starter          # real API, about 2 cents
-uv run python -m fernbrook.economics --live                     # from starter/: five configurations, about $0.21
-uv run python -m fernbrook.nightly --live                       # from starter/: the batch, a few minutes
-FERNBROOK_MODEL=claude-haiku-5-5 uv run python -m fernbrook --thread TH-3001   # under 1 cent
+uv run pytest labs/lab-06-cost-latency/starter                  # 197 passed
+uv run pytest -m live labs/lab-06-cost-latency/starter          # live: needs ANTHROPIC_API_KEY, about 2 cents
+uv run python -m fernbrook.economics --live                     # live: needs ANTHROPIC_API_KEY, about $0.21; from starter/: five configurations
+uv run python -m fernbrook.nightly --live                       # live: needs ANTHROPIC_API_KEY, under 1 cent, a few minutes; from starter/: the batch
+FERNBROOK_MODEL=claude-haiku-5-5 uv run python -m fernbrook --thread TH-3001   # live, under 1 cent (bash)
+$env:FERNBROOK_MODEL = "claude-haiku-5-5"; uv run python -m fernbrook --thread TH-3001   # the same in PowerShell
 ```
 
 Then compare with `solution/`. `agent.py`, `routing.py`, `nightly.py` and `economics.py` open with the idea in a

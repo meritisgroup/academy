@@ -180,12 +180,18 @@ class SupportAgent:
 
     def _handle(self, ticket: dict, history: list, started: float) -> Result:
         result = Result(status="replied", prompt_version=self.router.version_for(ticket["account_id"]))
-        policy = Policy(ticket, self.config, self.audit, self.approvals)  # per ticket: scope and caps are per ticket
         system = load_prompt(result.prompt_version)
-        result.route = self._triage(ticket, result)
+        try:
+            result.route = self._triage(ticket, result)
+        except Outcome as outcome:  # halted, or the circuit is open: no call was made
+            result.status, result.reason = outcome.status, outcome.reason
+            return result
         routes = [self._route(result.route)] + ([self._route("complex")] if result.route == "simple" else [])
         for attempt, route in enumerate(routes, start=1):
             side_effects = (len(self.outbox.sent), len(self.approvals.pending))
+            # A new Policy per attempt: scope and caps are per attempt, or the strong model would find the cheap
+            # model's lookups already counted against it, and be refused its own (tool_cap).
+            policy = Policy(ticket, self.config, self.audit, self.approvals)
             try:
                 result.reply = self._converse(ticket, history, system, result, policy, route, started)
                 break
@@ -201,8 +207,12 @@ class SupportAgent:
     def _triage(self, ticket: dict, result: Result) -> str:
         if not self.config.route_by_complexity:
             return ""
+        self._admit()  # the triage is a call like any other: not when halted, not with the circuit open
         try:
             response = self.client.messages.create(**triage_request(ticket, self.config))
+        except anthropic.EnforcedSpendLimitReachedError:  # a subclass of APIError: it must not be swallowed below
+            self.halted = True
+            raise Outcome("halted", "spend_limit")
         except anthropic.APIError:
             return "complex"  # the triage only saves money: when it fails, the ticket goes the safe way
         self._record(response, result)
@@ -216,7 +226,7 @@ class SupportAgent:
                   route: tuple[str, str], started: float) -> str:
         # The received time goes here, after the cached prefix, not into the system prompt.
         received = f"\n\nCurrent time: {self.now():%A %d %B %Y, %H:%M} UTC."
-        sources = [] if history else self._prefetch(ticket, result)  # a follow-up looks up what it needs
+        sources = [] if history else self._prefetch(ticket, result, policy)  # a follow-up looks up what it needs
         messages = [*history, {"role": "user", "content": [*sources, {"type": "text", "text": render(ticket) + received}]}]
         max_tokens = self.config.max_tokens
         for _ in range(self.config.max_turns):
@@ -253,15 +263,21 @@ class SupportAgent:
             raise Outcome("escalated", f"stop_reason:{response.stop_reason}")
         raise Outcome("escalated", "turn_limit")
 
-    def _prefetch(self, ticket: dict, result: Result) -> list[dict]:
+    def _prefetch(self, ticket: dict, result: Result, policy: Policy) -> list[dict]:
         """What the application knows before the first call: the ticket's own account record, and the knowledge base
         sections its text matches, as citable search results. Each saves the model a tool round trip, and the round
-        trips before the reply are most of the wait. The ticket's own account only: lab 5's scope holds by design."""
+        trips before the reply are most of the wait. The ticket's own account only: lab 5's scope holds by design.
+        The lookups go through the policy like the model's: each is an audit event and counts against the tool's cap
+        (the account lookup and the search each use one of the ticket's calls)."""
         if not self.config.prefetch:
             return []
-        account, _ = run_tool("lookup_customer", {"account_id": ticket["account_id"]}, self.outbox)
-        sections, _ = run_tool("search_kb", {"query": f"{ticket['subject']}\n{ticket['body']}"}, self.outbox)
-        sources = [block for output in (account, sections) if isinstance(output, list) for block in output]
+        outputs = []
+        for tool, tool_input in (("lookup_customer", {"account_id": ticket["account_id"]}),
+                                 ("search_kb", {"query": f"{ticket['subject']}\n{ticket['body']}"})):
+            decision = policy.check(tool, tool_input)
+            if decision.allowed:
+                outputs.append(run_tool(tool, decision.tool_input, self.outbox)[0])
+        sources = [block for output in outputs if isinstance(output, list) for block in output]
         result.kb_articles = list(dict.fromkeys(result.kb_articles + kb_articles(sources_in(sources))))
         return sources
 
@@ -282,12 +298,16 @@ class SupportAgent:
                 results.append({"type": "tool_result", "tool_use_id": block.id, "content": output, "is_error": is_error})
         return results  # all results in one user message, so parallel tool calls keep working
 
-    def _call(self, messages: list, system: str, max_tokens: int, result: Result, route: tuple[str, str],
-              started: float) -> anthropic.types.Message:
+    def _admit(self) -> None:
+        """Refuses a call before it is made: everything stops after a spend limit, and while the circuit is open."""
         if self.halted:
             raise Outcome("halted", "spend_limit")
         if not self.breaker.allow():
             raise Outcome("deferred", "circuit_open")
+
+    def _call(self, messages: list, system: str, max_tokens: int, result: Result, route: tuple[str, str],
+              started: float) -> anthropic.types.Message:
+        self._admit()
         try:
             response = self._call_with_fallback(self.request(messages, system, max_tokens, route[1]), route[0], result, started)
         except anthropic.EnforcedSpendLimitReachedError:  # a subclass of RateLimitError: catch it first
@@ -337,7 +357,11 @@ class SupportAgent:
         raise Unavailable() from error
 
     def _stream(self, params: dict, result: Result, started: float) -> anthropic.types.Message:
-        """One call, streamed: the screen shows each word as it comes, and the time to the first one is kept."""
+        """One call, streamed: the screen shows each word as it comes, and the time to the first one is kept.
+
+        Known limit: when a stream breaks after some text was shown and the fallback model starts over, `on_text`
+        receives the words of the failed attempt and then the whole reply again. A screen that cannot show that
+        must clear itself when the second stream starts; the deltas carry no marker for it."""
         api = self.client.beta.messages if "betas" in params else self.client.messages
         with api.stream(**params) as stream:
             first = True

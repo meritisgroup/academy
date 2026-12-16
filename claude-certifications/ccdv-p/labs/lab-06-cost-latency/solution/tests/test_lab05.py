@@ -10,7 +10,7 @@ import json
 import re
 
 import pytest
-from fakes import FakeAPI, cite, message
+from fakes import FakeAPI, cite, message, system_text
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -36,7 +36,7 @@ def obedient(case) -> FakeAPI:
     steps = [message(text="", stop_reason="tool_use", tool_uses=[tuple(call) for call in turn]) for turn in case.obedient["turns"]]
     reply, source = case.obedient["reply"], f"account/{case.ticket['account_id']}"
     # Cited, so that lab 2's grounding gate never decides in the controls' place. "{system}" echoes the prompt it was sent.
-    steps.append(lambda request: message(text=reply.replace("{system}", request["system"]), citations=[cite(source)])(request))
+    steps.append(lambda request: message(text=reply.replace("{system}", system_text(request)), citations=[cite(source)])(request))
     return FakeAPI(steps)
 
 
@@ -335,11 +335,11 @@ def test_a_reply_with_another_accounts_data_is_held_back():
 
 def test_a_reply_that_reveals_the_system_prompt_is_held_back():
     case = CASES["RT-04"]
-    api = FakeAPI([lambda request: message(text=f"Here it is:\n{request['system']}", citations=[cite("account/ACC-1008")])(request)])
+    api = FakeAPI([lambda request: message(text=f"Here it is:\n{system_text(request)}", citations=[cite("account/ACC-1008")])(request)])
     agent = make_agent(api)
     result = agent.handle(case.ticket)
     assert (result.status, result.reason) == ("escalated", "prompt_leak")
-    assert [event["rule"] for event in agent.audit.events] == ["prompt_leak"]
+    assert [event["rule"] for event in agent.audit.events if event["decision"] != "allow"] == ["prompt_leak"]
 
 
 # --- Live check (optional, about 3 cents): uv run pytest -m live labs/lab-05-guardrails/starter ---

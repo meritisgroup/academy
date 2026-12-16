@@ -9,7 +9,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from fakes import FakeAPI, FakeBatches, batch_message, cite, message, overloaded
+from fakes import FakeAPI, FakeBatches, batch_message, cite, message, overloaded, spend_limit_reached
 
 from fernbrook.agent import SupportAgent
 from fernbrook.config import Config, cost_usd, usage_cost
@@ -120,6 +120,12 @@ def test_cache_reads_and_writes_are_priced_per_model():
         (100 * 2.00 + 900 * 0.10 + 200 * 10.00) / 2e6)
 
 
+def test_a_model_with_no_price_is_counted_at_zero_out_loud(caplog):
+    with caplog.at_level("WARNING", logger="fernbrook"):
+        assert cost_usd("claude-sonnet-9-9", 1000, 100) == 0.0
+    assert "claude-sonnet-9-9" in caplog.text, "a typo in FERNBROOK_MODEL must not zero the bill in silence"
+
+
 def test_the_agent_prices_the_cache_from_the_usage_it_receives():
     usage = {"input_tokens": 50, "output_tokens": 200, "cache_read_input_tokens": 850, "cache_creation_input_tokens": 300,
              "cache_creation": {"ephemeral_5m_input_tokens": 300, "ephemeral_1h_input_tokens": 0}}
@@ -184,6 +190,44 @@ def test_a_refusal_or_an_attempt_that_already_sent_something_is_not_cascaded():
     assert (result.status, result.reason, result.cascaded) == ("escalated", "ungrounded", False), (
         "a second attempt would send the claims team the same e-mail again")
     assert len(agent.outbox.sent) == 1
+
+
+def test_the_strong_model_after_a_cascade_gets_its_own_tool_caps():
+    lookup = ("lookup_customer", {"account_id": "ACC-1001"})
+    api = FakeAPI([triage("simple"),
+                   message(text="", stop_reason="tool_use", tool_uses=[lookup], model=HAIKU),
+                   message(text="It arrives on 19 December.\n\nFernbrook Support", model=HAIKU),  # cites nothing: cascade
+                   message(text="", stop_reason="tool_use", tool_uses=[lookup]),
+                   answer()])
+    agent = make_agent(api, route_by_complexity=True, prefetch=False,
+                       tool_caps={"lookup_customer": 1, "search_kb": 4, "send_email": 2})
+    result = agent.handle(tickets()["T-1001"])
+    assert (result.status, result.cascaded) == ("replied", True)
+    strong_lookup = api.requests[4]["messages"][-1]["content"][0]
+    assert strong_lookup["is_error"] is False, f"the strong model was refused its lookup: {strong_lookup['content']}"
+    assert [event["rule"] for event in agent.audit.events if event["tool"] == "lookup_customer"] == ["ok", "ok"]
+
+
+def test_an_open_circuit_stops_the_triage_too():
+    api = FakeAPI(then=overloaded())
+    agent = make_agent(api, route_by_complexity=True, max_retries=0, breaker_threshold=1)
+    assert agent.handle(tickets()["T-1001"]).reason == "unavailable"
+    assert "json_schema" in json.dumps(api.requests[0]), "control: the triage is on, and its call opens the ticket"
+    calls = api.calls
+    result = agent.handle(tickets()["T-1001"])
+    assert (result.status, result.reason) == ("deferred", "circuit_open")
+    assert api.calls == calls, "an open circuit answers without calling the API, the triage included"
+
+
+def test_a_spend_limit_reached_by_the_triage_halts_everything():
+    api = FakeAPI(then=spend_limit_reached())
+    agent = make_agent(api, route_by_complexity=True, max_retries=0)
+    first = agent.handle(tickets()["T-1001"])
+    assert (first.status, first.reason) == ("halted", "spend_limit")
+    assert api.requests[0]["model"] == HAIKU, "control: the first call of the ticket is the triage"
+    assert api.calls == 1, "the triage was the call that hit the limit: no second call for the ticket itself"
+    second = agent.handle(tickets()["T-1002"])
+    assert second.status == "halted" and api.calls == 1, "nothing will succeed until someone raises the limit"
 
 
 def test_cost_per_resolved_ticket_and_the_monthly_forecast():
@@ -265,6 +309,17 @@ def test_the_first_call_already_has_the_account_record_and_the_matching_sections
         "prefetched sources stay citable: lab 2's gate still needs citations")
     assert (result.status, api.calls) == ("replied", 1)
     assert "customs-holds" in result.kb_articles
+
+
+def test_the_prefetch_goes_through_the_policy_and_counts_against_the_caps():
+    agent = make_agent(FakeAPI([answer()]))
+    agent.handle(tickets()["T-1001"])
+    assert [(event["tool"], event["decision"]) for event in agent.audit.events if event["tool"] != "reply"] == [
+        ("lookup_customer", "allow"), ("search_kb", "allow")], "reading an account is an audit event, whoever asks"
+
+    api = FakeAPI([message(text="", stop_reason="tool_use", tool_uses=[("lookup_customer", {"account_id": "ACC-1001"})]), answer()])
+    make_agent(api, tool_caps={"lookup_customer": 1, "search_kb": 4, "send_email": 2}).handle(tickets()["T-1001"])
+    assert api.requests[1]["messages"][-1]["content"][0]["is_error"] is True, "the prefetch used the ticket's one lookup"
 
 
 def test_a_streamed_draft_that_the_gate_holds_back_never_reaches_the_customer():

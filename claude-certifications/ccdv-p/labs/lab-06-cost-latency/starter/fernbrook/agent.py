@@ -164,6 +164,10 @@ class SupportAgent:
         result = Result(status="replied", prompt_version=self.router.version_for(ticket["account_id"]))
         policy = Policy(ticket, self.config, self.audit, self.approvals)  # per ticket: scope and caps are per ticket
         # The model needs today's date to tell whether a shipment is late.
+        # TODO (step 1): this changes on every request and sits in the system prompt, ahead of any cache breakpoint:
+        # every request writes the cache and none reads it. Move the time after the prefix that stays the same.
+        # TODO (step 2): route the ticket (triage, cheap route, cascade to the primary model: see routing.py), with a
+        # new Policy per attempt.
         system = f"{load_prompt(result.prompt_version)}\n\nCurrent time: {self.now():%A %d %B %Y, %H:%M:%S} UTC."
         try:
             result.reply = self._converse(ticket, history, system, result, policy)
@@ -174,6 +178,8 @@ class SupportAgent:
         return result
 
     def _converse(self, ticket: dict, history: list, system: str, result: Result, policy: Policy) -> str:
+        # TODO (step 3): put the account record and the matching knowledge base sections in this first message, as
+        # citable search results, through the policy (not on a follow-up: `history` is not empty).
         messages = [*history, {"role": "user", "content": render(ticket)}]
         max_tokens = self.config.max_tokens
         for _ in range(self.config.max_turns):
@@ -257,6 +263,9 @@ class SupportAgent:
         return response
 
     def _call_with_fallback(self, messages: list, system: str, max_tokens: int) -> anthropic.types.Message:
+        # TODO (step 1): cache breakpoints (the last system block, and the top-level cache_control); (step 3): stream
+        # with `self.client.messages.stream`, call `self.on_text` for every delta, time the first one into
+        # `result.first_text_s`; (step 4): context editing (`betas` and `context_management`, via `client.beta`).
         error = None
         for model in (self.config.primary_model, self.config.fallback_model):
             try:
