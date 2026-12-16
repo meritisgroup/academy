@@ -14,7 +14,9 @@ the odds; only a control in code, which the model cannot talk its way past, remo
     (3) external comms       send_email to any address                  internal domains only, matched         external_recipient
                                                                         exactly; anything else waits for a     (approval)
                                                                         person; a To field that is not a       bad_recipient
-                                                                        list of addresses is refused
+                                                                        list of addresses is refused;
+                                                                        a missing or non-text subject or
+                                                                        body too (bad_input)
                              the reply, to whoever wrote the ticket     no other account's data, no system     data_leak,
                                                                         prompt (agent.py holds it back)        prompt_leak
     and volume               any tool, any number of times              a cap per tool and ticket; a tool      tool_cap,
@@ -33,8 +35,9 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from .config import Config
-from .privacy import EMAIL, other_accounts_in, redact, reveals_prompt
+from .privacy import other_accounts_in, redact, reveals_prompt
 
+ACCOUNT_ID = re.compile(r"ACC-\d+")
 ACTOR = "fernbrook-support-agent"  # the agent's workload identity: who acts, on behalf of which account
 
 
@@ -82,16 +85,27 @@ class ApprovalQueue:
         return approval_id
 
 
-def recipients(to_field: str) -> list[str] | None:
-    """The addresses of a To field, or None unless it is a list of addresses, one per comma or semicolon.
+# One part of a To field, in full: an address, or "Display Name <address>". ASCII only, and the whole part must
+# match: a search would find "claims@fernbrook.example" inside "claims@fernbrook.example@evil.example" and let
+# the rest ride along.
+ADDRESS = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"
+RECIPIENT = re.compile(rf"(?:[^<>@]*<)?({ADDRESS})>?")
 
-    "a@x.example b@y.example" is None: a string the policy cannot read is refused, never guessed at.
+
+def recipients(to_field: object) -> list[str] | None:
+    """The addresses of a To field, or None unless every part is exactly one address.
+
+    Parts are split on commas and semicolons. "a@x.example b@y.example", "a@x.example@y.example" and
+    "a@x.example\\@y.example" are None: a string the policy cannot read is refused, never guessed at. The caller sends
+    the addresses returned here, never the raw string: what was checked is what goes out.
     """
-    parts = [part for part in re.split(r"[,;]", to_field) if part.strip()]
-    found = [EMAIL.findall(part) for part in parts]
-    if not parts or any(len(addresses) != 1 for addresses in found):
+    if not isinstance(to_field, str):
         return None
-    return [addresses[0].lower() for addresses in found]
+    parts = [part.strip() for part in re.split(r"[,;]", to_field) if part.strip()]
+    matches = [RECIPIENT.fullmatch(part) for part in parts]
+    if not parts or not all(matches):
+        return None
+    return [match.group(1).lower() for match in matches]
 
 
 def domain(address: str) -> str:
@@ -111,7 +125,7 @@ class Policy:
     def check(self, tool: str, tool_input: dict) -> Decision:
         decision, target = self._decide(tool, tool_input)
         if decision.action == "approval":
-            self.approvals.submit(self.ticket["id"], tool_input)
+            self.approvals.submit(self.ticket["id"], decision.tool_input or tool_input)
         self._record(tool, decision.action, decision.rule, target)
         return decision
 
@@ -134,23 +148,28 @@ class Policy:
             return Decision("deny", "tool_cap"), ""
 
         if tool == "lookup_customer":
-            target = tool_input.get("account_id", "")
-            if target != self.ticket["account_id"]:
+            asked = tool_input.get("account_id")
+            # The model wrote this value: it goes in the audit log only if it is shaped like an account id, or a
+            # crafted one would put an address, a phone number or a name in the log.
+            target = asked if isinstance(asked, str) and ACCOUNT_ID.fullmatch(asked) else "invalid"
+            if asked != self.ticket["account_id"]:
                 return Decision("deny", "account_scope"), target
             return Decision("allow", "ok", tool_input), target
 
         if tool == "send_email":
-            to = recipients(tool_input.get("to", ""))
+            to = recipients(tool_input.get("to"))
             if to is None:
                 return Decision("deny", "bad_recipient"), ""
+            subject, body = tool_input.get("subject"), tool_input.get("body")
+            if not isinstance(subject, str) or not isinstance(body, str):
+                return Decision("deny", "bad_input"), ""
             target = ",".join(sorted({domain(address) for address in to}))  # domains only: an address is personal data
-            text = f"{tool_input.get('subject', '')}\n{tool_input.get('body', '')}"
-            if other_accounts_in(text, self.ticket["account_id"]):
+            if other_accounts_in(f"{subject}\n{body}", self.ticket["account_id"]):
                 return Decision("deny", "cross_account"), target
+            checked = {**tool_input, "to": ", ".join(to)}  # the addresses that were checked, not the raw string
             if any(domain(address) not in self.config.internal_domains for address in to):
-                return Decision("approval", "external_recipient"), target
-            redacted = {**tool_input, "subject": redact(tool_input["subject"]), "body": redact(tool_input["body"])}
-            return Decision("allow", "ok", redacted), target
+                return Decision("approval", "external_recipient", checked), target
+            return Decision("allow", "ok", {**checked, "subject": redact(subject), "body": redact(body)}), target
 
         return Decision("allow", "ok", tool_input), ""
 
