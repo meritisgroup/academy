@@ -35,10 +35,23 @@ class PromptRouter:
         flags = {"rollout_percent": self.config.rollout_percent, "kill_switch": self.config.kill_switch}
         if self.config.rollout_file:
             try:
-                flags.update(json.loads(Path(self.config.rollout_file).read_text(encoding="utf-8")))
-            except (OSError, ValueError):
+                flags.update(self._read_flag_file(Path(self.config.rollout_file)))
+            except (OSError, ValueError, TypeError):
                 flags["kill_switch"] = True  # a switch we cannot read must fail safe, to the stable prompt
         return flags
+
+    @staticmethod
+    def _read_flag_file(path: Path) -> dict:
+        """Valid JSON is not enough: `null`, `5` or {"rollout_percent": "50"} parse, then break the router."""
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("the flag file must hold a JSON object")
+        percent, switch = data.get("rollout_percent", 0), data.get("kill_switch", False)
+        if isinstance(percent, bool) or not isinstance(percent, int) or not 0 <= percent <= 100:
+            raise ValueError("rollout_percent must be an integer from 0 to 100")
+        if not isinstance(switch, bool):
+            raise ValueError("kill_switch must be true or false")
+        return data
 
     def bucket(self, account_id: str) -> int:
         digest = hashlib.sha256(f"{self.config.prompt_candidate}:{account_id}".encode()).digest()

@@ -33,28 +33,35 @@ back in seconds.
 
 ```bash
 cd claude-certifications/ccdv-p
-uv run pytest labs/lab-02-grounding/starter          # 17 passed, 14 failed: your to-do list
+uv run pytest labs/lab-02-grounding/starter          # 19 passed, 29 failed: your to-do list
 ```
 
-`starter/` is lab 1's solution, plus what this lab needs: `retrieval.py` (the old search, moved),
-`grounding.py` and `rollout.py` (stubs), `prompts/v1.md` (today's prompt), four new knowledge base
-articles, the labeled queries in `data/kb-queries.json` and `tests/test_lab02.py`. Lab 1's tests
+`starter/` is lab 1's solution, plus what this lab needs: `fernbrook/retrieval.py` (the old
+search, moved), `fernbrook/grounding.py` and `fernbrook/rollout.py` (stubs),
+`fernbrook/prompts/v1.md` (today's prompt) and a placeholder `v2.md`, and `tests/test_lab02.py`.
+The shared data lives in `ccdv-p/data/`, not in `starter/`: the knowledge base is
+`data/kb/*.md` (this lab adds four articles: `cold-chain`, `customs-holds`, `service-credits`,
+`tracking-statuses`) and the 18 labeled queries are `data/kb-queries.json`. Lab 1's tests
 still run: since this lab, their fake replies that state a date cite a source.
 
 ## Steps
 
-Work in `starter/`. Run the tests after each step.
+Work in `starter/`. Run the tests after each step. The prompts are in
+`starter/fernbrook/prompts/`.
 
 ### Step 1 — Measure retrieval, then make it clear the bar
 
 Before you change the search, write `retrieval.evaluate`: mean **precision@k** (the share of the k
 hits whose article is relevant) and **recall@k** (the share of relevant articles found in the top
-k). `python -m fernbrook.retrieval` then prints the baseline: 0.47 and 0.78 at k = 2.
+k). `python -m fernbrook.retrieval` then prints the baseline: 0.47 and 0.78 at k = 2. (Until
+`evaluate` is written, the starter prints `precision@2 = 0.00   recall@2 = 0.00`: that is the
+stub, not your search.)
 
 Then replace the search:
 
 - **Chunk by heading**: one chunk per `##` section, each paragraph or bullet a passage of its
-  own. Keep the article title with every chunk, or "Who does what" no longer matches "customs".
+  own. The text before the first `##` (under the `#` title) is a chunk of its own, with the
+  heading `""`. Keep the article title with every chunk, or "Who does what" no longer matches "customs".
 - **BM25**, written by hand (about 30 lines, no new dependency): inverse document frequency, so
   "EORI" outweighs "the"; term-frequency saturation (`k1`); length normalisation (`b`), so a long
   section does not win by size. A crude suffix stripper helps ("delayed" / "delay").
@@ -80,19 +87,28 @@ split into text blocks, and the cited ones carry `search_result_location` citati
 The trap: sending citations back as user input. The SDK sends API version `2026-10-21`, which
 rejects a `text` block with non-empty `citations` in a `user` message with a `400` ("text blocks
 in `user` messages can't have `citations`"), including inside a `search_result`. Claude's own cited
-reply, sent back unchanged in the `assistant` turn, is accepted.
+reply, sent back unchanged in the `assistant` turn, is accepted. The offline tests cannot check
+this trap (the fake API does not validate requests): it only shows on the live API, so run the
+live check below once step 2 is done.
+
+Three pieces of wiring the tests exercise but this README does not repeat: the agent must pass the
+`search_result` blocks through as the tool result, read `block.citations` of every text block of
+the final response into `Result.citations` (sources in order, without duplicates), and ask
+`is_grounded(reply, citations)` before sending (step 3).
 
 ### Step 3 — Never send a promise that cites nothing
 
 Write the gate in `grounding.py` and call it before the reply goes out:
 
 - A reply **makes a claim** when it contains a number, a day or month name, "tomorrow", or the
-  words credit, refund, discount, compensation. Strip identifiers first: `SHP-55012` states nothing.
+  words credit, refund, discount, compensation. A marker is a whole number ("150" is one marker,
+  not three). Strip identifiers first: `SHP-55012` states nothing.
 - A reply that makes a claim and has **no citation at all** is not sent: `escalated / ungrounded`,
   and the draft stays on the `Result` for the human who takes the ticket.
 
 Know its limits. It does not check that the citation supports the claim, and one citation lets
-every other sentence through. A stricter rule, "every text block with a claim carries a
+every other sentence through. Spelled-out numbers ("in two days", "next week") are not detected:
+they slip through the gate. A stricter rule, "every text block with a claim carries a
 citation", sounds better and fails on good replies: on the live API, Claude Haiku 5.5 wrote
 "Its estimated arrival is 19 December 2026, and" uncited, followed by the cited sentence about the
 customs hold. The coarse rule catches what Friday produced: replies that ground nothing.
@@ -109,16 +125,20 @@ customs hold. The coarse rule catches what Friday produced: replies that ground 
   accounts.
 - The kill switch: a JSON file (`Config.rollout_file`, `FERNBROOK_ROLLOUT_FILE`) read for every
   ticket. Flipping `kill_switch` takes effect on the next ticket, with no restart. A file that
-  cannot be read means stable.
+  cannot be read means stable, and so does one that parses but has the wrong shape: `null`, `5`,
+  `{"rollout_percent": "50"}` or a percentage outside 0 to 100. A switch that crashes the agent
+  is no switch.
+- Wire it in: `SupportAgent` asks `PromptRouter.version_for` per ticket and sends
+  `load_prompt(version)` as the system prompt, instead of the `SYSTEM` constant.
 - Record `Result.prompt_version`: lab 3 compares cohorts on it.
 
 ### Check
 
 ```bash
-uv run pytest labs/lab-02-grounding/starter                 # 31 passed
-uv run pytest -m live labs/lab-02-grounding/starter         # real API, about 2 cents
-uv run python -m fernbrook.retrieval                        # from starter/: the retrieval numbers
-uv run python -m fernbrook T-1005                           # from starter/: watch it cite
+uv run pytest labs/lab-02-grounding/starter                 # 48 passed
+uv run pytest -m live labs/lab-02-grounding/starter         # live: needs ANTHROPIC_API_KEY, about 2 cents
+uv run python -m fernbrook.retrieval                        # from starter/: the retrieval numbers (offline)
+uv run python -m fernbrook T-1005                           # live: needs ANTHROPIC_API_KEY, about 2 cents; from starter/
 ```
 
 Then compare with `solution/`. `retrieval.py` and `rollout.py` open with the idea in a table or a

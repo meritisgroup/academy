@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from fakes import FakeAPI, cite, message, system_text
 
-from fernbrook import retrieval
+from fernbrook import grounding, retrieval
 from fernbrook.agent import SupportAgent
 from fernbrook.config import Config
 from fernbrook.data import articles, tickets
@@ -133,6 +133,10 @@ def test_a_claim_without_a_citation_is_never_sent(reply):
     assert customer_replies(outbox) == [], "a human checks it first"
 
 
+def test_claims_are_whole_numbers_not_digits():
+    assert grounding.claims("It costs 150 EUR, due on 19 December 2026. Ref SHP-55012.") == ["150", "19", "December", "2026"]
+
+
 # --- Step 4: version the prompt and roll it out progressively ---
 
 IDS = [f"ACC-{n}" for n in range(2000)]
@@ -185,6 +189,31 @@ def test_the_kill_switch_rolls_back_without_a_deploy(tmp_path):
     # Since lab 6 the system prompt may be sent as text blocks, after the prompt file
     versions = [load_prompt("v2"), load_prompt("v1"), load_prompt("v1")]
     assert [system_text(request).startswith(prompt) for request, prompt in zip(api.requests, versions)] == [True] * 3
+
+
+@pytest.mark.parametrize("content", [
+    "null", "5", "[]", '"stable"', "{}x",
+    '{"rollout_percent": "50"}', '{"rollout_percent": 101}', '{"rollout_percent": -1}',
+    '{"rollout_percent": 50.5}', '{"rollout_percent": true}', '{"rollout_percent": null}',
+    '{"kill_switch": "no"}', '{"kill_switch": null}',
+])
+def test_a_flag_file_of_the_wrong_shape_means_stable(tmp_path, content):
+    flags = tmp_path / "rollout.json"
+    route = PromptRouter(Config(rollout_percent=0, rollout_file=str(flags)))
+    flags.write_text('{"rollout_percent": 100, "kill_switch": false}')
+    assert route.version_for("ACC-1001") == "v2", "a well-formed file must be honoured"
+    flags.write_text(content)  # valid JSON or not: nobody can tell what the operator meant
+    assert route.version_for("ACC-1001") == "v1"
+    api = FakeAPI(then=message(text="We are looking into it.\n\nFernbrook Support"))
+    agent, _ = make_agent(api, rollout_percent=100, rollout_file=str(flags))
+    assert agent.handle(TICKET).prompt_version == "v1", "a ticket must never crash on a bad flag file"
+
+
+def test_the_candidate_prompt_is_written():
+    candidate = load_prompt("v2")
+    assert "TODO" not in candidate, "prompts/v2.md is still the placeholder"
+    assert candidate != load_prompt("v1")
+    assert "cite" in candidate.lower(), "the candidate prompt asks for citations"
 
 
 # --- Live check (optional, about 2 cents): uv run pytest -m live labs/lab-02-grounding/starter ---
