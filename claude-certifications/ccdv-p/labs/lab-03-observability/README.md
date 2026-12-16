@@ -24,14 +24,21 @@ back unnoticed.
 ```bash
 cd claude-certifications/ccdv-p
 uv sync                                                  # adds opentelemetry-sdk 1.46.1, pinned
-uv run pytest labs/lab-03-observability/starter          # 32 passed, 17 failed: your to-do list
+uv run pytest labs/lab-03-observability/starter          # 49 passed, 20 failed: your to-do list
 ```
 
 `starter/` is lab 2's solution, plus what this lab needs: `SupportAgent(tracer_provider=...,
-meter_provider=...)` and `Config.trace_content` (declared, unused), `telemetry.py`, `analysis.py`
-and `slo.py` (stubs), a new customer `ACC-1005` with ticket `T-1006`, and `data/traces-2w.jsonl`:
-the two weeks rebuilt from the support tool and the API logs, in the shape of the spans you build
-in step 1. Its generator, `data/generate_traces.py`, says what is in the data: read it after step 2.
+meter_provider=...)` and `Config.trace_content` (declared, unused), `fernbrook/telemetry.py`,
+`fernbrook/analysis.py` and `fernbrook/slo.py` (stubs), and a new customer `ACC-1005` with ticket
+`T-1006`. The shared data lives in `ccdv-p/data/`, not in `starter/`: `data/traces-2w.jsonl` is the
+two weeks rebuilt from the support tool and the API logs, in the shape of the spans you build in
+step 1. Its generator, `data/generate_traces.py`, says what is in the data: read it after step 2.
+
+A few words, if OpenTelemetry is new to you. A **span** is one timed operation with attributes
+(a tool call, a model call, a ticket). A **trace** is the tree of spans of one request, tied
+together by a trace id. A **tracer provider** is the object that creates spans and hands them to
+an **exporter** (console, file, a collector). **`traceparent`** is the HTTP header that carries the
+trace id to another service, so its spans join the same trace.
 
 ### The span contract
 
@@ -64,14 +71,26 @@ your tracer provider with `open_telemetry={"tracer_provider": ...}` in `client.w
 
 - Open `fernbrook.ticket` around the whole ticket, one `execute_tool` span around each tool, and
   record the outcome on the ticket span once the result is known. Add the three counters.
+  Put the span code in a `Telemetry` class in `telemetry.py`, built by `SupportAgent`.
+- The tests read these new `Result` fields, which the starter does not declare yet: `llm_calls`
+  (model calls of the ticket), `kb_articles` (knowledge base article ids it retrieved, without
+  the `kb/` prefix and the `#anchor`), `cache_read_input_tokens` and `cache_creation_input_tokens`
+  (from `usage`, 0 when absent).
+- To watch the spans yourself, add a `--trace` flag to `__main__.py` (the solution has one): build
+  a `TracerProvider` with a `SimpleSpanProcessor(ConsoleSpanExporter())` and register it with
+  `trace.set_tracer_provider` before the agent exists.
 - Escalation is the agent working as designed: only `failed`, `deferred` and `halted` are errors.
 
 Three traps, each with a test:
 
 - **The environment can turn content capture on.** `ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE=content`,
   set on a host to debug something else, makes the SDK export every prompt: the ticket body and the
-  account record with the contact's address. An `open_telemetry` option written in code makes the
-  client ignore those variables: write `"traces": {"content_mode": "metadata_only"}` there.
+  account record with the contact's address. The SDK reads those variables only for a client
+  built **without** an `open_telemetry` option; any option passed in code counts as complete,
+  even one that only carries a tracer provider. So what protects you is that the agent always
+  passes one. Writing `"traces": {"content_mode": "metadata_only"}` in it states the intent for
+  the reader; the test checks the protection (the SDK's spans reach your provider, and carry no
+  content, while the variable is set).
 - **Tool arguments are content.** `send_email` carries a body and an address: record the tool's
   name and outcome, never its input.
 - **An id on a metric is one time series per ticket.** Ticket and account ids go on spans, not on
@@ -95,8 +114,11 @@ Write `analysis.py`:
   `customs-holds` and `delays` counts in both.
 - `most_deviant_cohort(traces, dimensions, min_volume=30)`: over cohorts on one or two attributes,
   the one furthest above the rest of the traffic. Compare it with the **rest**, not the global
-  rate, which contains the cohort; and measure the distance in standard errors (a two-proportion
-  z-score), so that 2 escalations out of 3 tickets do not win.
+  rate, which contains the cohort; and measure the distance in standard errors, so that 2
+  escalations out of 3 tickets do not win. The **two-proportion z-score** is
+  `(p1 - p2) / sqrt(p * (1 - p) * (1/n1 + 1/n2))`, with `p1`, `n1` the cohort's rate and size, `p2`,
+  `n2` the rest's, and `p` the pooled rate of both: the bigger it is, the less likely the gap is
+  chance.
 - `incident_start(traces, cohort)`: the day that best separates a calm "before" from a worse "after".
 - `excess_escalations(traces, cohort, since)`: escalations after the start, minus what the cohort's
   own rate before the start predicts.
@@ -111,7 +133,7 @@ looks guilty because it holds most of the real cohort, and the global rate, whic
 | SLI | Good events / measure | Objective |
 |---|---|---|
 | grounded-reply rate | drafted replies that went out; a draft is a reply sent or held back as `ungrounded` | ≥ 95 % |
-| p95 ticket latency | duration of the ticket span, nearest rank | ≤ 15 s |
+| p95 ticket latency | duration of the ticket span, nearest rank (sort the durations; take the value at position `ceil(0.95 * n)`, counting from 1) | ≤ 15 s |
 | cost per resolved ticket | **all** spend divided by the tickets resolved with a reply | ≤ $0.02 |
 
 Then `first_alert`: a multiwindow burn-rate alert on the grounded-reply SLO. The burn rate is the
@@ -166,9 +188,9 @@ Status: draft | Date: | Authors: | Severity:
 ### Check
 
 ```bash
-uv run pytest labs/lab-03-observability/starter                  # 49 passed
-uv run pytest -m live labs/lab-03-observability/starter          # real API, about 1 cent
-uv run python -m fernbrook --trace T-1006                        # from starter/: every span on the console
+uv run pytest labs/lab-03-observability/starter                  # 69 passed
+uv run pytest -m live labs/lab-03-observability/starter          # live: needs ANTHROPIC_API_KEY, about 1 cent
+uv run python -m fernbrook --trace T-1006                        # live: needs ANTHROPIC_API_KEY, about 2 cents; from starter/: every span on the console (once you add --trace, step 1)
 ```
 
 Then compare with `solution/`. `telemetry.py`, `analysis.py` and `slo.py` open with the idea in a

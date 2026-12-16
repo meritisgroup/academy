@@ -9,6 +9,7 @@ import re
 from datetime import date, datetime, timezone
 
 import pytest
+from anthropic._tracing import resolve_open_telemetry
 from fakes import FakeAPI, bad_request, cite, message
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
@@ -165,6 +166,28 @@ def test_no_ticket_content_or_address_reaches_a_span(monkeypatch):
         assert content not in text, f"ticket content on a span: {content!r}"
 
 
+def test_an_escalation_is_not_an_error_on_the_span():
+    collected = Collected()
+    make_agent(FakeAPI(then=message(text="", stop_reason="refusal", refusal_category="cyber")), collected).handle(TICKET)
+    span = collected.ticket_span()
+    assert span.attributes["fernbrook.status"] == "escalated"
+    assert span.status.status_code != StatusCode.ERROR, "escalation is the agent working as designed"
+
+
+def test_the_client_is_built_with_an_open_telemetry_option_so_the_environment_cannot_decide(monkeypatch):
+    # Without an `open_telemetry` option the SDK follows the environment. With any option, even one that only
+    # names a tracer provider, it ignores it. So what protects the tickets is that the agent always passes one.
+    monkeypatch.setenv("ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE", "content")
+    assert resolve_open_telemetry(None)["traces"]["content_mode"] == "content", "the variable is armed"
+    collected = Collected()
+    api = FakeAPI([message(text="We are checking SHP-58040 with customs and will come back to you.\n\nFernbrook Support")])
+    make_agent(api, collected).handle(CUSTOMS_TICKET)
+    calls = collected.spans("anthropic.messages.create")
+    assert calls, "the SDK's spans must reach OUR provider: build the client with an open_telemetry option carrying it"
+    keys = {key for span in calls for key in span.attributes}
+    assert not [key for key in keys if key.startswith(("gen_ai.input", "gen_ai.output", "gen_ai.system"))], keys
+
+
 def test_content_capture_is_opt_in_and_redacts_addresses():
     collected = Collected()
     make_agent(good_day(), collected, trace_content=True).handle(TICKET)
@@ -244,6 +267,19 @@ def test_slis_on_a_hand_computed_case():
     assert slo.grounded_reply_rate(traces) == pytest.approx(2 / 3), "a truncated reply was never a draft the gate judged"
     assert slo.p95_latency_s(traces) == pytest.approx(4.0)
     assert slo.cost_per_resolved_ticket(traces) == pytest.approx(0.03), "an escalated ticket costs money too"
+
+
+def test_only_drafts_count_against_the_grounded_reply_slo():
+    # deferred (the API was down) and escalated for another reason (a refusal, a truncation) are not replies the
+    # gate judged: they must move neither the rate nor the burn rate.
+    drafts = [trace("replied", "", 1000, 0.01)] * 19 + [trace("escalated", "ungrounded", 1000, 0.01)]
+    others = [trace("deferred", "unavailable", 1000, 0.0), trace("escalated", "refusal:cyber", 1000, 0.01),
+              trace("escalated", "truncated", 1000, 0.02), trace("failed", "client_error", 1000, 0.0),
+              trace("halted", "spend_limit", 1000, 0.0)]
+    assert slo.grounded_reply_rate(drafts + others) == slo.grounded_reply_rate(drafts) == pytest.approx(0.95)
+    assert slo.burn_rate(drafts + others, 0.95) == pytest.approx(slo.burn_rate(drafts, 0.95)) == pytest.approx(1.0)
+    only_others = others
+    assert slo.grounded_reply_rate(only_others) == 1.0, "no draft, nothing to burn"
 
 
 def test_the_global_alert_stays_silent_and_the_v2_alert_fires_the_next_day():
