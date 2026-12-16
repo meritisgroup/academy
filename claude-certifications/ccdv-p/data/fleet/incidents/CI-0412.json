@@ -1,0 +1,13 @@
+{
+  "id": "CI-0412",
+  "pipeline": "fernbrook-ci / nightly",
+  "failed_at": "2027-02-02T02:14:00Z",
+  "commit": "Tidy the circuit breaker",
+  "regression": {
+    "path": "fernbrook/resilience.py",
+    "old": "self.failures >= self.threshold",
+    "new": "self.failures > self.threshold"
+  },
+  "check": ["tests/test_lab01.py"],
+  "log_file": "CI-0412.log"
+}

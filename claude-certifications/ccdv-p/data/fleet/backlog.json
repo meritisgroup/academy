@@ -1,0 +1,30 @@
+[
+  {
+    "id": "FB-301",
+    "title": "Type hints in telemetry.py",
+    "description": "In fernbrook/telemetry.py, add the missing type hints: the parameters of Telemetry.__init__ (tracer_provider and meter_provider are optional OpenTelemetry providers), and the return types of ticket_span (a context manager that yields a Span) and tool_span. Change no behaviour.",
+    "touches": ["fernbrook/telemetry.py"],
+    "check": ["tests/test_lab03.py"]
+  },
+  {
+    "id": "FB-302",
+    "title": "Unit tests for the circuit breaker",
+    "description": "Create tests/test_resilience.py with three small pytest tests of fernbrook.resilience.CircuitBreaker, driven by a fake clock (a callable returning a float you control): it opens after `threshold` consecutive failures; it lets one probe through after `cooldown_s`; a failed probe opens it again. Start the file with a one-line module docstring. Use no network and no sleep.",
+    "touches": ["tests/test_resilience.py"],
+    "check": ["tests/test_resilience.py"]
+  },
+  {
+    "id": "FB-303",
+    "title": "Import Callable from collections.abc",
+    "description": "typing.Callable is a deprecated alias of collections.abc.Callable since Python 3.9. In each of these modules, import Callable from collections.abc instead of typing, and keep every other import as it is.",
+    "touches": ["fernbrook/agent.py", "fernbrook/claims.py", "fernbrook/nightly.py", "fernbrook/resilience.py", "fernbrook/retrieval.py"],
+    "check": ["tests/test_lab01.py", "tests/test_lab06.py", "tests/test_lab07.py"]
+  },
+  {
+    "id": "FB-304",
+    "title": "A readable repr for the circuit breaker",
+    "description": "The on-call logs print CircuitBreaker objects as <fernbrook.resilience.CircuitBreaker object at 0x...>. Add a __repr__ that shows the state and the failure count, for example CircuitBreaker(state='open', failures=3), and one test of it in tests/test_resilience.py.",
+    "touches": ["fernbrook/resilience.py", "tests/test_resilience.py"],
+    "check": ["tests/test_resilience.py"]
+  }
+]

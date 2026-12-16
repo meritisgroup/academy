@@ -1,0 +1,40 @@
+[02:12:31] fernbrook-ci / nightly #412, commit 7c41e09 "Tidy the circuit breaker"
+[02:12:31] $ python -m pytest -q tests/test_lab01.py
+.............FF.                                                         [100%]
+================================== FAILURES ===================================
+________________ test_the_circuit_opens_after_repeated_outages ________________
+
+    def test_the_circuit_opens_after_repeated_outages():
+        api = FakeAPI(then=overloaded())
+        agent, _ = make_agent(api, max_retries=0, breaker_threshold=3)
+        for _ in range(3):
+            assert agent.handle(TICKET).reason == "unavailable"
+        calls = api.calls
+        result = agent.handle(TICKET)
+>       assert (result.status, result.reason) == ("deferred", "circuit_open")
+E       AssertionError: assert ('deferred', 'unavailable') == ('deferred', 'circuit_open')
+E
+E         At index 1 diff: 'unavailable' != 'circuit_open'
+E         Use -v to get more diff
+
+tests/test_lab01.py:191: AssertionError
+_________ test_the_circuit_lets_one_probe_through_after_the_cooldown __________
+
+    def test_the_circuit_lets_one_probe_through_after_the_cooldown():
+        clock = Clock()
+        api = FakeAPI(then=overloaded())
+        agent, _ = make_agent(api, clock=clock, max_retries=0, breaker_threshold=3, breaker_cooldown_s=60)
+        for _ in range(3):
+            agent.handle(TICKET)
+>       assert agent.handle(TICKET).reason == "circuit_open"
+E       AssertionError: assert 'unavailable' == 'circuit_open'
+E
+E         - circuit_open
+E         + unavailable
+
+tests/test_lab01.py:201: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_lab01.py::test_the_circuit_opens_after_repeated_outages - A...
+FAILED tests/test_lab01.py::test_the_circuit_lets_one_probe_through_after_the_cooldown
+2 failed, 14 passed, 1 deselected in 21.40s
+[02:14:00] job failed: exit code 1

@@ -16,7 +16,7 @@ Each lab is about half a day. Its `starter/` is the previous lab's `solution/`.
 | [5. Guardrails](labs/lab-05-guardrails/) | D7 (11 %) | policy outside the model before every tool call (account scope, recipient allowlist with human approval, caps, audit without content), red-team suite with an obedient fake model and false-positive / false-negative counts, PII redaction and cross-account checks, workload identity | ready |
 | [6. Cost, latency and context](labs/lab-06-cost-latency/) | D6 (8 %), D1 (17 %) | prompt caching that hits (stable prefix, breakpoints, cache priced per model), cost per resolved ticket and monthly forecast, triage and cascade measured against one cheaper model, nightly digest on the Batches API, streaming and prefetch for the first word, context editing and its cost to the cache | ready |
 | [7. Durable multi-agent](labs/lab-07-multi-agent/) | D1 (17 %) | when not to use multi-agent, a supervisor with structured output and workers in parallel with isolated context and typed results, SQLite checkpoints and resume after a crash, an idempotent outbox, a model change under a waiting run, human approval as persisted state | ready |
-| 8. Coding-agent fleet | D8 (10 %) | headless Claude Code, parallel worktrees, AI code review in shadow mode | planned |
+| [8. Coding-agent fleet](labs/lab-08-agent-fleet/) | D8 (10 %) | headless Claude Code (`claude -p`) on this code base: tasks in waves by the files they touch, one worktree each, capped and allowlisted, verified then rebased and fast-forwarded one by one; organization settings with deny rules, a PreToolUse hook and an MCP allowlist; an AI reviewer in shadow mode until precision and false blocks hold; an unattended CI first responder with a checkpoint that proposes a patch or escalates | ready |
 
 ## Setup
 
@@ -41,6 +41,7 @@ Without `uv`: `python -m venv .venv`, activate it,
 | | |
 |---|---|
 | SDK | `anthropic` 2.22.0, `opentelemetry-sdk` 1.46.1 |
+| Claude Code (lab 8) | 2.1.350 |
 | Last run against the live API | 2026-12-16 |
 
 All data is fictional. These labs are not affiliated with or endorsed by Anthropic and contain
