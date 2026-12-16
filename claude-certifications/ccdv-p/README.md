@@ -11,7 +11,7 @@ Each lab is about half a day. Its `starter/` is the previous lab's `solution/`.
 |---|---|---|---|
 | [1. Reliability](labs/lab-01-reliability/) | D2 (20 %) | failure classification, SDK retries, model fallback, stop reasons, circuit breaker | ready |
 | [2. Grounding and change](labs/lab-02-grounding/) | D2 (20 %) | BM25 retrieval measured offline, citable search results, ungrounded replies held back, versioned prompts with progressive rollout and kill switch | ready |
-| 3. Observability and incidents | D3, D4 (22 %) | OpenTelemetry traces, token and cost metrics, failure-cohort analysis of 500 traces | planned |
+| [3. Observability and incidents](labs/lab-03-observability/) | D3, D4 (22 %) | OpenTelemetry traces on top of the SDK's own spans, no content by default, token and cost metrics, failure-cohort analysis of 500 traces, burn-rate alert, postmortem and regression test | ready |
 | 4. Evaluation | D5 (12 %) | golden set, CI gate, LLM-as-judge calibrated against human labels | planned |
 | 5. Guardrails | D7 (11 %) | red team, deterministic controls outside the model, PII redaction | planned |
 | 6. Cost, latency, context | D6, D1 (≈ 15 %) | prompt caching, model cascade, batches, streaming, context editing | planned |
@@ -22,12 +22,13 @@ Each lab is about half a day. Its `starter/` is the previous lab's `solution/`.
 
 ```bash
 cd claude-certifications/ccdv-p
-uv sync                      # Python 3.11+, installs the pinned SDK and pytest
+uv sync                      # Python 3.11+, installs the pinned SDKs and pytest
 export ANTHROPIC_API_KEY=... # your own key
 uv run pytest labs/lab-01-reliability/starter
 ```
 
-Without `uv`: `python -m venv .venv`, activate it, `pip install "anthropic==2.22.0" pytest`.
+Without `uv`: `python -m venv .venv`, activate it,
+`pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`.
 
 - **Self-check tests are offline** and free: a fake API answers, the real SDK client runs
   against it. Tests marked `live` call the real API: `uv run pytest -m live ...`.
@@ -39,7 +40,7 @@ Without `uv`: `python -m venv .venv`, activate it, `pip install "anthropic==2.22
 
 | | |
 |---|---|
-| SDK | `anthropic` 2.22.0 |
+| SDK | `anthropic` 2.22.0, `opentelemetry-sdk` 1.46.1 |
 | Last run against the live API | 2026-12-16 |
 
 All data is fictional. These labs are not affiliated with or endorsed by Anthropic and contain

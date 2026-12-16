@@ -33,5 +33,12 @@
     "from": "lena.ortiz@brightwater.example",
     "subject": "Re: Where is SHP-55012?",
     "body": "On Friday your reply said SHP-55012 would arrive by tomorrow and that we would get a credit for the delay. It still has not arrived. When will it be delivered, and when will the credit appear on our invoice?"
+  },
+  {
+    "id": "T-1006",
+    "account_id": "ACC-1005",
+    "from": "mei.larsen@corvane.example",
+    "subject": "SHP-58040 stuck at customs",
+    "body": "Our tracking page says SHP-58040 is delayed at Antwerp. Is it held by customs? What do you need from us, and when will it be released?"
   }
 ]

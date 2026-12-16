@@ -1,0 +1,203 @@
+# Lab 3 — Observability and incidents: a rate you cannot slice hides the incident
+
+**Exam domains:** D3 Observability and Production Monitoring (12 %) and D4 Advanced Debugging and
+Incident Response (10 %).
+**Time:** about half a day. **API cost:** under $0.05 (the self-check tests are offline).
+
+## The situation
+
+Monday 28 December, 09:15. Prompt v2 has served 50 % of the accounts since 14 December (lab 2's
+rollout, widened). The support leads write to Nadia, Fernbrook's on-call engineer: "more tickets end
+up with humans lately". Their tool counts **19** tickets passed to a human in the week of 14 December
+and **25** the week after, on fewer tickets.
+
+Nadia opens five of last week's escalations. Each one says `escalated / ungrounded`: the lab 2 gate
+held back a reply that cited nothing. Each one looks like the gate doing its job. Nobody can say
+since when it got worse, for which customers, or why: the agent's only telemetry is `print()`.
+
+Your job: give every ticket a trace that says what happened without saying what the customer wrote;
+then find the incident in two weeks of traces, measure it, alert on it, and make sure it cannot come
+back unnoticed.
+
+## Before you start
+
+```bash
+cd claude-certifications/ccdv-p
+uv sync                                                  # adds opentelemetry-sdk 1.46.1, pinned
+uv run pytest labs/lab-03-observability/starter          # 32 passed, 17 failed: your to-do list
+```
+
+`starter/` is lab 2's solution, plus what this lab needs: `SupportAgent(tracer_provider=...,
+meter_provider=...)` and `Config.trace_content` (declared, unused), `telemetry.py`, `analysis.py`
+and `slo.py` (stubs), a new customer `ACC-1005` with ticket `T-1006`, and `data/traces-2w.jsonl`:
+the two weeks rebuilt from the support tool and the API logs, in the shape of the spans you build
+in step 1. Its generator, `data/generate_traces.py`, says what is in the data: read it after step 2.
+
+### The span contract
+
+The tests look for these names; the attributes follow the OpenTelemetry GenAI conventions where
+one exists.
+
+| Span | Parent | Attributes |
+|---|---|---|
+| `fernbrook.ticket` | none: one trace per ticket | `fernbrook.ticket.id`, `fernbrook.account.id`, `fernbrook.account.plan`, `fernbrook.prompt.version`, `fernbrook.model`, `fernbrook.status`, `fernbrook.reason`, `fernbrook.kb.articles` (list), `fernbrook.citations` (list), `fernbrook.llm_calls`, `fernbrook.usage.input_tokens`, `.output_tokens`, `.cache_read_input_tokens`, `.cache_creation_input_tokens`, `fernbrook.cost_usd`. Status `ERROR` when the ticket is `failed`, `deferred` or `halted` |
+| `anthropic.messages.create` | `fernbrook.ticket` | the SDK's own span: you do not write it |
+| `execute_tool <tool>` | `fernbrook.ticket` | `gen_ai.tool.name`, `gen_ai.tool.call.id`, `fernbrook.tool.is_error`, `fernbrook.tool.sources` |
+
+With `Config.trace_content`, the ticket span also carries `fernbrook.ticket.subject`,
+`fernbrook.ticket.body` and `fernbrook.reply`, e-mail addresses redacted. Metrics: counters
+`fernbrook.tickets` (by status, reason, prompt version, plan), `fernbrook.cost` (USD) and
+`fernbrook.tokens` (by type), by model and prompt version.
+
+## Steps
+
+Work in `starter/`. Run the tests after each step.
+
+### Step 1 — One trace per ticket, and nothing personal in it
+
+Read the Claude SDK before you add a span. `anthropic` 2.22.0 already emits an
+`anthropic.messages.create` span per `create` call: request id, model, stop reason, token usage
+with the cache fields, and its retries as `http.request.resend_count`. It also sends `traceparent`,
+so the API's own spans, once an organization admin adds a destination, join the same trace. So you
+do not wrap model calls in spans of yours: you run them **inside** the ticket span, and give the SDK
+your tracer provider with `open_telemetry={"tracer_provider": ...}` in `client.with_options(...)`.
+
+- Open `fernbrook.ticket` around the whole ticket, one `execute_tool` span around each tool, and
+  record the outcome on the ticket span once the result is known. Add the three counters.
+- Escalation is the agent working as designed: only `failed`, `deferred` and `halted` are errors.
+
+Three traps, each with a test:
+
+- **The environment can turn content capture on.** `ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE=content`,
+  set on a host to debug something else, makes the SDK export every prompt: the ticket body and the
+  account record with the contact's address. An `open_telemetry` option written in code makes the
+  client ignore those variables: write `"traces": {"content_mode": "metadata_only"}` there.
+- **Tool arguments are content.** `send_email` carries a body and an address: record the tool's
+  name and outcome, never its input.
+- **An id on a metric is one time series per ticket.** Ticket and account ids go on spans, not on
+  metric attributes.
+
+`Config.trace_content` is the opt-in for an investigation: subject, body and reply on **your**
+span, addresses replaced by `[email]`. The SDK's spans stay metadata-only, because the SDK cannot
+redact what it exports. Know what redaction misses: on the live API, the reply to `T-1002` began
+"Hello Tomás", and a name is personal data too.
+
+When you count tokens, sum one source: `fernbrook.usage.input_tokens` follows the Messages API
+response and excludes cache reads and writes; the SDK's `gen_ai.usage.input_tokens` includes them.
+
+### Step 2 — Find the incident in two weeks of traces
+
+`data/traces-2w.jsonl` holds 496 tickets, one line per ticket span, with a summary of its children.
+Write `analysis.py`:
+
+- `escalation_rate(traces, by)`: tickets and escalations per combination of values of any
+  attributes. A list attribute puts a ticket in the cohort of each value: a ticket that retrieved
+  `customs-holds` and `delays` counts in both.
+- `most_deviant_cohort(traces, dimensions, min_volume=30)`: over cohorts on one or two attributes,
+  the one furthest above the rest of the traffic. Compare it with the **rest**, not the global
+  rate, which contains the cohort; and measure the distance in standard errors (a two-proportion
+  z-score), so that 2 escalations out of 3 tickets do not win.
+- `incident_start(traces, cohort)`: the day that best separates a calm "before" from a worse "after".
+- `excess_escalations(traces, cohort, since)`: escalations after the start, minus what the cohort's
+  own rate before the start predicts.
+
+The traps are in the data: a model that escalates more but served a dozen tickets, a plan that
+looks guilty because it holds most of the real cohort, and the global rate, which barely moved.
+
+### Step 3 — From the incident to the learning loop
+
+**SLOs in code** (`slo.py`), measured on traces:
+
+| SLI | Good events / measure | Objective |
+|---|---|---|
+| grounded-reply rate | drafted replies that went out; a draft is a reply sent or held back as `ungrounded` | ≥ 95 % |
+| p95 ticket latency | duration of the ticket span, nearest rank | ≤ 15 s |
+| cost per resolved ticket | **all** spend divided by the tickets resolved with a reply | ≤ $0.02 |
+
+Then `first_alert`: a multiwindow burn-rate alert on the grounded-reply SLO. The burn rate is the
+bad share divided by the error budget (5 %); the alert fires on the first hour when both the last
+24 hours and the last 6 hours burn at 4 times the budget or more, with at least 20 drafts in the
+long window. Run it on all the traffic, then on each prompt version. Would it have fired, and when?
+
+**Find the cause.** Once you have the cohort, Nadia turns content capture on for it for one hour.
+Two of the drafts held back:
+
+> SHP-58040 is held at the Antwerp hub under customs case CUS-2026-04417. Customs has not given us a
+> release date yet, so I cannot give you one: a colleague will follow up as soon as they do.
+
+> Your shipment is held at Rotterdam customs (case CUS-2026-04388) because the commercial invoice is
+> missing. I do not have a release date to share; our customs team will be in touch.
+
+Nothing in them is a claim. Find why the gate thinks otherwise, fix it in `grounding.py`, and read
+`test_regression_a_customs_case_reference_is_not_a_claim`: the incident as a test, with the fake API
+replaying the failing cohort's ticket (`T-1006`, prompt v2). The fix must not open the gate: the
+same test checks that a real date next to a case reference is still held back.
+
+**Write the postmortem.** Blameless: a contributing factor names a missing safeguard, not a person.
+
+```markdown
+# Postmortem: <what customers saw, in one line>
+
+Status: draft | Date: | Authors: | Severity:
+
+## Summary
+<two or three sentences: what happened, to whom, for how long, how many tickets>
+
+## Impact
+<tickets affected, excess escalations, hours of human work, customers who waited>
+
+## Timeline (UTC)
+| When | What happened | How we know |
+|---|---|---|
+| | the trigger | |
+| | the first alert that would have fired | |
+| | detection | |
+| | mitigation | |
+
+## Root cause and trigger
+## Contributing factors
+<what let the trigger become an incident, and what kept it invisible for a week>
+## What went well, what went badly, where we were lucky
+## Action items
+| Action | Prevents, detects or mitigates | Owner | Due |
+|---|---|---|---|
+```
+
+### Check
+
+```bash
+uv run pytest labs/lab-03-observability/starter                  # 49 passed
+uv run pytest -m live labs/lab-03-observability/starter          # real API, about 1 cent
+uv run python -m fernbrook --trace T-1006                        # from starter/: every span on the console
+```
+
+Then compare with `solution/`. `telemetry.py`, `analysis.py` and `slo.py` open with the idea in a
+diagram or a table: write yours before you read them.
+
+## Going further
+
+- Record **why** the gate fired, not only that it did: the claim markers it matched are metadata,
+  not content. With them on the span, "-04417" would have stood out the first day.
+- Add a Claude API tracing destination (an organization admin, through the Admin API or the
+  Console): the API's spans then nest under the SDK's, one trace per ticket from your code to each
+  model request. To tag the end customer, send an opaque `user.id` in W3C `baggage`, never an
+  e-mail address: the API drops a `user.id` that contains one.
+- Redact the SDK's spans too: wrap the exporter and rewrite the attributes of each span before it
+  leaves the process. Then compare the cost of keeping that wrapper correct with the cost of
+  leaving content capture off.
+- Wire the v2 burn-rate alert to lab 2's kill switch: page, and roll back the cohort that burns.
+- In production, use a `BatchSpanProcessor` (the console example exports synchronously on every
+  span) and set `OTEL_SERVICE_NAME`: without it, the live spans said `unknown_service:python.exe`.
+- The cache fields are 0 on every live span: the agent sets no cache breakpoint. Lab 6 adds one, and
+  then `cost_usd` has to price cache reads and writes.
+
+## What the exam asks about this
+
+Instrumenting an LLM application with OpenTelemetry and the GenAI semantic conventions, and reusing
+the spans the SDK already emits instead of duplicating them; joining client and API spans with
+trace context; content capture off by default, opt-in with redaction, and why environment
+variables must not decide it; metric cardinality; token and cost accounting from usage fields,
+cache included; finding a failure cohort in traces at scale rather than reading single traces;
+comparing a cohort with the rest of the traffic and with its own past; SLIs, SLOs, error budgets
+and multiwindow burn-rate alerts sliced by rollout cohort; blameless postmortems; turning an
+incident into a regression test.

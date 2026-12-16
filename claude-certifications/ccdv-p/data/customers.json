@@ -37,5 +37,15 @@
     "email": "ada@marlowfinch.example",
     "plan": "standard",
     "shipments": []
+  },
+  {
+    "account_id": "ACC-1005",
+    "company": "Corvane Imports",
+    "contact": "Mei Larsen",
+    "email": "mei.larsen@corvane.example",
+    "plan": "business",
+    "shipments": [
+      {"id": "SHP-58040", "status": "delayed", "eta": "2026-12-23", "carrier": "NorthLine", "note": "Held at Antwerp hub, customs case CUS-2026-04417 opened, EORI number missing"}
+    ]
   }
 ]
