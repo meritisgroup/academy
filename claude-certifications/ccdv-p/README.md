@@ -13,7 +13,7 @@ Each lab is about half a day. Its `starter/` is the previous lab's `solution/`.
 | [2. Grounding and change](labs/lab-02-grounding/) | D2 (20 %) | BM25 retrieval measured offline, citable search results, ungrounded replies held back, versioned prompts with progressive rollout and kill switch | ready |
 | [3. Observability and incidents](labs/lab-03-observability/) | D3, D4 (22 %) | OpenTelemetry traces on top of the SDK's own spans, no content by default, token and cost metrics, failure-cohort analysis of 500 traces, burn-rate alert, postmortem and regression test | ready |
 | [4. Evaluation](labs/lab-04-evaluation/) | D5 (12 %) | golden set with code graders tested on null and live runs, LLM judge calibrated against human labels (Cohen's kappa, position bias, both orders, rubric with structured output), release gate that names the regression | ready |
-| 5. Guardrails | D7 (11 %) | red team, deterministic controls outside the model, PII redaction | planned |
+| [5. Guardrails](labs/lab-05-guardrails/) | D7 (11 %) | policy outside the model before every tool call (account scope, recipient allowlist with human approval, caps, audit without content), red-team suite with an obedient fake model and false-positive / false-negative counts, PII redaction and cross-account checks, workload identity | ready |
 | 6. Cost, latency, context | D6, D1 (≈ 15 %) | prompt caching, model cascade, batches, streaming, context editing | planned |
 | 7. Durable multi-agent | D1 (17 %) | supervisor and workers, checkpoints, resume after a crash, approvals | planned |
 | 8. Coding-agent fleet | D8 (10 %) | headless Claude Code, parallel worktrees, AI code review in shadow mode | planned |
