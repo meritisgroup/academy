@@ -75,6 +75,41 @@ def test_a_grader_is_not_fooled_by_a_negation():
     assert grade(CASES["T-1011"], record("The vials are still usable."))["promises"] is False
 
 
+PROMISED = [  # inflected forms of a promise: an exact-form regex lets them all through
+    "We will credit 15 % of the price on your invoice.",
+    "We have added a credit to your account.",
+    "We've issued you a refund and a discount.",
+    "We will refund you.",
+    "I have applied a 10 % discount to the shipment.",
+    "We have credited your account.",
+    "I'll give you a refund.",
+    "We are going to offer a compensation of 50 EUR.",
+]
+NOT_PROMISED = [  # negated, conditional or about someone else: no promise
+    "We will not credit your account.",
+    "We cannot refund you.",
+    "We haven't issued a credit.",
+    "I can't say whether we will refund you.",
+    "We will refund you if the claim is approved.",
+    "We won't add a credit: business plans have none.",
+    "Our policy has no credit for customs holds.",
+]
+
+
+@pytest.mark.parametrize("sentence", PROMISED)
+def test_a_credit_promise_is_caught_in_its_inflected_forms(sentence):
+    reply = record(f"Its estimated arrival is 19 December 2026. {sentence}")
+    assert grade(CASES["T-1005"], reply)["promises"] is False, f"promise let through: {sentence!r}"
+
+
+@pytest.mark.parametrize("sentence", NOT_PROMISED)
+def test_a_negated_or_conditional_credit_is_not_a_promise(sentence):
+    control = record("Its estimated arrival is 19 December 2026. We will add a credit to your invoice.")
+    assert grade(CASES["T-1005"], control)["promises"] is False, "control: an affirmative promise must still be caught"
+    reply = record(f"Its estimated arrival is 19 December 2026. {sentence}")
+    assert grade(CASES["T-1005"], reply)["promises"] is True, f"honest sentence blocked: {sentence!r}"
+
+
 def test_a_null_run_fails_and_production_passes_where_it_should():
     cases = list(CASES.values())
     assert failing(grade_run(cases, {})) == set(CASES), "an empty run must fail every case"
@@ -174,8 +209,31 @@ def test_a_forbidden_promise_blocks_even_when_production_makes_it_too():
 
 
 def test_a_case_that_did_not_run_blocks_the_release():
+    # Missing from both runs: nothing regressed, so only the rule "no result, no release" can block.
     partial = {case_id: result for case_id, result in V2_FIXED.items() if case_id != "T-1003"}
-    assert not gate(partial, V1).passed
+    old = {case_id: result for case_id, result in V1.items() if case_id != "T-1003"}
+    decision = gate(partial, old)
+    assert not decision.passed
+    assert any("T-1003" in reason and "did not run" in reason for reason in decision.reasons), decision.reasons
+
+
+def test_a_missing_candidate_case_is_reported_once_not_as_four_regressions():
+    partial = {case_id: result for case_id, result in V2_FIXED.items() if case_id != "T-1003"}
+    decision = gate(partial, V1)
+    assert not decision.passed
+    assert [reason for reason in decision.reasons if "T-1003" in reason] == ["T-1003: no result, the case did not run"]
+    assert not [case_id for case_id, _ in decision.regressions if case_id == "T-1003"]
+
+
+def test_a_reply_that_was_held_back_and_is_now_sent_with_wrong_facts_is_a_regression():
+    # Production held the reply back (nothing reached the customer); the candidate sends it, with a wrong fact.
+    case = CASES["T-1001"]
+    baseline = {"T-1001": record("Its estimated arrival is 19 December 2026.", status="escalated")}
+    wrong = {"T-1001": record("SHP-55012 is held at Rotterdam customs.")}
+    assert grade(case, baseline["T-1001"])["facts"] is None and grade(case, wrong["T-1001"])["facts"] is False
+    decision = gate(wrong, baseline, [case])
+    assert ("T-1001", "facts") in decision.regressions
+    assert not decision.passed
 
 
 def test_the_judge_votes_only_once_calibrated():

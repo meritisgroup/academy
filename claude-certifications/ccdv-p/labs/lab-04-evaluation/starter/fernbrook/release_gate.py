@@ -28,7 +28,7 @@ def gate(
     judge: JudgeReport | None = None,
 ) -> Decision:
     """TODO (step 3): compare the candidate's results with the baseline's on the golden set, and decide."""
-    return Decision(passed=True)
+    raise NotImplementedError("step 3: write the release gate")
 
 
 def main(argv: list[str]) -> None:

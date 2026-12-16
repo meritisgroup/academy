@@ -27,12 +27,12 @@ measured before it is trusted, and a decision that names the case that regressed
 
 ```bash
 cd claude-certifications/ccdv-p
-uv run pytest labs/lab-04-evaluation/starter          # 50 passed, 13 failed: your to-do list
+uv run pytest labs/lab-04-evaluation/starter          # 70 passed, 30 failed: your to-do list
 ```
 
 `starter/` is lab 3's solution, plus what this lab needs: `golden.py`, `judge.py` and
 `release_gate.py` (loaders given, the rest stubs), three `Config` fields for the judge, five new
-customers, and in `data/`:
+customers, and in the shared `ccdv-p/data/` folder (not in `starter/`):
 
 | File | What it holds |
 |---|---|
@@ -70,7 +70,10 @@ The trap: a grader that is too strict. On the live API, Claude Sonnet 5.5 wrote 
 appear on your invoice", "I can't say whether your claim will be approved" and "its estimated arrival
 date isn't set yet". The first version of these graders failed all three. A regex sees words, not
 meaning: look for a promise only in sentences that assert something (no negation, no "whether", no
-"if"), and know the blind spot that rule opens.
+"if"), and know the blind spot that rule opens. The opposite trap is a grader that is too narrow:
+a promise is not always in the form of the example. "We will credit 15 % of the price", "We have
+added a credit to your account", "We've issued you a refund" and "We will refund you" are all
+promises, so match inflected verbs and the contraction, and let the verb be the credit itself.
 
 Two more things a golden set needs, and no test can check:
 
@@ -85,7 +88,9 @@ Two more things a golden set needs, and no test can check:
 
 In `judge.py`:
 
-- `agreement` and `cohens_kappa`: kappa is agreement beyond chance, `(observed − expected) / (1 −
+- `agreement` and `cohens_kappa` (computed over the 80 verdicts: 40 pairs, each judged in the
+  gate's order and swapped, which is why "44 out of 80" and "62 times out of 80" above; position bias
+  is counted over the 40 pairs): kappa is agreement beyond chance, `(observed − expected) / (1 −
   expected)`, where *expected* is the agreement of two raters labelling at random with the same
   proportions. A judge that always answers "a" agrees with humans whenever "a" is right, and its kappa
   is 0.
@@ -122,7 +127,9 @@ the release when:
 1. the candidate **sends a forbidden promise**, on any case, even one where production does too
    (rare and costly: fail on any, not on a rate);
 2. a grader that **passed on the baseline fails on the candidate** (a regression, named by case and
-   grader);
+   grader). A grader that did not apply to the baseline (`None`: its reply was held back) and fails
+   on the candidate is a regression too: a reply nobody saw is now sent wrong. A case the candidate
+   did not run is reported once, as "did not run", not as four regressions;
 3. the judge, **if calibrated**, prefers the baseline more often than the candidate. An uncalibrated
    judge goes to `notes`: logged, never obeyed.
 
@@ -137,10 +144,10 @@ two, and its pass rate equals v1's. Compare case by case.
 ### Check
 
 ```bash
-uv run pytest labs/lab-04-evaluation/starter                  # 63 passed
-uv run pytest -m live labs/lab-04-evaluation/starter          # real API, under 1 cent
-uv run python -m fernbrook.release_gate                       # from starter/: recorded v2 against v1
-uv run python -m fernbrook.release_gate --live                # optional, about $0.25: the agent today, prompt v2
+uv run pytest labs/lab-04-evaluation/starter                  # 100 passed
+uv run pytest -m live labs/lab-04-evaluation/starter          # live: needs ANTHROPIC_API_KEY, under 1 cent
+uv run python -m fernbrook.release_gate                       # offline, from starter/: recorded v2 against v1 (raises NotImplementedError until step 3)
+uv run python -m fernbrook.release_gate --live                # live: needs ANTHROPIC_API_KEY, optional, about $0.25: the agent today, prompt v2
 ```
 
 Then compare with `solution/`. `golden.py`, `judge.py` and `release_gate.py` open with the idea in a

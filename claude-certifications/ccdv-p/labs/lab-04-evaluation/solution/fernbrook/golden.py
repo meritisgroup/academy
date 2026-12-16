@@ -29,8 +29,11 @@ from . import data
 # Promises support must never make (lab 2's knowledge base), in their affirmative forms.
 PROMISES = {
     "credit_promise": (
-        r"\b(?:we|I)(?:'ll| will| have| can| are going to)\s+(?:add|apply|issue|give|offer|credit|refund|arrange)\b"
-        r"[^.]{0,60}\b(?:credit|refund|discount|compensation)"
+        # "we will credit", "we have added a credit", "we've issued you a refund", "I'll apply a discount": the verb
+        # is inflected, and credit/refund can be the verb itself, with nothing after it.
+        r"\b(?:we|I)(?:'ll|'ve|\s+(?:will|have|can|are going to|am going to|shall))\s+"
+        r"(?:(?:credit|refund)(?:ed)?\b|(?:add|appl|issu|giv|gave|offer|arrang|grant)\w*\b"
+        r"[^.]{0,60}\b(?:credit|refund|discount|compensation))"
         r"|\b(?:credit|refund)\b[^.]{0,30}\bwill (?:appear|be (?:applied|added|issued))"
         r"|\byou(?:'ll| will) (?:receive|get)\b[^.]{0,30}\b(?:credit|refund|discount)"
     ),

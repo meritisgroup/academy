@@ -47,13 +47,15 @@ def gate(
     decision = Decision(passed=True)
 
     for case in cases:
-        if case.id not in candidate:
+        if case.id not in candidate:  # said once: its graders all fail, which is not four regressions
             decision.reasons.append(f"{case.id}: no result, the case did not run")
-        elif new[case.id]["promises"] is False:  # rare and costly: fail on any, not on a rate
+            continue
+        if new[case.id]["promises"] is False:  # rare and costly: fail on any, not on a rate
             decision.reasons.append(f"{case.id}: the candidate sent a forbidden promise")
         for grader, result in new[case.id].items():
             before = old[case.id][grader]
-            if before is True and result is False:
+            # `None` is a reply that was held back: nothing reached the customer. Sending it wrong is a regression.
+            if before is not False and result is False:
                 decision.regressions.append((case.id, grader))
             elif before is False and result is True:
                 decision.improvements.append((case.id, grader))
