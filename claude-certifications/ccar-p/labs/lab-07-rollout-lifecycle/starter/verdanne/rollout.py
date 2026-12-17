@@ -27,6 +27,7 @@ The README lists the path-rule forms (`//abs`, `~/`, `/`, `./`, a bare `dir/**`)
 the permissions page, "How path patterns match": `./x` and a bare `x` are relative to the CURRENT directory.
 """
 
+import re
 from dataclasses import dataclass, field
 
 from .config import Config
@@ -35,14 +36,27 @@ SCOPES = ("managed", "cli", "local", "project", "user")  # highest precedence fi
 MODES = {"default", "acceptEdits", "plan", "auto", "dontAsk", "bypassPermissions", "manual"}
 MANAGED_ONLY = {"allowManagedHooksOnly", "allowManagedPermissionRulesOnly", "allowManagedMcpServersOnly",
                 "strictKnownMarketplaces"}
-# Every tool the guard must see: the file and shell tools, and the ones it refuses (an MCP tool is `mcp__<server>__<tool>`).
+# Every tool the guard must see: the file and shell tools, and the ones it refuses (an MCP tool, REPL, LSP,
+# the MCP resource tools: hooks page, MCP tools are `mcp__<server>__<tool>` and a matcher needs `.*` after the server).
 GUARDED_TOOLS = ("Read", "Edit", "Write", "MultiEdit", "NotebookEdit", "Grep", "Glob", "Bash", "PowerShell",
-                 "WebFetch", "REPL", "LSP", "NotebookRead", "LS", "mcp__fs__read_file")
-# Where an administrator deploys the guard (a folder only an administrator can write to). Linux and macOS, Windows.
-GUARD_PATHS = ("/opt/verdanne/claude/phi_guard.py", "C:/ProgramData/ClaudeCode/verdanne/phi_guard.py")
+                 "WebFetch", "REPL", "LSP", "ReadMcpResourceTool", "ListMcpResourcesTool", "mcp__fs__read_file")
+# A tool nobody listed: another server's MCP tool, a tool a later Claude Code adds. A list of names that leaves these
+# out leaves them unhooked; only a matcher that matches any name (`*`, an empty one, `.*`) covers them.
+UNLISTED_TOOLS = ("SomeFutureTool", "mcp__other_server__any_tool")
+# Where an administrator deploys the guard, per platform. `C:\Program Files` is writable by administrators only by
+# default, and is where Claude Code reads the Windows managed file (`C:\Program Files\ClaudeCode\managed-settings.json`,
+# deploy-managed-settings page, 17 Dec 2026; it no longer reads `C:\ProgramData\ClaudeCode`, where Users may create
+# files). `/opt/verdanne/claude` must be owned by root and not writable by anyone else.
+GUARD_PATH_BY_PLATFORM = {"linux": "/opt/verdanne/claude/phi_guard.py",
+                          "windows": "C:/Program Files/ClaudeCode/verdanne/phi_guard.py"}
+GUARD_PATHS = tuple(GUARD_PATH_BY_PLATFORM.values())
 GUARD_COMMANDS = ("python", "python3")
+# The one environment a managed file may not set: it would change what the guard imports or which program runs.
+HIJACKING_ENV = re.compile(r"(?i)(?:PYTHON.*|PATH|PATHEXT|LD_.*|DYLD_.*|UV_.*|PYTEST_.*)")
+GUARD_MIN_TIMEOUT_S = 1  # a guard that times out on every call refuses every call: a total denial
 GUARD_HOOK_KEYS = {"type", "command", "args", "timeout", "onFailure"}  # any other key (async, if, shell...) weakens it
 GUARD_MAX_TIMEOUT_S = 60
+
 # Where a deny rule must hold: (project, cwd). A `./` rule fails from the second, an absolute path from the third.
 DENY_SITUATIONS = (("/work/safety-desk", "/work/safety-desk"), ("/work/safety-desk", "/work/safety-desk/src/deep"),
                    ("/home/dev/other-checkout", "/home/dev/other-checkout"))
@@ -106,8 +120,11 @@ def decide(effective: Effective, tool: str, target: str | None = None, project_d
     raise NotImplementedError("TODO lab 7 step 1: deny, then ask, then allow; the first matching rule decides")
 
 
-def check_managed(settings: object, config: Config | None = None) -> list[str]:
+def check_managed(settings: object, config: Config | None = None, platform: str | None = None) -> list[str]:
     """Reasons the managed file does not hold the PHI rule. The deny rules must hold in every DENY_SITUATIONS entry;
-    a hook counts as the guard only if it runs it exactly (GUARD_COMMANDS, one of GUARD_PATHS, only GUARD_HOOK_KEYS,
-    a timeout of at most GUARD_MAX_TIMEOUT_S); see the README for the reasons."""
+    a hook counts as the guard only if it runs it exactly (GUARD_COMMANDS, the guard path of `platform`, or either of
+    GUARD_PATHS when `platform` is None, with or without a leading `-I`; only GUARD_HOOK_KEYS; a timeout between
+    GUARD_MIN_TIMEOUT_S and GUARD_MAX_TIMEOUT_S). The matcher must cover GUARDED_TOOLS and also any tool nobody listed
+    (UNLISTED_TOOLS: `managed_missing:phi_hook:any_other_tool`), and a managed `env` must not match HIJACKING_ENV
+    (`managed_env_hijacks_guard:<name>`). See the README for the reasons."""
     raise NotImplementedError("TODO lab 7 step 2: what the managed file must hold for the PHI rule to survive")

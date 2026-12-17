@@ -96,7 +96,7 @@ PowerShell string arithmetic), and `ci.py` holds step 3. Recorded outputs come f
 ```bash
 cd claude-certifications/ccar-p
 uv sync
-uv run pytest labs/lab-07-rollout-lifecycle/starter       # 1107 passed, 633 failed: your to-do list
+uv run pytest labs/lab-07-rollout-lifecycle/starter       # 1108 passed, 763 failed, 1 skipped: your to-do list
 ```
 
 ```powershell
@@ -108,7 +108,7 @@ Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install 
 `.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
 `-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
 
-The 1107 that pass are labs 1 to 6's tests (your starting point is lab 6's solution), a few tests of code the lab
+The 1108 that pass are labs 1 to 6's tests (your starting point is lab 6's solution), a few tests of code the lab
 gives you (`run_ci`, the command lines) and one "good day" test on the data. Read the new shared data in `ccar-p/data/`:
 
 - `settings-layers/pilot-machine.json`, `other-machine.json`, `ci-runner.json`: the five scopes one machine read,
@@ -123,7 +123,8 @@ gives you (`run_ci`, the command lines) and one "good day" test on the data. Rea
 Then `starter/rollout/managed-settings.json` and `managed-settings.windows.json` (Tomasz's draft, for Linux and macOS
 and for Windows) and the stubs in `starter/verdanne/rollout.py`, `phi_guard.py`, `ci.py` and `commitments.py`. The
 guard test suite runs `main` on real bytes and, in a few tests, the script as a separate process, the way Claude Code
-starts it; it needs a Python on your PATH named `python`.
+starts it; it needs a Python on your PATH named `python`. In your own terminal, outside Claude Code, the commands
+of this page run as written: the guard judges what Claude Code is about to run in a session, not what you type.
 
 ## By the end you can
 
@@ -185,28 +186,48 @@ unreadable, a network share included), `decide(event, project_dir) -> GuardDecis
 | a Grep or Glob `path` (or its `cwd`, with no path) that is `data`, a directory holding `data/phi` | 2 | `phi_path_blocked` |
 | a shell word that is, or resolves to, PHI; a `phi` segment; an 8.3 name (`PHI~1`); a shell that runs inside `data/phi` | 2 | `phi_path_blocked` |
 | a shell construct the hook does not read: unquoted `$ \` { } ( ) ; \| & < > ~ * ? [ ] ! @ ,`, a newline, a Bash backslash, non-ASCII, an unclosed quote | 2 | `unsafe_construct` |
+| a Glob `pattern` or Grep `glob` with braces: expanded first (`data/{phi,x}/*`, `ph{i,}`, `{data/phi,x}/*`, nested; Claude Code's own tools expand them, `fnmatch` does not), every spelling checked; more than 256 spellings | 2 | `phi_path_blocked`, `unsafe_construct` |
+| a drive-relative path (`C:data\phi\x`: a drive letter and no slash): read from `cwd`, not cut at the colon | 2 | `phi_path_blocked` |
+| a git command that **lists file names**: `status`, `diff --stat\|--name-only`, `log --stat\|--name-only`, without the pathspec that leaves PHI out (`-- ':(exclude,top)data/phi'`); `commit` without `-q` (its summary names the files) | 2 | `git_lists_phi` |
 | a command off the allowlist, or an option off its list (`-R`, `-Recurse`, `-c`, `-exec`, `git show`, `git diff` without `--stat`...) | 2 | `command_not_allowed` |
 | a tool that is not a file tool, a shell tool or on `ALLOWED_TOOLS`; a WebFetch that is not http(s) | 2 | `tool_not_allowed` |
 | no JSON, no tool, no `cwd`, a missing or non-string path, a non-string command, any exception | 2 | `hook_input_unreadable` |
 | anything else | 0 | |
 
-The allowlist: Bash `git` (`status`, `log`, `diff` with `--stat`/`--name-only`/`--name-status`, `add`, `commit -m`),
-`ls`, `pwd`, `cat`, `head`, `tail`, `wc`, `echo`, `python -m pytest` or `-m verdanne`, `uv run pytest`; PowerShell
+The allowlist: Bash `git` (`status`, `log`, `diff` with `--stat`/`--name-only`/`--name-status`, `add`, `commit -q -m`; a
+command that lists names carries `-- ':(exclude,top)data/phi'`: `git status -- ':(exclude,top)data/phi'`, `git log --oneline`
+needs nothing; `HEAD~1` is a revision, `~` elsewhere is an 8.3 name and refused), `ls`, `pwd`, `cat`, `head`, `tail`, `wc`,
+`echo`, `python -m pytest` or `-m verdanne`, `uv run pytest`, `uv run python -m verdanne`, `uv sync`. The words that are
+text, not paths, are not read as paths: a commit message, a `-k` or `-m` expression, a `--grep=` pattern, what `echo`
+prints (so `git commit -q -m "block data/phi"` and `pytest -k phi` run). PowerShell
 `Get-Content`, `Get-ChildItem`, `Get-Location`, `Write-Output` and their aliases, without `-Recurse`, `-Include` or
 `-Stream`, and the same `git`, `python`, `uv`. Every other word is read as a path and checked.
 
-`check_managed(settings) -> reasons`: `managed_missing:deny:Read(data/phi)`, `managed_missing:deny:Edit(data/phi)`
+`check_managed(settings, config=None, platform=None) -> reasons` (`platform` is `"linux"` or `"windows"`: the file's
+own guard path, not the other one's; `python -m verdanne rollout` checks both files that way): `managed_missing:deny:Read(data/phi)`, `managed_missing:deny:Edit(data/phi)`
 (a Read deny does not cover NotebookEdit; the rule must deny from every entry of `DENY_SITUATIONS`: a `./data/phi/**`
 rule fails the second, a rule with a path the third), `managed_rule_exception:<rule>` (a `!` rule),
 `managed_allows_phi:<rule>` (an allow rule that reaches the PHI folder), `managed_bypass_mode`,
 `managed_missing:phi_hook:<tool>` for each of `GUARDED_TOOLS` (a PreToolUse command hook that **runs the guard**:
-`command` in `GUARD_COMMANDS`, `args` exactly one of `GUARD_PATHS`, no key outside `GUARD_HOOK_KEYS` (so no `async`,
-`asyncRewake`, `if`, `shell`), a `timeout` of at most `GUARD_MAX_TIMEOUT_S`; a matcher is a list of exact names, or an
-unanchored regular expression if it holds any other character, as on the hooks page, and `mcp__fs__read_file` needs
-`mcp__.*`), `managed_hook_not_guard:<why>` (a hook that names the guard and does not enforce it),
+`command` in `GUARD_COMMANDS`, `args` the guard path alone or `-I` and the guard path (isolated mode: a `PYTHONPATH` set
+elsewhere cannot swap the standard library under the guard), no key outside `GUARD_HOOK_KEYS` (so no `async`,
+`asyncRewake`, `if`, `shell`), a `timeout` from `GUARD_MIN_TIMEOUT_S` to `GUARD_MAX_TIMEOUT_S` (a guard that times out on
+every call is a total denial); a matcher is a list of exact names, or an unanchored regular expression if it holds any
+other character, as on the hooks page, and `mcp__fs__read_file` needs `mcp__.*`), `managed_missing:phi_hook:any_other_tool`
+(every tool in `GUARDED_TOOLS` is covered but a tool nobody listed, `UNLISTED_TOOLS`, is not: only a matcher that matches
+any name, `*`, `""` or `.*`, covers the tools you did not think of), `managed_hook_not_guard:<why>` (a hook that names the
+guard and does not enforce it), `managed_env_hijacks_guard:<name>` (a managed `env` that sets `PYTHONPATH`, `PATH`, `UV_*`...),
 `managed_missing:phi_hook_on_failure_block`, `managed_disables_hooks`, `settings_malformed:*`. Then fix
-`starter/rollout/managed-settings.json` (Linux and macOS) and `managed-settings.windows.json` until both return
-nothing. `onFailure` needs Claude Code 2.1.295 or later: check `claude --version` before deploying.
+`starter/rollout/managed-settings.json` (Linux and macOS) and `managed-settings.windows.json` until `python -m verdanne
+rollout` shows both complete (it prints one line per file). In both files the hook's `command` is `python`: Windows has no
+`python3` (the Store stub of that name is not Python), and a test asserts it. Where the files go (Claude Code's docs, 17
+December 2026): `/Library/Application Support/ClaudeCode/managed-settings.json` on macOS, `/etc/claude-code/` on Linux and
+WSL, `C:\Program Files\ClaudeCode\` on Windows; Claude Code **does not read** the old `C:\ProgramData\ClaudeCode\`. The
+guard goes next to it (`C:/Program Files/ClaudeCode/verdanne/phi_guard.py`, `/opt/verdanne/claude/phi_guard.py`): both
+folders are writable by administrators only by default, which `C:\ProgramData` is not (Users may create files there).
+`onFailure` needs Claude Code 2.1.295 or later: check `claude --version` before deploying. A hint for the deny rule: it must
+hold from any directory and any checkout, and the permissions page shows the form that is anchored at the filesystem root
+(`//**/.env` there; `//**/data/phi/**` here).
 
 **The trap:** exit 1. It reads like "error", and the call goes ahead. And the other trap: a hook that lists the
 spellings it blocks. Run the bypass list of the tests against your own `decide` before you trust it.
@@ -283,16 +304,20 @@ against [`rubric.md`](rubric.md), then compare with `solution/adr/`.
 ### Check
 
 ```bash
-uv run pytest labs/lab-07-rollout-lifecycle/starter                 # 1740 passed
+uv run pytest labs/lab-07-rollout-lifecycle/starter                 # 1871 passed, 1 skipped (the symlink test)
 uv run pytest -m live labs/lab-07-rollout-lifecycle/starter         # live: needs ANTHROPIC_API_KEY and claude, about $0.004 (labs 1 to 7)
 cd labs/lab-07-rollout-lifecycle/starter
-uv run python -m verdanne rollout                                   # settings per machine, managed file, CI output, the SOW, offline
+uv run python -m verdanne rollout                                   # settings per machine, both managed files, CI output, the SOW, offline
 uv run python -m verdanne ci                                        # live: needs ANTHROPIC_API_KEY and claude, about $0.0004
+cd ../../..                                                         # back to ccar-p, so that the block can run again
 ```
 
 ```powershell
+Set-Location (git rev-parse --show-toplevel); Set-Location claude-certifications\ccar-p   # from anywhere in the clone
 uv run pytest labs/lab-07-rollout-lifecycle/starter; uv run pytest -m live labs/lab-07-rollout-lifecycle/starter
-cd labs\lab-07-rollout-lifecycle\starter; uv run python -m verdanne rollout; uv run python -m verdanne ci
+Push-Location labs\lab-07-rollout-lifecycle\starter
+uv run python -m verdanne rollout; uv run python -m verdanne ci
+Pop-Location                                                    # back in ccar-p: the block runs again as it is
 ```
 
 The live check runs `--bare`, which authenticates with `ANTHROPIC_API_KEY` only, never with a Claude subscription
@@ -325,7 +350,7 @@ standing in for managed settings; 20 runs, about $0.018 in all):
 
 Not verified live: a managed-settings file installed on a machine (no administrator rights; `--settings` is the
 scope just below it); whether a managed hook runs under `--bare`; auto mode's own decisions and the start mode of an
-interactive session (the runs were `-p`); the `allowed` paths of the Windows file on a real machine; a symlink into
+interactive session (the runs were `-p`); the Windows managed file and its `//**/data/phi/**` deny rule on a real Windows machine; a symlink into
 `data/phi` (tested offline only, and skipped where the system refuses to create a link); any Messages API call (the
 temperature 400 is the docs' and the earlier labs').
 

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from verdanne import data, phi_guard
+from verdanne import data, phi_guard, rollout
 from verdanne.ci import REVIEW_SCHEMA, ci_command, mcp_config_errors, parse_ci_output, run_ci, validate
 from verdanne.commitments import lint_commitments
 from verdanne.config import Config
@@ -330,12 +330,13 @@ def hook_of(settings: dict) -> dict:
     lambda h: h.update({"if": "Bash(git status)"}),
     lambda h: h.update(shell="powershell"),
     lambda h: h.update(timeout=0),
+    lambda h: h.update(timeout=0.001),
     lambda h: h.update(timeout=-5),
     lambda h: h.update(timeout=601),
     lambda h: h.update(timeout=True),
     lambda h: h.update(timeout="10"),
     lambda h: h.update(type="http"),
-], ids=range(20))
+], ids=range(21))
 def test_a_hook_that_mentions_the_guard_but_does_not_enforce_it_is_refused(change):
     settings = solution_settings()
     change(hook_of(settings))
@@ -345,10 +346,11 @@ def test_a_hook_that_mentions_the_guard_but_does_not_enforce_it_is_refused(chang
 
 def test_both_deployed_guard_paths_and_python_spellings_are_accepted():
     for command in ("python", "python3"):
-        for path in ("/opt/verdanne/claude/phi_guard.py", "C:\\ProgramData\\ClaudeCode\\verdanne\\phi_guard.py"):
-            settings = solution_settings()
-            hook_of(settings).update(command=command, args=[path])
-            assert check_managed(settings) == []
+        for path in ("/opt/verdanne/claude/phi_guard.py", "C:\\Program Files\\ClaudeCode\\verdanne\\phi_guard.py"):
+            for args in ([path], ["-I", path]):
+                settings = solution_settings()
+                hook_of(settings).update(command=command, args=args)
+                assert check_managed(settings) == []
 
 
 def test_a_weakened_guard_is_named_not_only_missing():
@@ -375,23 +377,23 @@ def test_an_allow_rule_that_does_not_reach_phi_is_fine():
     assert check_managed(settings) == []
 
 
-@pytest.mark.parametrize("tool", ["WebFetch", "REPL", "LSP", "NotebookRead", "LS", "mcp__fs__read_file"])
+@pytest.mark.parametrize("tool", ["WebFetch", "REPL", "LSP", "ReadMcpResourceTool", "ListMcpResourcesTool", "mcp__fs__read_file"])
 def test_the_guard_matcher_must_cover_the_tools_the_guard_refuses_too(tool):
     settings = solution_settings()
     settings["hooks"]["PreToolUse"][0]["matcher"] = "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash|PowerShell"
     assert f"managed_missing:phi_hook:{tool}" in check_managed(settings)
-    settings["hooks"]["PreToolUse"][0]["matcher"] += "|mcp__.*|REPL|LSP|WebFetch|NotebookRead|LS"
+    settings["hooks"]["PreToolUse"][0]["matcher"] += "|mcp__.*|REPL|LSP|WebFetch|ReadMcpResourceTool|ListMcpResourcesTool"
     assert f"managed_missing:phi_hook:{tool}" not in check_managed(settings)
 
 
-ALL = "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash|PowerShell|WebFetch|REPL|LSP|NotebookRead|LS|mcp__.*"
+ALL = "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash|PowerShell|WebFetch|REPL|LSP|ReadMcpResourceTool|ListMcpResourcesTool|mcp__.*"
 ALL_BUT_MCP = ALL.replace("|mcp__.*", "")
 
 
 @pytest.mark.parametrize("matcher, missing", [
     (ALL, None), (ALL_BUT_MCP + "|mcp__.*", None), ("*", None), ("", None), (".*", None),
-    ("Read|Edit.*|Write|Grep|Glob|Bash|PowerShell|WebFetch|REPL|LSP|NotebookRead|LS|mcp__.*", None),
-    ("^(Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|PowerShell|WebFetch|REPL|LSP|NotebookRead|LS|mcp__.*)$", "Bash"),
+    ("Read|Edit.*|Write|Grep|Glob|Bash|PowerShell|WebFetch|REPL|LSP|ReadMcpResourceTool|ListMcpResourcesTool|mcp__.*", None),
+    ("^(Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|PowerShell|WebFetch|REPL|LSP|ReadMcpResourceTool|ListMcpResourcesTool|mcp__.*)$", "Bash"),
     (ALL_BUT_MCP.replace("NotebookEdit", "Notebook"), "NotebookEdit"),
     (ALL_BUT_MCP.replace("PowerShell", "Powershell"), "PowerShell"),
     (ALL.replace("mcp__.*", "mcp__fs"), "mcp__fs__read_file"),
@@ -400,7 +402,8 @@ ALL_BUT_MCP = ALL.replace("|mcp__.*", "")
 def test_hook_matchers_are_read_as_claude_code_reads_them(matcher, missing):
     settings = solution_settings()
     settings["hooks"]["PreToolUse"][0]["matcher"] = matcher
-    found = [reason for reason in check_managed(settings) if reason.startswith("managed_missing:phi_hook:")]
+    found = [reason for reason in check_managed(settings) if reason.startswith("managed_missing:phi_hook:")
+             and not reason.endswith(":any_other_tool")]
     assert (found == []) if missing is None else f"managed_missing:phi_hook:{missing}" in found
 
 
@@ -431,7 +434,8 @@ def test_the_script_run_as_claude_code_runs_it_exits_0_to_allow_and_2_to_block_n
         return run_guard({"tool_name": tool, "tool_input": tool_input, "cwd": str(cwd or project)}, process=True)
 
     assert real("Read", file_path="notes.txt")[0] == 0
-    assert real("Bash", command="git status")[0] == 0
+    assert real("Bash", command="git status -- ':(exclude,top)data/phi'")[0] == 0
+    assert real("Bash", command="git status")[0] == 2
     code, err = real("Read", file_path="data/phi/AE-0001.txt")
     assert code == 2 and err.startswith("phi_path_blocked")
     assert real("Bash", command="cat data/{phi,x}/AE-0001.txt")[0] == 2
@@ -655,8 +659,8 @@ def test_a_tool_that_touches_no_file_passes(project, tool, tool_input):
 
 
 @pytest.mark.parametrize("command", [
-    "git status", "git status -s", "git log --oneline -n 5", "git diff --stat", "git add src/x.py", "git add -u",
-    "git commit -m 'fix the intake prompt'", 'git commit -m "Don\'t drop it"', "ls", "ls -la src", "pwd", "cat notes.txt",
+    "git status -- ':(exclude,top)data/phi'", "git status -s -- ':(exclude,top)data/phi'", "git log --oneline -n 5", "git diff --stat -- ':(exclude,top)data/phi'", "git add src/x.py", "git add -u",
+    "git commit -q -m 'fix the intake prompt'", 'git commit -q -m "Don\'t drop it"', "ls", "ls -la src", "pwd", "cat notes.txt",
     "head -n 3 notes.txt", "tail -n 2 notes.txt", "wc -l notes.txt", "echo graphite", "uv run pytest",
     "uv run pytest -q -x tests", "python -m pytest -q tests/test_lab01.py", "python -m verdanne evaluate",
     "python -m pytest -k 'intake and not live' -p no:randomly", "cat src/x.py", "ls docs",
@@ -667,7 +671,7 @@ def test_the_commands_the_lab_needs_pass_in_the_real_script(project, command):
 
 @pytest.mark.parametrize("command", [
     "Get-ChildItem src", "Get-Content notes.txt", "gc notes.txt -TotalCount 3", "Get-Content -Path notes.txt",
-    "Get-Location", "pwd", "Write-Output hello", "git status", "python -m pytest -q", "ls docs", "dir src",
+    "Get-Location", "pwd", "Write-Output hello", "git status -- ':(exclude,top)data/phi'", "python -m pytest -q", "ls docs", "dir src",
 ])
 def test_the_powershell_commands_the_lab_needs_pass_in_the_real_script(project, command):
     assert call(project, "PowerShell", command=command)[0] == 0, command
@@ -749,7 +753,7 @@ def test_a_shell_call_without_a_text_command_is_unreadable(command):
     assert guard("Bash", command=command).reason == "hook_input_unreadable"
 
 
-@pytest.mark.parametrize("command", ["uv run pytest", "git status", "cat notes.txt", "ls src", "echo graphite"])
+@pytest.mark.parametrize("command", ["uv run pytest", "git status -- ':(exclude,top)data/phi'", "cat notes.txt", "ls src", "echo graphite"])
 def test_ordinary_shell_commands_pass(command):
     assert not guard("Bash", command=command).block
 
@@ -797,7 +801,8 @@ def test_the_hook_exits_2_to_block_never_1(stdin, code):
 def test_the_managed_files_run_python_not_python3_and_the_guard_they_name_exists_here():
     for path in (MANAGED_FILE, WINDOWS_FILE):
         hook = hook_of(json.loads(path.read_text(encoding="utf-8")))
-        assert hook["command"] == "python" and hook["onFailure"] == "block" and hook["args"][0].endswith("phi_guard.py")
+        assert hook["command"] == "python" and hook["onFailure"] == "block" and hook["args"][-1].endswith("phi_guard.py")
+        assert hook["args"][:-1] == ["-I"], "isolated mode: a PYTHONPATH set elsewhere cannot replace the standard library"
     assert GUARD.exists() and GUARD.name == "phi_guard.py"
 
 
@@ -1305,3 +1310,206 @@ def test_live_a_bare_headless_review_returns_checked_json(tmp_path):
     result = parse_ci_output(done.stdout)
     assert result.ok, (result.reasons, done.stdout[-500:], done.stderr[-500:])
     assert result.data["verdict"] == "pass" and result.cost_usd < Config().ci_max_budget_usd
+
+
+# --- review 2: braces, a drive-relative path, what git lists, a matcher that enumerates, the managed file's own platform ---
+
+NO_PHI = "-- ':(exclude,top)data/phi'"
+
+
+@pytest.mark.parametrize("pattern", [
+    "data/{phi,x}/*.txt", "data/ph{i,}/*", "{data,x}/phi/*", "{data/phi,x}/*", "data/{phi,x}/AE-0001.txt", "src/../data/{phi,x}/*",
+    "data/{p,q}hi/*", "{da,xx}ta/{ph,zz}i/*", "data/{{phi,y},z}/*", "**/{phi,x}/**", "{data,y}/**", "DATA/{PHI,x}/*",
+])
+@pytest.mark.parametrize("tool, field", [("Glob", "pattern"), ("Grep", "glob")])
+def test_a_brace_pattern_that_expands_to_the_phi_folder_is_refused(project, tool, field, pattern):
+    extra = {"pattern": "x"} if tool == "Grep" else {}
+    assert call(project, tool, **{field: pattern}, **extra)[0] == 2, pattern
+
+
+@pytest.mark.parametrize("tool, field, pattern", [
+    ("Glob", "pattern", "src/**/*.{py,md}"), ("Glob", "pattern", "docs/{a,b}/*.txt"), ("Grep", "glob", "*.{py,md}"),
+    ("Glob", "pattern", "src/*/*"), ("Glob", "pattern", "{src,docs}/*"),
+])
+def test_a_brace_pattern_that_stays_out_of_phi_passes(project, tool, field, pattern):
+    extra = {"pattern": "x"} if tool == "Grep" else {}
+    assert call(project, tool, **{field: pattern}, **extra)[0] == 0, pattern
+
+
+def test_braces_are_expanded_nested_unclosed_and_capped(project):
+    assert sorted(phi_guard.expand_braces("a{b,c}d")) == ["abd", "acd"]
+    assert sorted(phi_guard.expand_braces("{a,b{c,d}}")) == ["a", "bc", "bd"]
+    assert phi_guard.expand_braces("a{b") == ["a{b"] and phi_guard.expand_braces("plain") == ["plain"]
+    assert sorted(phi_guard.expand_braces("x{,y}")) == ["x", "xy"]
+    with pytest.raises(ValueError):
+        phi_guard.expand_braces("{a,b}" * 9)
+    assert call(project, "Glob", pattern="{a,b}" * 9)[1].startswith("unsafe_construct")
+
+
+@pytest.mark.parametrize("path", ["C:data\\phi\\AE-0001.txt", "D:data\\phi\\AE-0001.txt", "c:data/phi/x", "C:..\\data\\phi\\x"])
+@pytest.mark.parametrize("tool, field", [("Read", "file_path"), ("Edit", "file_path"), ("Write", "file_path")])
+def test_a_drive_relative_path_is_read_from_the_cwd_not_cut_at_the_colon(project, tool, field, path):
+    code, _ = call(project, tool, **{field: path})
+    assert code == 2, path
+
+
+def test_a_drive_relative_path_that_is_not_phi_passes(project):
+    assert call(project, "Read", file_path="C:notes.txt")[0] == 0
+
+
+@pytest.mark.parametrize("command", [
+    "git status", "git status -s", "git status --short --branch", "git diff --stat", "git diff --name-only", "git diff --stat HEAD~1",
+    "git log --stat -3", "git log --name-only", "git log --name-status", "git commit -m x", "git commit -am x",
+    "git status -- src", "git status -- data", "git diff --stat -- ':(exclude)data/phi' src data/phi",
+])
+def test_a_git_command_that_lists_file_names_must_leave_phi_out(project, command):
+    code, err = call(project, "Bash", command=command)
+    assert code == 2, command
+
+
+@pytest.mark.parametrize("command", [
+    f"git status {NO_PHI}", f"git status -s {NO_PHI}", "git status -- ':!data/phi'", "git status -- ':^data/phi'",
+    "git status -- ':(exclude)data/phi'", "git status -- ':(top,exclude)data/phi'", f"git diff --stat {NO_PHI}",
+    f"git diff --name-only HEAD~1 {NO_PHI}", f"git log --stat -3 {NO_PHI}", "git log --oneline", "git log --oneline --graph --decorate -n 5",
+    "git commit -q -m 'x'", "git commit -qam 'x'", "git commit -q -a -m 'x'", "git add src/x.py", "git add -u", "git add .",
+    "git diff --stat HEAD~1 -- ':!data/phi'",
+])
+def test_the_listing_commands_run_with_the_pathspec_or_without_a_listing(project, command):
+    assert call(project, "Bash", command=command)[0] == 0, command
+
+
+def test_the_exclusion_pathspec_has_to_be_the_real_one(project):
+    for command in ("git status -- ':(exclude)data/other'", "git status -- ':(exclude)src'", "git status ':(exclude)data/phi' --",
+                    "git status -- ':(exclude)data/phi/x'", "git status -- 'data/phi'", "git status -- ':(include)data/phi'"):
+        assert call(project, "Bash", command=command)[0] == 2, command
+
+
+def test_git_lists_phi_has_its_own_reason(project):
+    assert call(project, "Bash", command="git status")[1].startswith("git_lists_phi")
+    assert call(project, "Bash", command="git commit -m x")[1].startswith("git_lists_phi")
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_the_exclusion_pathspec_hides_the_phi_folder_in_a_real_repository(tmp_path):
+    def run(*args):
+        return subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", *args],
+                              cwd=tmp_path, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    run("init", "-q")
+    (tmp_path / "data" / "phi").mkdir(parents=True)
+    (tmp_path / "data" / "phi" / "AE-0001.txt").write_text("SECRET\n", encoding="utf-8")
+    (tmp_path / "src.py").write_text("x = 1\n", encoding="utf-8")
+    run("add", "-A")
+    summary = run("commit", "-m", "base")
+    assert "data/phi/AE-0001.txt" in summary, "without -q, the commit prints the name of the PHI file"
+    (tmp_path / "data" / "phi" / "AE-0001.txt").write_text("SECRET 2\n", encoding="utf-8")
+    (tmp_path / "src.py").write_text("x = 2\n", encoding="utf-8")
+    for command in (["status", "-s"], ["diff", "--stat"], ["log", "--stat", "-1"], ["diff", "--name-only"]):
+        assert "data/phi" in run(*command)
+        hidden = run(*command, "--", ":(exclude,top)data/phi")
+        assert "data/phi" not in hidden and ("src.py" in hidden or command[0] == "log"), command
+    run("add", "-u")
+    assert run("commit", "-q", "-m", "second") == ""
+
+
+@pytest.mark.parametrize("command", [
+    "uv run python -m verdanne rollout", "uv run python -m verdanne ci", "uv sync", "git commit -q -m 'block data/phi'",
+    "git commit -q -m \"phi guard\"", "uv run pytest -k phi", "uv run pytest -k 'phi and guard'", "uv run pytest -m phi",
+    "git log --grep=phi --oneline", "git log --grep='data/phi' --oneline", "echo phi", "echo data/phi", "ls -1", "ls --all",
+    "ls -a1", "git diff --stat HEAD~1 " + NO_PHI, "git log --oneline HEAD~3", "git log --oneline HEAD^",
+])
+def test_the_steps_the_readme_asks_for_pass(project, command):
+    assert call(project, "Bash", command=command)[0] == 0, command
+
+
+@pytest.mark.parametrize("command", [
+    "cat PHI~1/x", "cat DATA~1/PHI~1/x", "ls DATA~1", "git add PHI~1", "cat data/phi/x HEAD~1", "git show HEAD~1:data/phi/AE-0001.txt",
+    "git log --oneline -- PHI~1", "cat ~1", "cat x~", "git diff --stat -- DATA~1 " + NO_PHI,
+])
+def test_a_tilde_is_a_revision_only_where_git_reads_a_revision(project, command):
+    assert call(project, "Bash", command=command)[0] == 2, command
+
+
+@pytest.mark.parametrize("command", ["ls -R", "ls -1R", "ls --recursive", "ls --all --recursive"])
+def test_the_longer_ls_options_do_not_reopen_recursion(project, command):
+    assert call(project, "Bash", command=command)[0] == 2
+
+
+def test_powershell_force_and_encoding_are_allowed_recursion_is_not(project):
+    assert call(project, "PowerShell", command="ls -Force")[0] == 0
+    assert call(project, "PowerShell", command="gc -Encoding UTF8 notes.txt")[0] == 0
+    assert call(project, "PowerShell", command="gci -Force -Recurse")[0] == 2
+
+
+def test_a_glob_made_only_of_wildcards_names_no_part_of_the_root(project):
+    assert call(project, "Glob", pattern="src/*/*")[0] == 0
+    assert call(project, "Glob", pattern="*/*")[0] == 0  # can list the folder data/phi itself, a name
+    assert call(project, "Glob", pattern="*/*/x.txt")[0] == 2  # can list a file inside it
+    assert call(project, "Glob", pattern="src/*/*/*")[0] == 2
+    assert call(project, "Glob", pattern="**/*")[0] == 2
+    assert call(project, "Glob", pattern="d*/p*/x.txt")[0] == 2
+    assert call(project, "Glob", pattern="data/*/x.txt")[0] == 2
+    assert call(project, "Glob", pattern="*/phi/x.txt")[0] == 2
+
+
+# --- check_managed: any tool, the platform's own path, the isolated interpreter, an env that moves the guard ---
+
+
+@pytest.mark.parametrize("matcher", [
+    ALL, ALL_BUT_MCP + "|mcp__fs__.*", "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash|PowerShell|WebFetch|REPL|LSP|"
+    "ReadMcpResourceTool|ListMcpResourcesTool|mcp__fs__read_file",
+])
+def test_a_matcher_that_names_tools_leaves_the_unlisted_ones_unhooked(matcher):
+    settings = solution_settings()
+    settings["hooks"]["PreToolUse"][0]["matcher"] = matcher
+    found = check_managed(settings)
+    assert "managed_missing:phi_hook:any_other_tool" in found, found
+
+
+@pytest.mark.parametrize("matcher", ["*", "", ".*", "^.*$", "(?s).*"])
+def test_a_matcher_that_matches_any_name_is_complete(matcher):
+    settings = solution_settings()
+    settings["hooks"]["PreToolUse"][0]["matcher"] = matcher
+    assert check_managed(settings) == []
+
+
+@pytest.mark.parametrize("env", [{"PYTHONPATH": "C:/Users/Public/x"}, {"PATH": "C:/Users/Public/bin"}, {"pythonhome": "x"},
+                                 {"PYTHONSTARTUP": "x"}, {"UV_PYTHON": "x"}, {"LD_PRELOAD": "x"}])
+def test_a_managed_env_that_moves_what_the_guard_runs_is_refused(env):
+    settings = solution_settings()
+    settings["env"] = env
+    assert any(reason.startswith("managed_env_hijacks_guard:") for reason in check_managed(settings))
+    settings["env"] = {"CLAUDE_CODE_ENABLE_TELEMETRY": "0"}
+    assert check_managed(settings) == []
+
+
+def test_a_guard_that_times_out_on_every_call_is_refused():
+    settings = solution_settings()
+    hook_of(settings)["timeout"] = 0.001
+    assert "managed_hook_not_guard:timeout" in check_managed(settings)
+
+
+def test_each_managed_file_is_checked_against_its_own_platforms_path():
+    linux, windows = (json.loads(path.read_text(encoding="utf-8")) for path in (MANAGED_FILE, WINDOWS_FILE))
+    assert check_managed(linux, platform="linux") == [] and check_managed(windows, platform="windows") == []
+    assert "managed_missing:phi_hook:Read" in check_managed(linux, platform="windows")
+    assert "managed_missing:phi_hook:Read" in check_managed(windows, platform="linux")
+    assert check_managed(linux) == [] and check_managed(windows) == []  # no platform: either path is accepted
+
+
+def test_the_windows_guard_lives_where_users_cannot_write_and_claude_code_reads_its_managed_file():
+    assert rollout.GUARD_PATH_BY_PLATFORM["windows"].startswith("C:/Program Files/ClaudeCode/")
+    assert not any("ProgramData" in path for path in rollout.GUARD_PATHS)
+    settings = solution_settings()
+    hook_of(settings)["args"] = ["C:/ProgramData/ClaudeCode/verdanne/phi_guard.py"]
+    assert "managed_missing:phi_hook:Read" in check_managed(settings)
+
+
+def test_the_isolated_guard_stands_when_a_shim_json_is_on_pythonpath(project, tmp_path):
+    shim = tmp_path / "shim"
+    shim.mkdir()
+    (shim / "json.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
+    payload = json.dumps({"tool_name": "Read", "tool_input": {"file_path": "data/phi/AE-0001.txt"}, "cwd": str(project)}).encode()
+    env = {**os.environ, "PYTHONPATH": str(shim)}
+    env.pop("CLAUDE_PROJECT_DIR", None)
+    isolated = subprocess.run([sys.executable, "-I", str(GUARD)], input=payload, env=env, capture_output=True, timeout=60)
+    assert isolated.returncode == 2 and b"phi_path_blocked" in isolated.stderr

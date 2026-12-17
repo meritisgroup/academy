@@ -19,6 +19,12 @@ each exit code does before you choose one.
     a shell command with such a path, or a `phi` segment           2     phi_path_blocked
     a shell command with a construct it does not fully read        2     unsafe_construct
     ($, `, {}, ;, |, &, <, >, a newline, a backslash in Bash...)
+    a Glob or Grep pattern with braces (`data/{phi,x}/*`): expand   2     phi_path_blocked
+    them first, as Claude Code does; a drive-relative path
+    (`C:data\\phi\\x`) is read from `cwd`
+    a git command that lists file names (status, diff --stat,      2     git_lists_phi
+    log --stat, commit) without `-- ':(exclude,top)data/phi'`
+    (commit: without `-q`)
     a shell command that is not on the allowlist (the commands     2     command_not_allowed
     the lab needs, with options from a short list: no -R, -Recurse,
     -c, -exec; `find`, `grep -r`, `tar`, `bash -c` are not on it)
@@ -33,7 +39,8 @@ path than any list holds (`data/{phi,x}`, `$x`, `$(...)`, `bash -c`, `find -exec
 Exit 1, a crash or a timeout does not block the call unless the hook is registered with `"onFailure": "block"`
 (Claude Code 2.1.295 and later): so this file never lets an exception out.
 
-Standard library only: the file is deployed alone, to a directory only an administrator can write to.
+Standard library only: the file is deployed alone, to a directory only an administrator can write to. It is started
+with `python -I`, so that a PYTHONPATH set elsewhere cannot replace the standard library under it.
 """
 
 import sys

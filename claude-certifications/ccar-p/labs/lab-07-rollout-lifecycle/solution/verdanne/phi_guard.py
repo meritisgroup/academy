@@ -52,12 +52,26 @@ reference, 17 Dec 2026). So the hook fails closed twice: `main` turns EVERY exce
     input this hook cannot read, any exception                     2     hook_input_unreadable
     a call that passes every check                                 0     -
 
+Brace patterns. Claude Code's Glob and Grep tools expand `{a,b}`, a shell does not read them here, and `fnmatch` has no
+braces: `data/{phi,x}/*.txt` listed `data/phi/` with the first version of this hook. The pattern and glob fields are
+expanded (`{phi,x}`, `ph{i,}`, `{data/phi,x}`, nested, at most 256 spellings; more is refused as `unsafe_construct`)
+and every spelling goes through the same check. A drive-relative path (`C:data\\phi\\x`: a drive, no slash) is read
+from the event's `cwd`, as Windows reads it from the current directory of that drive.
+
+Git lists file names. `git status`, `git diff --stat`, `git log --stat` and `git commit` print the names of the files
+they touch, `data/phi/...` included, when those are tracked. A command of that kind runs only with the pathspec that
+leaves the PHI folder out: `-- ':(exclude,top)data/phi'` (also `:(exclude)data/phi`, `:!data/phi`, `:^data/phi`), and
+`git commit -q` (quiet: it prints no summary). `git log --oneline` and `git add` print no file name and need nothing.
+Reason `git_lists_phi`.
+
 Out of reach, by design: a search from the project root or above by Claude's own Grep and Glob tools
 (`**/*.txt`: the managed Read deny rule covers them on a best-effort basis, and blocking them here would block every
 search), and a program the allowlist lets run that opens files itself (a test that reads data/phi). The rest is the
 machine's job: no PHI extract on a developer machine, or a sandbox that denies the path.
 
-Standard library only: the file is deployed alone, to a directory only an administrator can write to.
+Standard library only: the file is deployed alone, to a directory only an administrator can write to. The registration
+starts it with `python -I` (isolated mode): a `PYTHONPATH` or a shim `json.py` set through a settings `env` block cannot
+replace the standard library under it.
 """
 
 import fnmatch
@@ -82,8 +96,12 @@ ALLOWED_TOOLS = {"TodoWrite", "Task", "Agent", "AskUserQuestion", "ExitPlanMode"
 WINDOWS_PREFIXES = ("//?/", "//./", "/??/")
 GLOB_CHARS = re.compile(r"[*?\[]")
 LIVE_IN_DOUBLE_QUOTES = {"bash": set("$`\\"), "powershell": set("$`")}
-UNSAFE = {"bash": set("#{}();|&<>~*?[]!@,\\"), "powershell": set("#{}();|&<>~*?[]!@,")}
+UNSAFE = {"bash": set("#{}();|&<>*?[]!@,\\"), "powershell": set("#{}();|&<>*?[]!@,")}  # `~` has its own rule
 LOOK_ALIKE_QUOTES = set("\u2018\u2019\u201a\u201b\u201c\u201d\u201e")  # PowerShell reads these as quote characters
+MAX_BRACE_SPELLINGS = 256
+# The pathspec that keeps the PHI folder out of a listing of file names (git pathspec magic, quoted on the command line).
+EXCLUDE_PHI = re.compile(r":(?:\((?:exclude|top,exclude|exclude,top)\)|!|\^|/!|/\^)(?:\./)?data/phi/?")
+DRIVE_RELATIVE = re.compile(r"^([a-zA-Z]):(?!/)")  # C:data/x, not C:/data/x
 SHORT_NAME = re.compile(r"~\d")  # Windows 8.3 short names: PHI~1 is phi
 
 
@@ -125,6 +143,8 @@ def _absolute(raw: str, base: str) -> str:
         text = f"{drive.group(1)}:/{text[drive.end():]}"
     if text.startswith("~"):
         text = os.path.expanduser(text).replace("\\", "/")
+    if DRIVE_RELATIVE.match(text):  # `C:data/phi/x` is "data/phi/x from the current directory of C:": from cwd here
+        text = text[2:]
     if not (text.startswith("/") or re.match(r"^[a-zA-Z]:/", text)):
         text = f"{_text(base).rstrip('/')}/{text}"
     return text
@@ -191,8 +211,52 @@ def glob_names_root(pattern: object, base: str) -> bool:
     lead = ("/" if _text(pattern).strip().startswith("/") else "") + prefix
     fixed = canonical(lead or ".", base) or ""  # the part without a wildcard, resolved against cwd
     parts = [part for part in fixed.split("/") if part] + [_fold(segment) for segment in segments[first:]]
-    return any(all(fnmatch.fnmatchcase(root[k], parts[i + k]) for k in range(len(root)))
-               for root in _roots() for i in range(len(parts) - len(root) + 1))
+    # `src/*/*` is wildcards all the way down and stops where the root would end: it can list the folder `data/phi`
+    # itself, a name, never a file inside it. `src/*/*/*` and `**/*` can, and stay blocked.
+    def names_root(root: list[str], i: int) -> bool:
+        if not all(fnmatch.fnmatchcase(root[k], parts[i + k]) for k in range(len(root))):
+            return False
+        bare = all(re.fullmatch(r"[*?\[\]]+", parts[i + k]) and "**" not in parts[i + k] for k in range(len(root)))
+        return not (bare and i + len(root) == len(parts) and i > 0)
+
+    return any(names_root(root, i) for root in _roots() for i in range(len(parts) - len(root) + 1))
+
+
+def expand_braces(pattern: str, limit: int = MAX_BRACE_SPELLINGS) -> list[str]:
+    """Every spelling of a pattern with `{a,b}` groups (nested too), as Claude Code's Glob and Grep read it. ValueError
+    when there are more than `limit`: nobody writes that many legitimately."""
+    found = [pattern]
+    for _ in range(64):
+        out, changed = [], False
+        for item in found:
+            start = item.find("{")
+            if start < 0:
+                out.append(item)
+                continue
+            depth, cuts, end = 0, [start], -1
+            for index in range(start, len(item)):
+                if item[index] == "{":
+                    depth += 1
+                elif item[index] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = index
+                        break
+                elif item[index] == "," and depth == 1:
+                    cuts.append(index)
+            if end < 0:  # an unclosed brace is a literal one
+                out.append(item.replace("{", "\x00", 1))
+                changed = True
+                continue
+            cuts.append(end)
+            out.extend(item[:start] + item[cuts[i] + 1:cuts[i + 1]] + item[end + 1:] for i in range(len(cuts) - 1))
+            changed = True
+        found = out
+        if len(found) > limit:
+            raise ValueError("too_many_braces")
+        if not changed:
+            break
+    return [item.replace("\x00", "{") for item in found]
 
 
 class Refused(Exception):
@@ -205,7 +269,8 @@ def split(command: str, shell: str) -> list[str]:
     """The words of ONE plain command, quotes removed. Raises Refused for anything else: an unquoted shell
     character, a character it does not read, an unclosed quote."""
     words, word, started, quote = [], [], False, None
-    for ch in command:
+    for index, ch in enumerate(command):
+        nxt = command[index + 1:index + 2]
         if ch in LOOK_ALIKE_QUOTES or unicodedata.category(ch) in ("Cf", "Cc") and ch not in "\t\n":
             raise Refused("unsafe_construct")
         if quote == "'":
@@ -226,6 +291,10 @@ def split(command: str, shell: str) -> list[str]:
                 word, started = [], False
         elif ch in "'\"":
             quote, started = ch, True
+        elif ch == "~":  # only as in `HEAD~1`: a letter or digit before, a digit after; `_path_problem` reads the rest
+            if not (word and word[-1].isalnum() and nxt.isdigit()):
+                raise Refused("unsafe_construct")
+            word.append(ch)
         elif ch in "$`" or ch in UNSAFE[shell] or not (ch.isascii() and ch.isprintable()):
             raise Refused("unsafe_construct")  # also an unquoted newline or carriage return
         else:
@@ -241,21 +310,27 @@ def split(command: str, shell: str) -> list[str]:
 # --- the allowlist: what the lab's sessions run, and the options of each ---
 
 READERS = {"cat", "head", "tail", "wc"}
+LS_LONG = {"--all", "--almost-all", "--human-readable", "--classify", "--directory", "--long"}
 PYTEST_FLAGS = {"-q", "-qq", "-v", "-vv", "-x", "-s", "--lf", "--ff", "--co", "--collect-only"}
 GIT_FLAGS = {"diff": {"--stat", "--name-only", "--name-status", "--cached", "--staged"},
              "log": {"--oneline", "--graph", "--decorate", "--stat", "--name-only", "--name-status"}}
 PS_COMMANDS = {  # name (case-folded) -> (kind, options that take a value, options without)
-    "get-content": ("reader", {"-path", "-literalpath", "-totalcount", "-head", "-tail"}, {"-raw"}),
-    "gc": ("reader", {"-path", "-literalpath", "-totalcount", "-head", "-tail"}, {"-raw"}),
-    "cat": ("reader", {"-path", "-literalpath", "-totalcount", "-head", "-tail"}, {"-raw"}),
-    "type": ("reader", {"-path", "-literalpath", "-totalcount", "-head", "-tail"}, {"-raw"}),
-    "get-childitem": ("lister", {"-path", "-literalpath"}, {"-name", "-file", "-directory"}),
-    "gci": ("lister", {"-path", "-literalpath"}, {"-name", "-file", "-directory"}),
-    "ls": ("lister", {"-path", "-literalpath"}, {"-name", "-file", "-directory"}),
-    "dir": ("lister", {"-path", "-literalpath"}, {"-name", "-file", "-directory"}),
+    "get-content": ("reader", {"-path", "-literalpath", "-totalcount", "-head", "-tail", "-encoding"}, {"-raw"}),
+    "gc": ("reader", {"-path", "-literalpath", "-totalcount", "-head", "-tail", "-encoding"}, {"-raw"}),
+    "cat": ("reader", {"-path", "-literalpath", "-totalcount", "-head", "-tail", "-encoding"}, {"-raw"}),
+    "type": ("reader", {"-path", "-literalpath", "-totalcount", "-head", "-tail", "-encoding"}, {"-raw"}),
+    "get-childitem": ("lister", {"-path", "-literalpath"}, {"-name", "-file", "-directory", "-force"}),
+    "gci": ("lister", {"-path", "-literalpath"}, {"-name", "-file", "-directory", "-force"}),
+    "ls": ("lister", {"-path", "-literalpath"}, {"-name", "-file", "-directory", "-force"}),
+    "dir": ("lister", {"-path", "-literalpath"}, {"-name", "-file", "-directory", "-force"}),
     "get-location": ("plain", set(), set()), "pwd": ("plain", set(), set()), "gl": ("plain", set(), set()),
     "write-output": ("plain", set(), set()), "echo": ("plain", set(), set()),
 }
+
+
+def _excludes_phi(rest: list[str]) -> bool:
+    """`-- ':(exclude,top)data/phi'`: the pathspec is after a `--` and keeps the PHI folder out of what git lists."""
+    return "--" in rest and any(EXCLUDE_PHI.fullmatch(_text(word).strip().casefold()) for word in rest[rest.index("--"):])
 
 
 def _check_git(args: list[str]) -> str | None:
@@ -263,30 +338,39 @@ def _check_git(args: list[str]) -> str | None:
         return "command_not_allowed"  # nothing before the subcommand: -c, -C, --git-dir, --config-env
     sub, rest = args[0], args[1:]
     if sub == "status":
-        return None if all(a in ("-s", "--short", "--branch", "-b") or not a.startswith("-") for a in rest) \
-            else "command_not_allowed"
+        if not all(a in ("-s", "--short", "--branch", "-b", "--") or not a.startswith("-") for a in rest):
+            return "command_not_allowed"
+        return None if _excludes_phi(rest) else "git_lists_phi"  # `git status` prints `M data/phi/x.txt`
     if sub in GIT_FLAGS:
         for a in rest:
-            if a.startswith("-") and a not in ("--", "-n") and a not in GIT_FLAGS[sub] and not re.fullmatch(r"-n?\d+", a):
+            if a.startswith("-") and a not in ("--", "-n") and a not in GIT_FLAGS[sub] and not re.fullmatch(r"-n?\d+", a) \
+                    and not (sub == "log" and a.startswith("--grep=")):
                 return "command_not_allowed"  # -p, -U, --output, --ext-diff, --format, -S, -G...
         if sub == "diff" and not any(a in ("--stat", "--name-only", "--name-status") for a in rest):
             return "command_not_allowed"  # a plain `git diff` prints the content of the changed files
-        return None
+        lists = sub == "diff" or any(a in ("--stat", "--name-only", "--name-status") for a in rest)
+        return "git_lists_phi" if lists and not _excludes_phi(rest) else None
     if sub == "add":
         return None if all(a == "-u" or not a.startswith("-") for a in rest) else "command_not_allowed"
-    follows = False  # commit -m MESSAGE, or -am MESSAGE, and paths
+    follows = False  # commit -q -m MESSAGE, or -qam MESSAGE, and paths; quiet, or the summary lists the files
     for a in rest:
         if follows:
             follows = False
-        elif a in ("-m", "-am"):
+        elif a in ("-m", "-am", "-qm", "-qam"):
             follows = True
-        elif a.startswith("-") and a != "-a":
+        elif a.startswith("-") and a not in ("-a", "-q", "--quiet", "--"):
             return "command_not_allowed"
-    return "command_not_allowed" if follows or not any(a in ("-m", "-am") for a in rest) else None
+    if follows or not any(a in ("-m", "-am", "-qm", "-qam") for a in rest):
+        return "command_not_allowed"
+    return None if any(a in ("-q", "--quiet", "-qm", "-qam") for a in rest) else "git_lists_phi"
 
 
 def _check_python(program: str, args: list[str]) -> str | None:
     if program == "uv":
+        if args == ["sync"]:
+            return None
+        if args[:4] == ["run", "python", "-m", "verdanne"]:
+            return None if all(not a.startswith("-") for a in args[4:]) else "command_not_allowed"
         if args[:2] != ["run", "pytest"]:
             return "command_not_allowed"  # also uv --directory, uv run python -c
         args = args[2:]
@@ -329,7 +413,10 @@ def _check_bash(words: list[str]) -> str | None:
                 index += 2
                 continue
             if a.startswith("-") and a != "--" and a != "-":
-                if not re.fullmatch(r"-[A-Za-z]+", a) or (program == "ls" and "R" in a):
+                if a in LS_LONG and program == "ls":
+                    index += 1
+                    continue
+                if not re.fullmatch(r"-[A-Za-z0-9]+", a) or (program == "ls" and "R" in a):
                     return "command_not_allowed"  # --recursive, ls -R
             index += 1
         return None
@@ -354,6 +441,28 @@ def _check_powershell(words: list[str]) -> str | None:
                 return "command_not_allowed"  # -Recurse and every abbreviation of it, -Include, -Stream...
         index += 1
     return None
+
+
+REVISION = re.compile(r"[A-Za-z0-9_-]+(?:~\d+|\^\d*)+")  # HEAD~1, main~2: a git revision, not an 8.3 short name
+
+
+def _not_paths(program: str, args: list[str]) -> set[int]:
+    """Indexes of the words (after the program) that are text or a revision, not a path: a commit message, a pytest
+    `-k` expression, a `--grep` pattern, what `echo` prints, the exclusion pathspec, `HEAD~1` before a `--`."""
+    skip = set()
+    git = program.casefold() == "git"
+    sub = args[0] if git and args else ""
+    dashes = args.index("--") if "--" in args else len(args)
+    for index, word in enumerate(args):
+        previous = args[index - 1] if index else ""
+        if program.casefold() in ("echo", "write-output") or git and previous in ("-m", "-am", "-qm", "-qam") \
+                or not git and previous in ("-k", "-m") or git and re.match(r"--(?:grep|author|format|pretty)=", word):
+            skip.add(index)
+        elif git and EXCLUDE_PHI.fullmatch(_text(word).strip().casefold()):
+            skip.add(index)
+        elif git and sub in ("diff", "log", "show") and index < dashes and REVISION.fullmatch(word):
+            skip.add(index)
+    return skip
 
 
 def _path_problem(word: str, base: str) -> bool:
@@ -387,8 +496,9 @@ def _decide_shell(tool: str, command: object, base: str) -> GuardDecision:
         return GuardDecision(True, "command_not_allowed")
     if under_root(canonical(base, base)):
         return GuardDecision(True, "phi_path_blocked", base)  # a shell that runs inside the PHI folder: `ls`, `cat x`
-    for word in words[1:]:
-        if _path_problem(word, base):
+    skip = _not_paths(words[0], words[1:])
+    for index, word in enumerate(words[1:]):
+        if index not in skip and _path_problem(word, base):
             return GuardDecision(True, "phi_path_blocked", word)
     problem = _check_bash(words) if shell == "bash" else _check_powershell(words)
     return GuardDecision(True, problem) if problem else GuardDecision(False)
@@ -423,12 +533,20 @@ def decide(event: object, project_dir: object = None) -> GuardDecision:
             if field == "path" and under_root(canonical(base, base)):
                 return GuardDecision(True, "phi_path_blocked", base)
             continue
-        path = canonical(value, base)
-        if path is None:
-            return GuardDecision(True, "hook_input_unreadable")
-        searches_into = field == "path" and tool in OPTIONAL_FIELDS and above_root(path)
-        if under_root(path) or searches_into or glob_names_root(value, base) or SHORT_NAME.search(_text(value)):
-            return GuardDecision(True, "phi_path_blocked", value)
+        spellings = [value]
+        if tool in ("Glob", "Grep") and field in ("pattern", "glob") and isinstance(value, str) and "{" in value:
+            try:
+                spellings = expand_braces(value)  # Glob and Grep read `data/{phi,x}/*`; fnmatch does not
+            except ValueError:
+                return GuardDecision(True, "unsafe_construct", value)
+        for spelling in spellings:
+            path = canonical(spelling, base)
+            if path is None:
+                return GuardDecision(True, "hook_input_unreadable")
+            searches_into = field == "path" and tool in OPTIONAL_FIELDS and above_root(path)
+            if under_root(path) or searches_into or glob_names_root(spelling, base) \
+                    or SHORT_NAME.search(_text(spelling)):
+                return GuardDecision(True, "phi_path_blocked", value)
     return GuardDecision(False)
 
 

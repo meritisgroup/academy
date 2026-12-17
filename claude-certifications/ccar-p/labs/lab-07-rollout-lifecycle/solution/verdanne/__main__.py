@@ -300,10 +300,11 @@ def show_rollout() -> None:
                   f"{env[1] if env else '-'}, read data/phi: {read.reason or read.outcome}; "
                   f"{', '.join(effective.reasons) or '-'}")
     for folder in ("starter", "solution"):
-        path = Path(__file__).resolve().parents[2] / folder / "rollout" / "managed-settings.json"
-        if path.exists():
-            print(f"managed settings ({folder}): "
-                  f"{', '.join(check_managed(json.loads(path.read_text(encoding='utf-8')))) or 'complete'}")
+        for platform, name in (("linux", "managed-settings.json"), ("windows", "managed-settings.windows.json")):
+            path = Path(__file__).resolve().parents[2] / folder / "rollout" / name
+            if path.exists():  # each file against its own platform's guard path
+                found = check_managed(json.loads(path.read_text(encoding="utf-8")), platform=platform)
+                print(f"managed settings ({folder}, {platform}): {', '.join(found) or 'complete'}")
     recorded = data.ci_outputs()
     review = parse_ci_output(json.dumps(recorded["review_result"]["stdout"]))
     print(f"recorded review: ok {review.ok}, {review.data}, ${review.cost_usd}; mcp: "

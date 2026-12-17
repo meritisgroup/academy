@@ -42,26 +42,34 @@ determinism, one model for five years, behaviour that never fails, and no retent
 **Option 4 with the allowlist hook (b), option 5 with both flags, option 6 with rewrites.**
 
 - `managed-settings.json` (Linux and macOS, guard in `/opt/verdanne/claude/`) and `managed-settings.windows.json`
-  (guard in `C:\ProgramData\ClaudeCode\verdanne\`), deployed by Tomasz to the 320 machines by MDM: `deny`
+  (guard in `C:\Program Files\ClaudeCode\verdanne\`, next to where Claude Code reads its Windows managed file; not
+  `C:\ProgramData`, which Claude Code no longer reads and where Users may create files), deployed by Tomasz to the 320 machines by MDM: `deny`
   `Read(//**/data/phi/**)` and `Edit(//**/data/phi/**)`. A rule written `./data/phi/**` is relative to the directory
   the session started in (permissions page, "How path patterns match"), so it would not cover the project's folder from
   `src/`; `//**/` is anchored at the filesystem root and holds from any directory, in any checkout. One PreToolUse hook
-  with matcher `*` (every tool, because the guard also refuses the tools it does not know), `command` `python` with
-  `args` the guard's path (no `python3`, which is not on a Windows PATH), `timeout` 10 s, `onFailure` `block`, which
+  with matcher `*` (every tool, because the guard also refuses the tools it does not know, and a matcher that lists
+  names leaves an MCP server or a future tool unhooked), `command` `python` with `args` `-I` and the guard's path (`-I`:
+  isolated mode, so that a `PYTHONPATH` set through an `env` block cannot swap the standard library under the guard; no
+  `python3`, which is not on a Windows PATH), `timeout` 10 s, `onFailure` `block`, which
   needs Claude Code 2.1.295 or later (hooks page): older clients ignore the key and a crashing hook lets the call
   through, so the rollout checks `claude --version` first. `check_managed` runs in the deployment pipeline and fails it
   on any `managed_*` reason: a hook counts only if it runs the guard (exact executable, one of the two administrator
-  paths, no `async`, `asyncRewake`, `if` or `shell`, a timeout of 1 to 60 s), a `!` rule, an allow rule on the PHI
-  folder or `bypassPermissions` as the managed default mode are refused.
+  paths, each file against its own platform's, no `async`, `asyncRewake`, `if` or `shell`, a timeout of 1 to 60 s), a
+  matcher that does not match every tool, a managed `env` that sets `PYTHONPATH` or `PATH`, a `!` rule, an allow rule
+  on the PHI folder or `bypassPermissions` as the managed default mode are refused. Both folders that hold a guard are
+  writable by administrators only (the Program Files default; the `/opt/verdanne/claude` owner is root): that is a
+  deployment step the pipeline does not check.
 - `phi_guard.py` is an **allowlist**. A Bash or PowerShell call runs only if every word is read the way the shell reads
-  it and the command is one the lab needs (`git status|log|diff --stat|add|commit -m`, `ls`, `pwd`, `cat`, `head`,
+  it and the command is one the lab needs (`git status|log|diff --stat|add|commit -q -m`, each command that lists file
+  names with `-- ':(exclude,top)data/phi'` because tracked PHI files appear in `git status` and `git diff --stat`, `ls`, `pwd`, `cat`, `head`,
   `tail`, `wc`, `echo`, `python -m pytest|verdanne`, `uv run pytest`; in PowerShell `Get-Content`, `Get-ChildItem`
   without `-Recurse`...). Any `$`, backtick, brace, `;`, `|`, `&`, redirection, newline, wildcard or Bash backslash
   outside quotes, `bash -c`, `find -exec`, recursive `grep`, `tar`, `cp -r`, `git grep` is a refusal
   (`unsafe_construct`, `command_not_allowed`). Paths are resolved against the event's `cwd`, not the project root, and
   a `data/phi` segment anywhere in the resolved path, an alternate data stream, an 8.3 short name, a network share or a
-  `/proc` path is `phi_path_blocked`. A tool the guard does not know (any MCP tool, REPL, LSP, NotebookRead, LS,
-  WebFetch of a `file://` URL) is `tool_not_allowed`. Input it cannot read, and every exception in the process
+  `/proc` path is `phi_path_blocked`, as is a drive-relative path (`C:data\phi\x`) and a Glob or Grep pattern whose
+  braces expand to it (`data/{phi,x}/*`: Claude Code's own tools read braces). A tool the guard does not know (any MCP
+  tool, REPL, LSP, the MCP resource tools, WebFetch of a `file://` URL) is `tool_not_allowed`. Input it cannot read, and every exception in the process
   (`BaseException`), is exit 2, never 1.
 - Not taken now: `allowManagedPermissionRulesOnly` and `allowManagedHooksOnly`. A deny already wins over any allow
   from any file, and the hook runs whatever other hooks exist; the two switches would also remove every team's own
@@ -108,7 +116,7 @@ determinism, one model for five years, behaviour that never fails, and no retent
 - **`claude -p` as is:** "runs the hooks in a project's `.claude/settings.json` and connects the MCP servers in its
   `.mcp.json`, even in a folder you've never trusted" (headless page).
 - **`--bare` alone:** it skips hooks, skills, CLAUDE.md and `.mcp.json`, but "The project's `env` block and helpers
-  such as `awsAuthRefresh` in its settings files still apply" (permissions page). Seen live: a variable set in the fork's `env` reached the session's Bash under
+  such as `awsAuthRefresh` in its settings files still apply" (headless page). Seen live: a variable set in the fork's `env` reached the session's Bash under
   `--bare`, and not under `--bare --setting-sources user`.
 - **`--setting-sources user` alone:** it reads "neither the project's settings files nor its `.mcp.json`", the
   page does not say it skips CLAUDE.md or the project's skills, which `--bare` does: we take both flags rather than

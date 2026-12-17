@@ -10,7 +10,7 @@
           {
             "type": "command",
             "command": "python",
-            "args": ["/opt/verdanne/claude/phi_guard.py"],
+            "args": ["-I", "/opt/verdanne/claude/phi_guard.py"],
             "timeout": 10,
             "onFailure": "block"
           }

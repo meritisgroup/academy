@@ -20,8 +20,9 @@ by reading them alone. 6 of 8 or more: ready for Astrid's signature, and for Ore
 > read (no JSON, no `tool_input`, a `$'...'` command) is a block too. A crash or a timeout is the hook's own failure,
 > which Claude Code treats as non-blocking unless the hook is registered with `"onFailure": "block"`: on 17 Dec 2026
 > (Claude Code 2.1.351) a crashing hook let the PHI file be read, and the same hook with `onFailure: block` stopped
-> it. The file is installed in `/opt/verdanne/claude/` (Linux, macOS) or `C:\ProgramData\ClaudeCode\verdanne\`
-> (Windows), writable by administrators only, and `check_managed` fails the deployment if a tool is not matched, the hook
+> it. The file is installed in `/opt/verdanne/claude/` (Linux, macOS) or `C:\Program Files\ClaudeCode\verdanne\`
+> (Windows, next to the managed file Claude Code reads there), writable by administrators only (the default of both
+> folders; `C:\ProgramData` is not), and `check_managed` fails the deployment if a tool is not matched, the hook
 > is not the exact guard command, or `onFailure` is not exactly `block`.
 
 What makes it good: the exit code and why, the failure of the guard itself, a live observation with its date and

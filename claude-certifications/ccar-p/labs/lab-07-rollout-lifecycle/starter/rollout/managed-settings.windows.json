@@ -7,7 +7,7 @@
     "PreToolUse": [
       {
         "matcher": "Read|Bash",
-        "hooks": [{"type": "command", "command": "python3", "args": ["C:/ProgramData/ClaudeCode/verdanne/phi_guard.py"], "timeout": 10}]
+        "hooks": [{"type": "command", "command": "python", "args": ["C:/Program Files/ClaudeCode/verdanne/phi_guard.py"], "timeout": 10}]
       }
     ]
   }

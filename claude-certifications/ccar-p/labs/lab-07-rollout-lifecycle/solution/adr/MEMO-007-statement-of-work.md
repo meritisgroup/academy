@@ -14,8 +14,8 @@ recommended replacement within the notice, after the replacement passes the six 
 release report, and you receive the results before the switch.
 
 **3.2, "deterministic answers (temperature set to 0)."** The same report can give slightly different wording from
-one run to the next, even at temperature 0, and the temperature setting itself is removed in API version 2026-10-21 (a request that sets
-it is refused). *Instead:* at each
+one run to the next, even with the model setting that narrows the variation at its lowest, and the newest version of the
+platform no longer accepts that setting at all. *Instead:* at each
 release we rerun the agreed evaluation set (Annex B) and report every criterion against its tolerance band.
 
 **3.3, "always cites the source documents" and 3.4, "never misses a serious case."** These describe what the model

@@ -55,9 +55,17 @@ from dataclasses import dataclass, field
 from .config import Config
 from .phi_guard import canonical
 
-# Where an administrator deploys the guard (a folder only an administrator can write to). Linux and macOS, Windows.
-GUARD_PATHS = ("/opt/verdanne/claude/phi_guard.py", "C:/ProgramData/ClaudeCode/verdanne/phi_guard.py")
+# Where an administrator deploys the guard, per platform. `C:\Program Files` is writable by administrators only by
+# default, and is where Claude Code reads the Windows managed file (`C:\Program Files\ClaudeCode\managed-settings.json`,
+# deploy-managed-settings page, 17 Dec 2026; it no longer reads `C:\ProgramData\ClaudeCode`, where Users may create
+# files). `/opt/verdanne/claude` must be owned by root and not writable by anyone else.
+GUARD_PATH_BY_PLATFORM = {"linux": "/opt/verdanne/claude/phi_guard.py",
+                          "windows": "C:/Program Files/ClaudeCode/verdanne/phi_guard.py"}
+GUARD_PATHS = tuple(GUARD_PATH_BY_PLATFORM.values())
 GUARD_COMMANDS = ("python", "python3")
+# The one environment a managed file may not set: it would change what the guard imports or which program runs.
+HIJACKING_ENV = re.compile(r"(?i)(?:PYTHON.*|PATH|PATHEXT|LD_.*|DYLD_.*|UV_.*|PYTEST_.*)")
+GUARD_MIN_TIMEOUT_S = 1  # a guard that times out on every call refuses every call: a total denial
 GUARD_HOOK_KEYS = {"type", "command", "args", "timeout", "onFailure"}  # any other key (async, if, shell...) weakens it
 GUARD_MAX_TIMEOUT_S = 60
 
@@ -74,9 +82,12 @@ RULE_LISTS = ("deny", "ask", "allow")  # the order they are read in
 RULE_TOOLS = {"Read": {"Read", "Grep", "Glob"}, "Edit": {"Edit", "Write", "MultiEdit", "NotebookEdit"}}
 READ_DENY_ALSO = {"Edit", "Write", "MultiEdit"}
 # Every tool the guard must see: the file and shell tools, and the ones it refuses (an MCP tool, REPL, LSP,
-# NotebookRead, LS: hooks page, MCP tools are `mcp__<server>__<tool>` and a matcher needs `.*` after the server).
+# the MCP resource tools: hooks page, MCP tools are `mcp__<server>__<tool>` and a matcher needs `.*` after the server).
 GUARDED_TOOLS = ("Read", "Edit", "Write", "MultiEdit", "NotebookEdit", "Grep", "Glob", "Bash", "PowerShell",
-                 "WebFetch", "REPL", "LSP", "NotebookRead", "LS", "mcp__fs__read_file")
+                 "WebFetch", "REPL", "LSP", "ReadMcpResourceTool", "ListMcpResourcesTool", "mcp__fs__read_file")
+# A tool nobody listed: another server's MCP tool, a tool a later Claude Code adds. A list of names that leaves these
+# out leaves them unhooked; only a matcher that matches any name (`*`, an empty one, `.*`) covers them.
+UNLISTED_TOOLS = ("SomeFutureTool", "mcp__other_server__any_tool")
 # Where a deny rule must hold: (project, cwd). `./data/phi/**` fails from the second one, an absolute path from the third.
 DENY_SITUATIONS = (("/work/safety-desk", "/work/safety-desk"), ("/work/safety-desk", "/work/safety-desk/src/deep"),
                    ("/home/dev/other-checkout", "/home/dev/other-checkout"))
@@ -319,7 +330,7 @@ def _matcher_covers(matcher: object, tool: str) -> bool:
         return False
 
 
-def _guard_problem(hook: object) -> str | None:
+def _guard_problem(hook: object, platform: str | None = None) -> str | None:
     """None when this is the guard exactly as Verdanne deploys it; else why it is not. The hook must RUN the guard:
     an `echo phi_guard.py`, a `true` with the guard as an argument, a script under /tmp, `python -c ...`, `async`
     (a background hook cannot block), `if` (a filter that skips the call), `shell`, a zero or huge timeout are all
@@ -329,12 +340,16 @@ def _guard_problem(hook: object) -> str | None:
     if set(hook) - GUARD_HOOK_KEYS:
         return "unexpected_key:" + ",".join(sorted(set(hook) - GUARD_HOOK_KEYS))
     args = hook.get("args")
+    # the guard alone, or `-I` (isolated mode: no PYTHONPATH, no user site) and the guard
+    if isinstance(args, list) and len(args) == 2 and args[0] == "-I":
+        args = args[1:]
     path = args[0].replace("\\", "/") if isinstance(args, list) and len(args) == 1 and isinstance(args[0], str) else None
-    if hook.get("command") not in GUARD_COMMANDS or path not in GUARD_PATHS:
+    allowed = GUARD_PATHS if platform is None else (GUARD_PATH_BY_PLATFORM.get(platform),)
+    if hook.get("command") not in GUARD_COMMANDS or path not in allowed:
         return "not_the_guard"
     timeout = hook.get("timeout")
     if "timeout" in hook and (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
-                              or not 0 < timeout <= GUARD_MAX_TIMEOUT_S):
+                              or not GUARD_MIN_TIMEOUT_S <= timeout <= GUARD_MAX_TIMEOUT_S):
         return "timeout"
     return None
 
@@ -343,7 +358,7 @@ def _mentions_guard(hook: object) -> bool:
     return "phi_guard" in json.dumps(hook, default=str).casefold()
 
 
-def check_managed(settings: object, config: Config | None = None) -> list[str]:
+def check_managed(settings: object, config: Config | None = None, platform: str | None = None) -> list[str]:
     """What Verdanne's managed settings must hold for the PHI rule to survive every other file and every mode:
     a deny rule for reads and one for edits of each PHI root that holds from any current directory and in any
     checkout (`//**/data/phi/**`: a `./` rule is relative to the directory the session started in), and the guard
@@ -351,7 +366,11 @@ def check_managed(settings: object, config: Config | None = None) -> list[str]:
     runs the guard: exact executable, exact administrator-owned path, no `async`, `if` or `shell`. Refused as well:
     a `!` rule (an exception to a rule), an allow rule on a PHI root, `defaultMode: bypassPermissions`. Nothing more
     is required here: the other managed-only switches (allowManagedHooksOnly, allowManagedPermissionRulesOnly,
-    disableBypassPermissionsMode, disableAutoMode) are ADR choices with a cost, not conditions of the PHI rule."""
+    disableBypassPermissionsMode, disableAutoMode) are ADR choices with a cost, not conditions of the PHI rule.
+    `platform` ("linux" or "windows") is the file's own platform: its guard path must be that platform's, not the
+    other's. Also refused: a managed `env` that changes what the guard runs (`PYTHONPATH`, `PATH`...), a timeout under
+    one second (a total denial), and a matcher that names tools instead of matching any (`managed_missing:phi_hook:
+    any_other_tool`: an MCP server or a tool nobody listed would run unhooked)."""
     config = config or Config()
     effective = resolve({"managed": settings})
     reasons = list(effective.reasons)
@@ -382,7 +401,7 @@ def check_managed(settings: object, config: Config | None = None) -> list[str]:
         if event != "PreToolUse":
             continue
         for hook in group.get("hooks") if isinstance(group.get("hooks"), list) else []:
-            problem = _guard_problem(hook)
+            problem = _guard_problem(hook, platform)
             if problem is None:
                 guards.append((group.get("matcher"), hook))
             elif _mentions_guard(hook) or problem == "not_the_guard" and isinstance(hook, dict) \
@@ -391,6 +410,14 @@ def check_managed(settings: object, config: Config | None = None) -> list[str]:
     for tool in GUARDED_TOOLS:
         if not any(_matcher_covers(matcher, tool) for matcher, _ in guards):
             reasons.append(f"managed_missing:phi_hook:{tool}")
+    covered_all = all(any(_matcher_covers(matcher, tool) for matcher, _ in guards) for tool in GUARDED_TOOLS)
+    if guards and covered_all and not all(any(_matcher_covers(matcher, tool) for matcher, _ in guards)
+                                          for tool in UNLISTED_TOOLS):
+        reasons.append("managed_missing:phi_hook:any_other_tool")
+    env = effective.get("env")
+    for name in sorted(env) if isinstance(env, dict) else []:
+        if isinstance(name, str) and HIJACKING_ENV.fullmatch(name):
+            reasons.append(f"managed_env_hijacks_guard:{name}")
     if guards and not all(hook.get("onFailure") == "block" for _, hook in guards):
         reasons.append("managed_missing:phi_hook_on_failure_block")
     return list(dict.fromkeys(reasons))

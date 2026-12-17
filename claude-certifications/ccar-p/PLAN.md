@@ -298,7 +298,7 @@ platform-enforced limits, audit from platform events, risk ranking.
 ### Lab 7 — Enforce centrally what must hold unattended, and promise only what you can test
 
 **Domains:** D7 Developer Productivity and Operational Enablement (8 %), D6 Stakeholder Communication and
-Lifecycle Management (7 %). A day. Budget $0.02. Needs Claude Code.
+Lifecycle Management (7 %). A day. Budget about $0.02 (the live check itself is $0.004: one `claude -p --bare` review, Haiku). Needs Claude Code 2.1.295 or later.
 
 **Situation (Friday 26 February).** Tomasz rolls Claude Code out to 320 developers; the pilot team's project
 settings set `defaultMode: auto` and it did nothing on other machines; a CLAUDE.md line "never read data/phi" was
@@ -309,15 +309,19 @@ lost after compaction and a session read a PHI extract; the CI job ran Claude Co
 **Steps.** (1) `resolve(layers) -> Effective`: precedence and merge across managed, CLI, local, project and user
 settings as documented (the lab writer re-verifies on
 [Settings](https://code.claude.com/docs/en/settings)); values a repository cannot impose; allow, ask and deny
-combined with deny winning. (2) Managed settings for Verdanne: deny rules and a PreToolUse hook that blocks reads
-of `data/phi/**` through path variants (`./`, `..`, case, backslashes, symlink-like prefixes), fail closed on
-malformed hook input. (3) Headless CI: `claude -p --bare --output-format json` on untrusted checkouts; the JSON is
+combined with deny winning. (2) Managed settings for Verdanne, one file per platform (Linux and macOS, Windows): deny rules `//**/data/phi/**` and
+an allowlist PreToolUse hook (`python -I`, matcher `*`, `onFailure: block`) that refuses every shell command, tool and
+path it does not fully read, whatever the spelling (`./`, `..`, case, backslashes, braces, a drive-relative path, 8.3
+names, links, a network share), and every git command that would list a PHI file name; it fails closed on malformed hook
+input; `check_managed` verifies each file. The Windows guard lives in `C:\Program Files\ClaudeCode\verdanne\`, next to
+where Claude Code reads its managed file. Auto mode is a lab fact: a project cannot set it, an interactive session
+starts in it. (3) Headless CI: `claude -p --bare --output-format json` on untrusted checkouts; the JSON is
 validated against a schema before anything uses it; MCP configuration errors read from the session metadata. (4)
 `lint_commitments(sow) -> list[Finding]` with a rewrite per finding: determinism, model-level guarantees for a term
 longer than the documented notice, "always/never" about model behaviour, retention without its exceptions, missing
 spend cap; the learner's ADR-007 and stakeholder memo use the rewrites.
 
 **Reasons:** `repo_cannot_impose:<key>`, `denied_by:<scope>`, `phi_path_blocked`, `unvalidated_output`,
-`commitment:<kind>`. **Tests:** precedence table; 20+ path variants; SOW fixtures. **Live:** one
+`commitment:<kind>`. **Tests:** precedence table; about 600 path, shell, brace and git variants; managed-file mutations; SOW fixtures. **Live:** one
 `claude -p --output-format json` call with Haiku. **Exam:** settings scopes and precedence, deny rules and hooks over
 instructions, headless CI, plugin versioning, versioning and lifecycle facts, commitments the system can honour.
