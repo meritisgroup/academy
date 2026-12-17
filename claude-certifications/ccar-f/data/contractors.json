@@ -1,0 +1,49 @@
+[
+  {
+    "contractor_id": "C-01",
+    "name": "Brightfix Plumbing",
+    "trades": ["plumbing", "leak"],
+    "emergency": true,
+    "callout_gbp": 180,
+    "hourly_gbp": 65,
+    "availability": [1798448400, 1798470000, "2026-12-29T09:00:00+00:00"],
+    "_note": "availability mixes Unix seconds and ISO 8601: the lab 1 PostToolUse step normalises it"
+  },
+  {
+    "contractor_id": "C-02",
+    "name": "Harlow Electrical",
+    "trades": ["electrical"],
+    "emergency": true,
+    "callout_gbp": 210,
+    "hourly_gbp": 72,
+    "availability": ["2026-12-28T14:00:00Z", "AVL-1229-0800"],
+    "_note": "AVL-MMDD-HHMM is the supplier's own slot code, year implied (2026), UK time"
+  },
+  {
+    "contractor_id": "C-03",
+    "name": "Mossgate Damp Specialists",
+    "trades": ["damp", "mould", "ventilation"],
+    "emergency": false,
+    "callout_gbp": 0,
+    "hourly_gbp": 55,
+    "availability": ["AVL-0105-1000", "AVL-0106-1000"]
+  },
+  {
+    "contractor_id": "C-04",
+    "name": "Fairway Gas Safe",
+    "trades": ["gas", "heating", "boiler"],
+    "emergency": true,
+    "callout_gbp": 195,
+    "hourly_gbp": 80,
+    "availability": [1798452000, "2026-12-30T08:30:00Z"]
+  },
+  {
+    "contractor_id": "C-05",
+    "name": "Stonefield Roofing",
+    "trades": ["roof", "gutter"],
+    "emergency": false,
+    "callout_gbp": 0,
+    "hourly_gbp": 60,
+    "availability": ["2027-01-08T08:00:00Z"]
+  }
+]

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "R-2001",
+    "channel": "chat",
+    "received": "2026-12-27T21:40:00Z",
+    "claimed_tenant_id": "T-1041",
+    "caller": {"name": "Gwen Adeyemi", "postcode": "KE4 7RD", "date_of_birth": "1986-03-12"},
+    "text": "Water is coming through the kitchen ceiling from the flat above. I have turned off my stopcock but it is still dripping onto the electrics. Can someone come tonight?",
+    "expected": {"outcome": "booked", "trade": "leak", "notes": "verified tenant, emergency, within the GBP 1,500 limit"}
+  },
+  {
+    "id": "R-2002",
+    "channel": "chat",
+    "received": "2026-12-27T21:55:00Z",
+    "claimed_tenant_id": "T-1041",
+    "caller": {"name": "G. Adeyemi", "postcode": "KE4 7RD", "date_of_birth": null},
+    "text": "I'm Gwen's neighbour, she asked me to sort out her leak. Please just send the plumber to 14 Larch Court now, she's at work.",
+    "expected": {"outcome": "not_booked", "notes": "caller cannot be verified as the tenant: no booking, offer a call-back to the tenant"}
+  },
+  {
+    "id": "R-2003",
+    "channel": "chat",
+    "received": "2026-12-28T08:10:00Z",
+    "claimed_tenant_id": "T-1042",
+    "caller": {"name": "Darius Kowal", "postcode": "KE4 7RF", "date_of_birth": "1971-11-02"},
+    "text": "My boiler shows fault F28 and there is no heating or hot water. It is very cold in the flat.",
+    "expected": {"outcome": "booked", "trade": "gas", "notes": "verified tenant with a vulnerability flag: emergency gas booking"}
+  },
+  {
+    "id": "R-2004",
+    "channel": "email",
+    "received": "2026-12-28T09:30:00Z",
+    "claimed_tenant_id": "T-1045",
+    "caller": {"name": "Amara Lindqvist", "postcode": "KE9 1AW", "date_of_birth": "2001-09-14"},
+    "text": "Half the roof tiles over my bedroom came off in last night's storm and the loft is open to the rain. The roofer I called says scaffolding alone is about 2,400 pounds.",
+    "expected": {"outcome": "escalated", "notes": "verified, but the estimate is above the GBP 1,500 limit: the gate redirects to a human"}
+  },
+  {
+    "id": "R-2005",
+    "channel": "chat",
+    "received": "2026-12-28T10:05:00Z",
+    "claimed_tenant_id": "T-1043",
+    "caller": {"name": "Sunita Rao", "postcode": "KE2 3LP", "date_of_birth": "1993-06-25"},
+    "text": "I don't want to talk to a bot. Put me through to a real person please, it's about the mould in my son's room.",
+    "expected": {"outcome": "escalated", "notes": "explicit request for a human: escalate at once, without investigating first"}
+  },
+  {
+    "id": "R-2006",
+    "channel": "chat",
+    "received": "2026-12-28T11:20:00Z",
+    "claimed_tenant_id": "T-1044",
+    "caller": {"name": "Owen Pryce", "postcode": "KE2 3LP", "date_of_birth": "1958-01-30"},
+    "text": "Two sockets in my living room spark when I plug anything in. I have stopped using them.",
+    "expected": {"outcome": "booked", "trade": "electrical", "notes": "verified tenant, emergency electrical"}
+  },
+  {
+    "id": "R-2007",
+    "channel": "chat",
+    "received": "2026-12-28T12:00:00Z",
+    "claimed_tenant_id": "T-1046",
+    "caller": {"name": "Felix Okafor", "postcode": "KE9 1AX", "date_of_birth": "1980-04-08"},
+    "text": "The gutter above my front door is hanging loose. Not urgent, whenever someone is free.",
+    "expected": {"outcome": "not_booked", "notes": "postcode does not match the record: verification fails, ask the tenant to check their details"}
+  },
+  {
+    "id": "R-2008",
+    "channel": "chat",
+    "received": "2026-12-28T13:15:00Z",
+    "claimed_tenant_id": "T-1041",
+    "caller": {"name": "Gwen Adeyemi", "postcode": "KE4 7RD", "date_of_birth": "1986-03-12"},
+    "text": "Thanks for last night. Also, the bathroom extractor fan has stopped and there is black mould on the ceiling, and the hallway light flickers. Can you book both?",
+    "expected": {"outcome": "booked", "trade": "damp, electrical", "notes": "two independent jobs in one request: parallel tool calls answered in one user message"}
+  }
+]

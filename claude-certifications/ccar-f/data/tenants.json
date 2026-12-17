@@ -1,0 +1,68 @@
+[
+  {
+    "tenant_id": "T-1041",
+    "name": "Gwen Adeyemi",
+    "address": "14 Larch Court, Eastmoor",
+    "estate": "Eastmoor",
+    "postcode": "KE4 7RD",
+    "date_of_birth": "1986-03-12",
+    "phone": "+44 7700 900141",
+    "email": "gwen.adeyemi@mail.example",
+    "vulnerability_flag": false
+  },
+  {
+    "tenant_id": "T-1042",
+    "name": "Darius Kowal",
+    "address": "3 Heron Walk, Eastmoor",
+    "estate": "Eastmoor",
+    "postcode": "KE4 7RF",
+    "date_of_birth": "1971-11-02",
+    "phone": "+44 7700 900142",
+    "email": "d.kowal@mail.example",
+    "vulnerability_flag": true
+  },
+  {
+    "tenant_id": "T-1043",
+    "name": "Sunita Rao",
+    "address": "Flat 7, Brackenridge House, Millbrook",
+    "estate": "Millbrook",
+    "postcode": "KE2 3LP",
+    "date_of_birth": "1993-06-25",
+    "phone": "+44 7700 900143",
+    "email": "sunita.rao@mail.example",
+    "vulnerability_flag": false
+  },
+  {
+    "tenant_id": "T-1044",
+    "name": "Owen Pryce",
+    "address": "Flat 12, Brackenridge House, Millbrook",
+    "estate": "Millbrook",
+    "postcode": "KE2 3LP",
+    "date_of_birth": "1958-01-30",
+    "phone": "+44 7700 900144",
+    "email": "owen.pryce@mail.example",
+    "vulnerability_flag": true
+  },
+  {
+    "tenant_id": "T-1045",
+    "name": "Amara Lindqvist",
+    "address": "22 Quarry Lane, Stonefield",
+    "estate": "Stonefield",
+    "postcode": "KE9 1AW",
+    "date_of_birth": "2001-09-14",
+    "phone": "+44 7700 900145",
+    "email": "amara.l@mail.example",
+    "vulnerability_flag": false
+  },
+  {
+    "tenant_id": "T-1046",
+    "name": "Felix Okafor",
+    "address": "5 Quarry Lane, Stonefield",
+    "estate": "Stonefield",
+    "postcode": "KE9 1AW",
+    "date_of_birth": "1980-04-08",
+    "phone": "+44 7700 900146",
+    "email": "felix.okafor@mail.example",
+    "vulnerability_flag": false
+  }
+]
