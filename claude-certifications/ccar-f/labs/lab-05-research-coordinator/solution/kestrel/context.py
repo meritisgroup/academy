@@ -91,6 +91,19 @@ def _day(value) -> str:
     return value
 
 
+def _text(value) -> str:
+    """Free text from an event, safe to print inside the facts block: it is data, never markup or a new section."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"an event needs its text: {value!r}")
+    return " ".join(value.split()).replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _field(event: dict, name: str):
+    if name not in event:
+        raise ValueError(f"a {event.get('type')} event needs {name!r}")
+    return event[name]
+
+
 def _reference(value) -> str:
     if not isinstance(value, str) or not REFERENCE.fullmatch(value.strip().upper()):
         raise ValueError(f"not a repair reference: {value!r}")
@@ -115,22 +128,24 @@ def case_facts(conversation: dict) -> CaseFacts:
             if reference not in references:
                 references.append(reference)
         elif kind == "claim_noted":
-            claims[event["what"]] = _money(event.get("amount_gbp"))
+            claims[_text(_field(event, "what"))] = _money(event.get("amount_gbp"))
         elif kind == "amount_agreed":
-            amounts[event["what"]] = AgreedAmount(event["what"], _money(event.get("amount_gbp")), event["agreed_by"],
-                                                  _day(event.get("date")))
-            claims.pop(event["what"], None)  # decided: the claimed figure is history now
+            what = _text(_field(event, "what"))
+            amounts[what] = AgreedAmount(what, _money(event.get("amount_gbp")), _text(_field(event, "agreed_by")),
+                                         _day(event.get("date")))
+            claims.pop(what, None)  # decided: the claimed figure is history now
         elif kind in ("appointment_booked", "appointment_moved"):
-            key = (_reference(event.get("reference")), event["what"])
+            key = (_reference(event.get("reference")), _text(_field(event, "what")))
             previous = appointments.get(key)
-            appointments[key] = Appointment(key[0], key[1], _day(event.get("date")), event["window"],
-                                            previous.date if previous and previous.date != event["date"] else None)
+            day = _day(event.get("date"))
+            appointments[key] = Appointment(key[0], key[1], day, _text(_field(event, "window")),
+                                            previous.date if previous and previous.date != day else None)
         elif kind == "promise":
-            promises.append(event["text"])
+            promises.append(_text(_field(event, "text")))
         elif kind == "payment_scheduled":
-            promises.append(f"{event['what']}: payment scheduled for {_day(event.get('date'))}")
+            promises.append(f"{_text(_field(event, 'what'))}: payment scheduled for {_day(event.get('date'))}")
         elif kind == "access_note":
-            notes.append(event["text"])
+            notes.append(_text(_field(event, "text")))
     if tenant is None:
         raise ValueError("no verified tenant: a case without one has no facts to give")
     return CaseFacts(tenant, references, list(amounts.values()), claims, list(appointments.values()), promises, notes)
@@ -221,7 +236,7 @@ def compact(history: list[dict], client: anthropic.Anthropic, config: Config, sy
         system=system,  # the summariser reads the facts too; they stay out of what the block replaces
         messages=older,
         compaction={"type": "summarize", "instructions": SUMMARY_INSTRUCTIONS},
-    )  # no output_config.format, no tool_choice, no stop_sequences: the API rejects them on a compaction request
+    )  # no output_config.format, no stop_sequences, no tool_choice any/tool: the API rejects them on a compaction request
     spent = _usage_cost(response.model, response.usage)
     block = next((b for b in response.content if b.type == "compaction"), None)
     if response.stop_reason != "compaction" or block is None or not block.content:

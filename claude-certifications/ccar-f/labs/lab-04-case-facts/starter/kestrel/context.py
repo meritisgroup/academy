@@ -50,7 +50,7 @@ class CaseFacts:
 
 def case_facts(conversation: dict) -> CaseFacts:
     """The facts the case depends on, from the events Kestrel's systems recorded. Never from the chat's text."""
-    raise NotImplementedError("TODO step 1: tenant, references, agreed amounts, claims, appointments, promises")
+    raise NotImplementedError("TODO step 1: tenant, references, agreed amounts, claims, appointments, promises; free text from an event goes in with < and > escaped, and a missing field is a ValueError")
 
 
 def facts_dict(facts: CaseFacts) -> dict:

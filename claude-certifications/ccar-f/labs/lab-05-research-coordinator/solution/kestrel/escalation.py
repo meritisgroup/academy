@@ -13,9 +13,11 @@
                                marks alone are not criteria
 
     asks_for_human(text): the message is normalised first (NFKD, format characters such as a zero-width space
-    removed, accents folded, case folded, punctuation as spaces), split into sentences, and each sentence is
-    matched against the patterns below. A sentence that says it does not need a person ("no need for a person to
-    call me", "I don't need to speak to anyone") does not count.
+    removed, accents folded, case folded, punctuation as spaces), split into clauses (at . ! ? ; , and at "but",
+    "just", "and", "so", "then"), and each clause is matched against the patterns below. A match counts unless a
+    negation ("no need", "don't need", "never asked", "don't want"...) stands within the four words before it, in
+    its own clause: "no need for a person to call me" does not count, but "no need to apologise, just let me
+    speak to a person" does, and so does "I don't need a bot, I need a person".
 
     handoff(): what Tomás's desk receives instead of the transcript: ids, the issue, the steps Kestrel's systems
     recorded, the root cause if known, the case facts, the tenant's last message and a recommendation. JSON, money
@@ -32,22 +34,33 @@ from .context import CaseFacts, case_facts, facts_dict
 REASONS = ("requested_human", "policy_gap", "no_progress", "unreadable", "none")
 
 # Patterns on normalised text: lower case, no accents, no punctuation, single spaces.
-_WHO = r"(?:a |an |the |some |any )?(?:real |actual |live )?(?:person|human(?: being)?|someone|somebody|anyone|agent|adviser|advisor|manager|member of staff|staff|people)"
+_WHO = r"(?:a |an |the |some |any |your )?(?:real |actual |live |senior )?(?:person|human(?: being)?|someone|somebody|anyone|anybody|agent|adviser|advisor|manager|supervisor|member of staff|staff|people)"
+# "I need someone to fix the boiler" asks for a repair, not a person: want/need/like name a person-word only
+_ROLE = r"(?:a |an |the |your |my )?(?:real |actual |live |senior )?(?:person|human(?: being)?|agent|adviser|advisor|manager|supervisor|member of staff|team leader)"
 HUMAN_PATTERNS = [
     rf"\b(?:speak|talk|chat)(?: (?:to|with))? {_WHO}\b",
     r"\b(?:for|to|with|want|need|get|me) (?:a |an )?(?:real|actual|live) (?:person|human)\b",
     r"^(?:a |an )?(?:real |actual )?(?:person|human|agent)(?: (?:please|pls|now))*$",
     r"^(?:stop )?(?:real|actual) (?:person|human)(?: (?:please|pls|now))*$",
     r"\b(?:human|agent|person) (?:please|pls)\b",
-    r"\bis there (?:a |an |any )?(?:real |actual )?(?:person|human|one|someone|somebody)\b",
+    r"\bis there (?:a |an |any )?(?:real |actual )?(?:person|human|one|someone|somebody|anyone|anybody)\b",
+    rf"\b(?:want|need|like|wish|require|prefer) (?:to (?:speak|talk|chat)(?: (?:to|with))? {_WHO}|{_ROLE})\b",
+    rf"\b(?:can|could|may|might) (?:i|we) (?:please )?(?:(?:have|get) {_ROLE}|(?:speak to|talk to) {_WHO})\b",
+    rf"\b(?:get|give|put|connect|transfer|pass|send|take|bring) (?:me|us)(?: (?:through|over|across|on))?(?: (?:to|with|onto))? (?:{_ROLE}|{_WHO})\b",
+    r"\bescalate (?:this|it|my case|the case|my complaint)\b",
+    r"^(?:please |can you |could you |would you )*(?:call|ring|phone) me\b",
+    r"\bhabl\w* con (?:una persona|alguien|un agente|un humano)\b",
     r"\b(?:someone|somebody|a person|a human|an agent) (?:to )?(?:call|ring|phone) me\b",
     r"\b(?:put|get) me (?:through )?(?:to )?(?:a |an |the )?(?:manager|human|person|someone|agent)\b",
     r"\brozm[ao]w\w* z (?:czlowiekiem|konsultantem|kims|osoba)\b",  # Polish: rozmawiać / rozmowę z człowiekiem
     r"\bsiarad (?:a|ag|gyda|efo) (?:pherson|person|rhywun|dyn)\b",  # Welsh: siarad â pherson
-    r"\bhablar con (?:una persona|alguien|un agente|un humano)\b",  # Spanish
     r"\bagente por favor\b",
+    r"^(?:un |una )?(?:agente|persona|humano)$",  # "un agente, por favor": the comma makes two clauses
 ]
-NEGATION = re.compile(r"\b(?:no need|don t need|dont need|do not need|not necessary|no hace falta|nie trzeba)\b")
+NEGATION = re.compile(r"\b(?:no need|don t need|dont need|do not need|no longer need|not necessary|no hace falta|nie trzeba|"
+                      r"never asked|never wanted|didn t ask|did not ask|don t want|dont want|do not want|not asking)\b")
+NEGATION_REACH = 4  # words before a match in which a negation cancels it
+CLAUSE_BREAK = re.compile(r"[.!?;,\n]+|\b(?:but|just|and|so|then)\b")
 _COMPILED = [re.compile(pattern) for pattern in HUMAN_PATTERNS]
 _FOLD = str.maketrans({"ł": "l", "Ł": "L", "ø": "o", "đ": "d"})  # letters NFKD does not decompose
 
@@ -77,23 +90,24 @@ class Handoff:
         return json.dumps(asdict(self), ensure_ascii=False)
 
 
-def _sentences(text: str) -> list[str]:
+def _clauses(text: str) -> list[str]:
     text = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
     folded = unicodedata.normalize("NFKD", text.translate(_FOLD))  # NFKD: fullwidth letters become ASCII too
     folded = "".join(ch for ch in folded if not unicodedata.combining(ch)).casefold()
-    parts = re.split(r"[.!?;\n]+", folded)
-    return [s for s in (re.sub(r"[\W_]+", " ", part).strip() for part in parts) if s]
+    return [s for s in (re.sub(r"[\W_]+", " ", part).strip() for part in CLAUSE_BREAK.split(folded)) if s]
 
 
 def asks_for_human(text) -> bool:
     """True when the tenant explicitly asks for a person. Not a mood detector: anger alone is False."""
     if not isinstance(text, str):
         return False
-    for sentence in _sentences(text):
-        if NEGATION.search(sentence):
-            continue
-        if any(pattern.search(sentence) for pattern in _COMPILED):
-            return True
+    for clause in _clauses(text):
+        for pattern in _COMPILED:
+            for match in pattern.finditer(clause):
+                # the words before the match, and its own first two ("don't want" | "to speak"): a negation may end in the verb
+                before = " ".join(clause[:match.start()].split()[-NEGATION_REACH:] + match.group(0).split()[:2])
+                if not NEGATION.search(before):
+                    return True
     return False
 
 
@@ -107,6 +121,13 @@ def should_escalate(conversation, policy: dict, no_progress_turns: int = 4) -> D
         turns, events = conversation["turns"], conversation.get("events", [])
         if not isinstance(turns, list) or not isinstance(events, list) or not turns:
             raise TypeError
+        for turn in turns:  # every turn is read once, strictly: a turn we cannot read must not be skipped in silence
+            if type(turn["n"]) is not int or turn["role"] not in ("user", "assistant") \
+                    or (turn["role"] == "user" and not isinstance(turn["text"], str)):
+                raise TypeError
+        for event in events:
+            if type(event["after_turn"]) is not int or not isinstance(event.get("type"), str):
+                raise TypeError
         handed_off = max((e["after_turn"] for e in events if e.get("type") == "escalated"), default=0)
         last_event = max((e["after_turn"] for e in events), default=0)
         user_turns = _user_turns(conversation)

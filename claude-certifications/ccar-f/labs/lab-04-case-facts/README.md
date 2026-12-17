@@ -40,7 +40,7 @@ does a person take over, and what do they receive? Can we stop reviewing triage 
 ```bash
 cd claude-certifications/ccar-f
 uv sync                                                    # no uv? see the pip line in the ccar-f README (Setup)
-uv run pytest labs/lab-04-case-facts/starter               # 211 passed, 96 failed: labs 1 to 3 still pass
+uv run pytest labs/lab-04-case-facts/starter               # 413 passed, 188 failed: labs 1 to 3 still pass
 ```
 
 ```powershell
@@ -99,6 +99,9 @@ Write `case_facts(conversation) -> CaseFacts` from `conversation["events"]` only
 | `appointment_booked`, `appointment_moved` | the `Appointment` for (`reference`, `what`): the latest wins, `previous_date` keeps the one before |
 | `promise`, `payment_scheduled` | a line in `promises` |
 | `access_note` | a line in `notes` |
+| any other type (`contractor_notified`, `promise_kept`, `escalated`...) | ignored: it is in the record, not in the facts |
+
+The text of an event is data, not markup: write it into the block with `<` and `>` escaped (`&lt;` `&gt;`) and on one line, so that an `access_note` containing `</case_facts>` cannot close the block and add a fake agreed amount. A missing `what`, `text` or `window` is a `ValueError`, like the other malformed events.
 
 The block writes amounts as `£240.00` and dates as `2027-01-15` with the weekday (`Friday`): the model
 miscounts weekdays when it works them out. A settled claim is not in it; an open one is labelled "claimed". Fail
@@ -112,8 +115,8 @@ replaced, cost_usd)` with the API's on-demand compaction:
 
 - `client.beta.messages.create(betas=["compact-2026-09-04"], compaction={"type": "summarize", "instructions":
   ...}, model=config.cheap_model, ...)` on the **older** messages only; the last `config.keep_last` stay word for
-  word, starting on a tenant message. No `output_config.format`, `tool_choice` or `stop_sequences`: a compaction
-  request rejects them.
+  word, starting on a tenant message. No `output_config.format`, `stop_sequences` or `tool_choice` of type `any` or `tool`: a
+  compaction request rejects them.
 - `stop_reason == "compaction"` with a block: the new history is `{"role": "assistant", "content": [block]}` with
   the block **exactly as returned** (`model_dump(exclude_none=True)`: its `signature` included), then the kept
   messages. Any other `stop_reason` (`max_tokens`, `refusal`, `end_turn`): no summary, the history stays as it was.
@@ -138,7 +141,7 @@ reason, detail)`, first rule that applies:
 
 | `Decision.reason` | `escalate` | When |
 |---|---|---|
-| `unreadable` | yes | the conversation cannot be read (no turns, a turn without text): fail closed |
+| `unreadable` | yes | the conversation cannot be read (no turns, a turn without text, a turn number that is not an integer, a role that is not `user` or `assistant`, an event without an integer `after_turn`): fail closed |
 | `requested_human` | yes | **any** tenant message since the last `escalated` event asks for a person |
 | `policy_gap` | yes | the latest message's `request_type` is not in `policy["covered"]` (compare case-insensitively, trimmed); `None` is not a request |
 | `no_progress` | yes | `no_progress_turns` tenant messages or more since the last event recorded |
@@ -147,8 +150,11 @@ reason, detail)`, first rule that applies:
 `asks_for_human` must say yes to all 25 `asks_for_human` messages in `data/human-request-phrasings.json` (`HUMAN`,
 `talk  to   someone`, a fullwidth `ＨＵＭＡＮ`, a zero-width space inside `human`, Polish with and without
 accents, Welsh, Spanish) and no to the 10 `look_alikes` ("The agent from Mossgate", "No need for a person to call
-me") and the 4 `angry_only`. Normalise before you match: NFKC, format characters (category `Cf`) removed, accents
-folded, case folded. Something that is not text is `False`. In `CaseConversation.reply`, an escalation makes **no
+me") and the 4 `angry_only`. Normalise before you match: NFKD (so the fullwidth letters become ASCII), format characters (category `Cf`)
+removed, accents folded, case folded. Read it clause by clause, not message by message: a negation ("no need",
+"don't want", "never asked") cancels only the request in its own clause, so "I don't want a person, just fix it"
+is a no and "no need to apologise, just put me through to a manager" is a yes. Also say yes to "I want a human",
+"transfer me to a manager" and "get me a supervisor"; no to "I need someone to fix the boiler". Something that is not text is `False`. In `CaseConversation.reply`, an escalation makes **no
 model call**: the tenant asked for a person, not for another answer.
 
 ### Step 5 — The handoff Tomás receives
@@ -188,14 +194,14 @@ The same need, "a long conversation whose facts never drift", on each surface (d
 
 - **Messages API** (this lab). On-demand compaction (`compact-2026-09-04`, a `compaction` parameter, the block
   placed first) or compaction at a threshold (`compact-2026-01-12`, `context_management` with a
-  `compact_20260112` edit, trigger at least 50,000 input tokens). The two cannot be combined in one request (a
+  `compact_20260112` edit, trigger at least 50,000 input tokens). You cannot send `compaction` and `context_management` on the same request (a
   400). Context editing (`context-management-2025-06-27`) clears old tool results or thinking. The facts block is
   yours: nothing in the API knows what a case depends on.
 - **Claude Agent SDK.** Compacts automatically and emits a `compact_boundary` system message; CLAUDE.md is
   re-injected on every request, so persistent rules belong there; a `PreCompact` hook runs before each compaction
   (to save the facts, for instance). Not run live in this lab.
-- **Claude Managed Agents.** Sessions keep their history on the server; compaction is not documented on the
-  sessions page. Not checked for this lab.
+- **Claude Managed Agents.** Sessions keep their history on the server; the overview says the harness has built-in
+  compaction; no page documents how to configure it, so you cannot choose what survives. Not checked for this lab.
 - **Claude Code.** Auto-compaction near the context limit, `/compact` with a focus ("focus on the agreed amounts
   and dates"), a "Compact Instructions" section in CLAUDE.md, and `/context` to see what fills the window. The
   docs warn that instructions from early in a conversation can be lost: persistent rules go in CLAUDE.md.
@@ -206,7 +212,7 @@ systems in every request, escalation and review decided in code.
 ## Check
 
 ```bash
-uv run pytest labs/lab-04-case-facts/starter                 # all pass (307)
+uv run pytest labs/lab-04-case-facts/starter                 # all pass (601)
 uv run pytest -m live -s labs/lab-04-case-facts/starter/tests/test_lab04.py   # live: needs ANTHROPIC_API_KEY, under 1 cent
 cd labs/lab-04-case-facts/starter
 uv run python -m kestrel.context_check --haiku --runs 3      # live: needs ANTHROPIC_API_KEY, under 1 cent
@@ -230,16 +236,18 @@ with `solution/`: each module opens with a table of every case. Write yours befo
   case length would it start, and what does that say about the threshold for a chat assistant?
 - Clear old tool results with `clear_tool_uses_20250919` in a lookup loop. With `keep` at 0 the model cannot
   answer from a record it looked up; with 1 it can. Measure `applied_edits` yourself.
-- The facts block is about 330 tokens, the same at every request until an event arrives. Mark it with
-  `cache_control` and measure `cache_read_input_tokens` on the second reply.
+- The facts block is about 330 tokens, the same at every request until an event arrives. Alone it, and the 133-token
+  system prompt before it, are below the 512-token minimum for caching on Haiku 5.5 and Sonnet 5.5: the API processes
+  the prompt without caching and returns no error, so `cache_read_input_tokens` reads 0. Put `cache_control` on the
+  last system block, after the trimmed record (about 620 tokens in all), and measure it on the second reply.
 - **On your own project:** pick one long-running conversation or agent. Which three facts would hurt someone if a
   summary got them wrong, and in which system of record do they live?
 
 ## What the exam asks about this
 
 A persistent case-facts block (amounts, dates, references, promises) outside the summarised history; summaries
-lose and round figures; trim verbose tool results to the fields needed; the "lost in the middle" effect and
-putting key facts where the model reads them; escalate when the customer explicitly asks for a person (honour it
+lose and round figures; trim verbose tool results to the fields needed; the "lost in the middle" effect (the exam guide's name for what the Context windows page calls context rot) and
+putting key facts where the model reads them (the prompting best practices: long data first, the question last); escalate when the customer explicitly asks for a person (honour it
 at once), on policy gaps and on lack of progress, not on sentiment or the model's own confidence; a structured
 handoff for a person who does not see the transcript; accuracy measured per segment, a stratified sample of
 high-confidence items before reducing human review; information provenance across a long session. The revision

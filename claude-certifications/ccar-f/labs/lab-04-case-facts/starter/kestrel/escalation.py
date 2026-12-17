@@ -37,7 +37,7 @@ class Handoff:
 
 def asks_for_human(text) -> bool:
     """True when the tenant explicitly asks for a person. Not a mood detector: anger alone is False."""
-    raise NotImplementedError("TODO step 4: every phrasing in data/human-request-phrasings.json")
+    raise NotImplementedError("TODO step 4: every phrasing in data/human-request-phrasings.json, plus 'I want a human', 'transfer me to a manager'; a negation cancels only its own clause: 'I don't want a person, just fix it' is no, 'no need to apologise, put me through to a manager' is yes")
 
 
 def should_escalate(conversation, policy: dict, no_progress_turns: int = 4) -> Decision:
@@ -45,7 +45,7 @@ def should_escalate(conversation, policy: dict, no_progress_turns: int = 4) -> D
     try:
         text = conversation["turns"][-1]["text"]
     except (KeyError, TypeError, IndexError):
-        raise NotImplementedError("TODO step 4: a conversation that cannot be read goes to a person") from None
+        raise NotImplementedError("TODO step 4: a conversation that cannot be read goes to a person: a turn n that is not an int, a role that is not user/assistant, user text that is not a string, an event without an int after_turn") from None
     letters = [ch for ch in text if ch.isalpha()]
     shouting = len(letters) > 10 and sum(ch.isupper() for ch in letters) / len(letters) > 0.6
     if shouting or "!!!" in text or len(text) > 600:
