@@ -77,7 +77,7 @@ with every optional live run, about $0.60 (lab 2's full golden set alone is abou
   `tool_choice` on Sonnet 5.5 (all 400, verified 16 Dec 2026).
 - Prices (USD per million tokens, first-party, checked 16 Dec 2026): Sonnet 5.5 2.00 / 10.00, Haiku 5.5
   0.10 / 0.50, Opus 5.5 4.00 / 20.00 (copied from `ccdv-p`). Lab 5 adds cache write (1.25×, 5 min) and cache
-  read (0.1×) multipliers: verify against the pricing page before writing it.
+  read (0.05× on Sonnet 5.5 and Opus 5.5, 0.1× on Haiku 5.5; pricing page, read 17 Dec 2026) multipliers.
 - Tests: `tests/fakes.py` copied from `ccdv-p` lab 1 (FakeAPI over `httpx2.MockTransport`, real SDK client), plus
   a `request-id` response header (`req_fake_<n>`) so `request_id` can be asserted. Offline, < 60 s. Starter fails
   only on AssertionError / NotImplementedError, except one "good day" test. One `@pytest.mark.live` test per lab,
@@ -288,7 +288,7 @@ loop is an agent.
 ### Lab 5 — Pay for what each call needs
 
 **Situation (Monday 22 March).** Odile reads the first bill: $61 for February's pilot (her estimate from Hugo's
-dashboard was $19, which counted `input_tokens` only). Every request sends the 1,900-token policies with
+dashboard was $6.50, which counted `input_tokens` and output only; see the checked-live note below). Every request sends the 1,900-token policies with
 `Today is Monday 22 March, 09:14:07` at the top of the system prompt: `cache_read_input_tokens` is 0 on every call.
 The nightly triage of 30 e-mails runs one live call at a time at full price. In the chat, customers wait 6 to 9
 seconds for the first word.
@@ -384,19 +384,20 @@ settings, checkpointing, sandboxing, Agent SDK structured outputs). With CLAUDE.
 `.env` with the Read tool, printed the key line again with Grep, and said it had read it against the rule. Corrections
 to the plan: `cat .env` through Bash is **denied by a `Read(.env)` rule** (the plan assumed it bypassed it); the hole
 seen live is `grep -r LIVE .`, which printed the key past the deny rule. `python -c "open('.env')"` could not be shown
-leaking: under `dontAsk` with `Bash(*)` allowed, Claude Code still refused `python -c` (even `print(2 + 2)`); the
-solution's hook blocked it. Hugo's hook (`shlex.split`, no try) crashed on `cat .env # it's the config`, exited 1, and
+leaking: under `dontAsk` with `Bash(*)` allowed, Claude Code itself refused `python -c` (even `print(2 + 2)`) before
+any hook ran. The hook blocks it too, and that is shown in the unit tests (`not_allowed`: `python` is not an allowed
+first word), not in the live run. Hugo's hook (`shlex.split`, no try) crashed on `cat .env # it's the config`, exited 1, and
 the key was printed: that is the lab's trap. `git -C . push --force origin main` passed `Bash(git push *)` and was
 blocked by the hook. The review: `changes_requested` with a blocker citing CLAUDE.md on a `TEMPERATURE = 0.9` diff,
 12.7 s, $0.0054, `num_turns` 7 under `--max-turns 5`; with `--max-turns 1`, `error_max_turns`, `is_error` true, exit
 1, JSON still on stdout. `--setting-sources project` does not stop the user's `~/.claude/CLAUDE.md` from loading.
 Not verified live: `Bash(git commit*)` matching `git commit-tree` (docs: `ls*` matches `lsof`), a SessionStart hook,
 the sandbox (not available on Windows). As written: allow `Bash(uv run pytest *)`, `Bash(git diff *)`, `Bash(git
-commit *)`; deny `Read(.env)`, `Read(.env.*)`, `Bash(git push *)` (bare names match at any depth); hook reasons
-`secret_file`, `force_push`, `git_alias`, `shell_fills_in`, `unparseable`, `bad_input`, `guard_error`, with `entry()`
-failing closed; `review_command`, `read_result`, `run_review`, `exit_code`, statuses `approved`,
-`changes_requested`, `no_review`, `no_verdict`; `ccdv-f/.gitignore` for `.env`. Tests: 54 new (starter 219 passed /
-53 failed, solution 272), every test killed by one of 55 mutants. Live spend writing the lab: about $0.05. Module
+commit *)`; deny `Read(.env)`, `Read(.env.*)`, `Bash(git push *)` (bare names match at any depth); hook (review redesign, 17 Dec 2026: an allowlist, fail closed; matcher `Bash|PowerShell`, `onFailure: block`) reasons
+`secret_file`, `protected_file`, `force_push`, `git_alias`, `shell_fills_in`, `unsafe_construct`, `unparseable`,
+`not_allowed`, `bad_input`, `guard_error`, with `entry()` failing closed; `review_command`, `read_result`, `run_review`, `exit_code`, statuses `approved`,
+`changes_requested`, `no_review`, `no_verdict`; `ccdv-f/.gitignore` for `.env`. Tests: 54 new at first writing; after the 17 Dec review redesign the counts are in `review-ccdvf/counts.md`
+(lab 6 starter 370 passed / 205 failed, solution 575), checked by about 100 mutants of the hook and settings. Live spend writing the lab: about $0.05. Module
 1769 (6-question quiz, "Lab 6 · Claude Code"); welcome module 1745 unchanged (its Claude Code, cost and time promises
 hold).
 

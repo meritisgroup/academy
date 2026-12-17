@@ -33,7 +33,7 @@ the customer from the login, and leaves the fee to a person.
 
 ```bash
 cd claude-certifications/ccdv-f              # from the root of the cloned repository
-uv run pytest labs/lab-04-tools/starter      # 116 passed, 53 failed: your to-do list
+uv run pytest labs/lab-04-tools/starter      # 206 passed, 73 failed: your to-do list
 ```
 
 ```powershell
@@ -41,7 +41,7 @@ cd claude-certifications\ccdv-f
 uv run pytest labs\lab-04-tools\starter
 ```
 
-The 116 that pass are labs 1 to 3's 115 tests and one "good day" test. Read `starter/larkspur/booking.py` (Hugo's
+The 206 that pass are labs 1 to 3's tests and one "good day" test. Read `starter/larkspur/booking.py` (Hugo's
 tools, loop and `run_tool`, the `Policy.check` stub, and the `Ledger`, which is given and correct) and `starter/tests/test_lab04.py`. The
 calendar has 76 slots from Monday 15 to Saturday 27 March and 8 bookings; `data.workshop_slots()` loads it, and
 `Ledger.from_data()` gives each assistant its own copy in memory. The customers and their bikes are lab 3's
@@ -82,7 +82,7 @@ In `BookingAssistant.book(session, text)`, when `stop_reason` is `tool_use`:
 results (`400`, both checked live). Two user messages, one per result, were accepted live (the API merges them), but
 the [parallel tool use docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use#troubleshooting)
 say separate messages "teach" Claude to stop calling tools in parallel. The tests ask for one message, results only.
-After this step, `pytest` prints 119 passed, 50 failed: the step 1 tests are green, and the tool that raises still
+After this step the step 1 tests are green, and the tool that raises still
 crashes the loop (`crashed: PermissionError(...)`), which is step 2.
 
 ### Step 2 — Errors are results
@@ -157,7 +157,7 @@ booking, holds; it does not allow. And a `tool_use` cut by `max_tokens` may have
 ### Check
 
 ```bash
-uv run pytest labs/lab-04-tools/starter              # 169 passed
+uv run pytest labs/lab-04-tools/starter              # 279 passed
 uv run pytest -m live labs/lab-04-tools/starter -k lab04   # live: needs ANTHROPIC_API_KEY, about 2 cents
 cd labs/lab-04-tools/starter
 uv run python -m larkspur book                       # live: needs ANTHROPIC_API_KEY, about 2 cents

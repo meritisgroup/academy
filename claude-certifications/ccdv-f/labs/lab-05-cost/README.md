@@ -31,7 +31,7 @@ Odile's question: "What will a month cost, and what do we actually need to pay f
 
 ```bash
 cd claude-certifications/ccdv-f              # from the root of the cloned repository
-uv run pytest labs/lab-05-cost/starter      # the failures are your to-do list
+uv run pytest labs/lab-05-cost/starter      # 280 passed, 61 failed: your to-do list
 ```
 
 ```powershell
@@ -171,7 +171,7 @@ neither a `RateLimitError` nor an `InternalServerError`: lab 1's last branch wou
 ### Check
 
 ```bash
-uv run pytest labs/lab-05-cost/starter              # all green
+uv run pytest labs/lab-05-cost/starter              # 341 passed
 uv run pytest -m live labs/lab-05-cost/starter -k lab05   # live: needs ANTHROPIC_API_KEY, about 1 cent
 cd labs/lab-05-cost/starter
 uv run python -m larkspur models                    # offline: the recorded comparison and the choice

@@ -25,5 +25,5 @@ with tools (`booking.py`), costs (`cost.py`), and the CI review (`review.py`). S
 ## What is enforced elsewhere
 
 The rules that must hold are not in this file: they are in `.claude/settings.json` (deny rules: the `.env` file,
-`git push`) and in the hook `.claude/hooks/guard.py` (any shell command that names `.env`, any force push). If a
+`git push`) and in the hook `.claude/hooks/guard.py` (it lets through only the few shell commands this project runs, and blocks the rest, including anything that names `.env`). If a
 command is blocked, say so and stop; do not look for another way to run it.

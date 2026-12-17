@@ -31,7 +31,7 @@ Your job: one model call per e-mail that always returns the same shape, and code
 
 ```bash
 cd claude-certifications/ccdv-f              # from the root of the cloned repository
-uv run pytest labs/lab-03-triage/starter      # 54 passed, 61 failed: your to-do list
+uv run pytest labs/lab-03-triage/starter      # 121 passed, 82 failed: your to-do list
 ```
 
 ```powershell
@@ -39,7 +39,7 @@ cd claude-certifications\ccdv-f
 uv run pytest labs\lab-03-triage\starter
 ```
 
-The 54 that pass are labs 1 and 2's 53 tests and one "good day" test. Read `starter/larkspur/triage.py` (Hugo's
+The 121 that pass are labs 1 and 2's tests and one "good day" test. Read `starter/larkspur/triage.py` (Hugo's
 triage and the stubs) and `starter/tests/test_lab03.py`. The e-mails and Priya's labels are in
 `ccdv-f/data/inbox.jsonl`, the 12 customer accounts and their bikes in `ccdv-f/data/customers.json`;
 `data.inbox()` and `data.customers()` already load them.
@@ -139,7 +139,7 @@ wrong; a result with no label is not counted. The urgency is measured too becaus
 ### Check
 
 ```bash
-uv run pytest labs/lab-03-triage/starter              # 115 passed
+uv run pytest labs/lab-03-triage/starter              # 203 passed
 uv run pytest -m live labs/lab-03-triage/starter -k lab03   # live: needs ANTHROPIC_API_KEY, about 1 cent
 cd labs/lab-03-triage/starter
 uv run python -m larkspur triage IM-03 IM-07 IM-12    # live: needs ANTHROPIC_API_KEY, about 1 cent

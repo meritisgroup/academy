@@ -29,7 +29,7 @@ Your job: write prompt v2, and prove it is better on a test set that can tell an
 
 ```bash
 cd claude-certifications/ccdv-f                  # from the root of the cloned repository
-uv run pytest labs/lab-02-prompting/starter      # 19 passed, 34 failed: your to-do list
+uv run pytest labs/lab-02-prompting/starter      # 38 passed, 82 failed: your to-do list
 ```
 
 ```powershell
@@ -152,7 +152,7 @@ The golden set has 16 cases in two **slices**: 10 `answerable`, 6 `not_in_polici
 ### Check
 
 ```bash
-uv run pytest labs/lab-02-prompting/starter              # 53 passed
+uv run pytest labs/lab-02-prompting/starter              # 120 passed
 uv run pytest -m live labs/lab-02-prompting/starter -k lab02   # live: needs ANTHROPIC_API_KEY, about 2 cents
 cd labs/lab-02-prompting/starter
 uv run python -m larkspur eval v2                        # live: needs ANTHROPIC_API_KEY, about 12 cents

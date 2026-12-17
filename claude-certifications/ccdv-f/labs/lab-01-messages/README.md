@@ -24,7 +24,7 @@ Your job: make the assistant hold a conversation, and make every way a call can 
 ```bash
 cd claude-certifications/ccdv-f                  # from the root of the cloned repository
 uv sync                                          # no uv? see "Setup" in the ccdv-f README (install, or the pip line)
-uv run pytest labs/lab-01-messages/starter       # 1 passed, 17 failed: your to-do list
+uv run pytest labs/lab-01-messages/starter       # 2 passed, 35 failed: your to-do list
 ```
 
 ```powershell
@@ -128,7 +128,7 @@ Each reply is a `Reply(status, reason)`. Use these exact strings:
 ### Check
 
 ```bash
-uv run pytest labs/lab-01-messages/starter              # 18 passed
+uv run pytest labs/lab-01-messages/starter              # 37 passed
 uv run pytest -m live labs/lab-01-messages/starter      # live: needs ANTHROPIC_API_KEY, about 1 cent
 cd labs/lab-01-messages/starter
 uv run python -m larkspur chat C-01                     # live: needs ANTHROPIC_API_KEY, about 1 cent

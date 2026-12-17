@@ -4,7 +4,10 @@
 D7 Security and Safety (8 %): least privilege for an agent, a guard that fails closed, a secret kept out of reach.
 **Time:** about half a day. **API cost:** nothing for the self-check (offline); the live check, one CI review on
 Haiku 5.5 through Claude Code, about 1 cent. You need Claude Code installed (`claude --version`) for the live check
-only; it uses the same `ANTHROPIC_API_KEY`.
+only; it uses the same `ANTHROPIC_API_KEY`. Install it from the official page (https://code.claude.com/docs/en/setup):
+`irm https://claude.ai/install.ps1 | iex` in PowerShell, `curl -fsSL https://claude.ai/install.sh | bash` on macOS, Linux
+or WSL. `python` must be on your PATH: the hook is a Python script, and on Windows a hook that cannot start is a
+hook that blocks (see step 3).
 
 ## The situation
 
@@ -34,8 +37,8 @@ Odile's question: "Which of these rules actually hold, and what does a person st
 ## Before you start
 
 ```bash
-cd claude-certifications/ccdv-f
-uv run pytest labs/lab-06-claude-code/starter      # 219 passed, 53 failed: your to-do list
+cd claude-certifications/ccdv-f              # from the root of the cloned repository
+uv run pytest labs/lab-06-claude-code/starter      # 370 passed, 205 failed: your to-do list
 ```
 
 ```powershell
@@ -43,7 +46,7 @@ cd claude-certifications\ccdv-f
 uv run pytest labs\lab-06-claude-code\starter
 ```
 
-The 219 that pass are labs 1 to 5's 218 tests and one "good day" test. This lab's code base is lab 5's solution plus
+The tests that pass already are labs 1 to 5's and one "good day" test. This lab's code base is lab 5's solution plus
 four files: `starter/CLAUDE.md` (Hugo's), `starter/.claude/settings.json`, `starter/.claude/hooks/guard.py` and
 `starter/larkspur/review.py`; `config.py` gains the review settings (`claude_bin`, `review_model`, `review_tools`,
 `review_max_turns`, `review_timeout_s`). Read `starter/tests/test_lab06.py` and `tests/fake_claude.py`, a stand-in for
@@ -51,8 +54,8 @@ four files: `starter/CLAUDE.md` (Hugo's), `starter/.claude/settings.json`, `star
 
 **CLAUDE.md** is a file of instructions that Claude Code loads into the context at the start of a session. **Settings**
 (`.claude/settings.json`, committed; `.claude/settings.local.json`, yours; `~/.claude/settings.json`, every project)
-hold the **permission rules**: `allow` (run without asking), `ask`, `deny`. Claude Code checks deny first, then ask,
-then allow; the first rule that matches decides, and a deny in any file wins. A **hook** is a command Claude Code runs
+hold the **permission rules**: `allow` (run without asking), `ask`, `deny`. Claude Code evaluates them in the order
+deny, ask, allow and the first match decides, so a deny always beats an allow, and a deny in any file wins. A **hook** is a command Claude Code runs
 at an event; a **PreToolUse** hook gets the tool call as JSON on stdin before it runs, and **exit 2** blocks it, with
 stderr sent back to Claude as the reason. **`claude -p`** (print mode) runs one prompt without a person and prints
 the result.
@@ -61,7 +64,8 @@ the result.
 
 - **separate** what CLAUDE.md asks for from what settings and hooks enforce, and keep CLAUDE.md short and consistent;
 - **write** permission rules that allow exactly the commands a project needs and deny the secret file;
-- **block** in a PreToolUse hook what a rule cannot see, failing closed on anything the hook cannot read;
+- **explain** why a deny-list of strings is not a boundary and an allowlist that fails closed is, and write the second
+  in a PreToolUse hook;
 - **run** Claude Code headless in CI, capped and read-only, and treat a run that produced no verdict as a failure.
 
 ## Steps
@@ -80,46 +84,81 @@ in capitals is still a request: the docs say CLAUDE.md is context, "not enforced
 
 ### Step 2 — Permissions that hold
 
-Rewrite `.claude/settings.json`:
+Rewrite `.claude/settings.json`. The rule is the same for both lines of defence: **name what the project needs, and
+nothing else.**
 
 | rule | why |
 |---|---|
 | no allow rule `Bash`, `Bash(*)`, or one that starts with a wildcard | it approves every command, `curl` and `rm` included |
-| `allow`: `Bash(uv run pytest *)`, `Bash(git diff *)` | the test command and the diff, with and without arguments |
-| a trailing wildcard keeps its space: `Bash(git diff *)`, not `Bash(git diff*)` | `git diff*` also matches `git diff-index`, as `ls*` matches `lsof` |
-| `deny`: `Read(.env)` and `Read(.env.*)` | the Read tool, Grep and Glob, and the file commands Claude Code recognises (`cat`, `head`...); a bare name matches at any depth |
-| `deny`: `Bash(git push *)` | Claude commits; a person pushes |
+| `allow`: only the exact commands the lab needs: `Bash(uv run pytest *)`, `Bash(uv run python -m larkspur models)`, `Bash(git status)`, `Bash(git diff)`, `Bash(git diff *)`, `Bash(git commit -m *)` | a trailing ` *` keeps its space (`git diff*` also matches `git diff-index`, as `ls*` matches `lsof`); `Bash(cmd *)` matches the bare `cmd` too |
+| `deny`: `Read(.env)` and `Read(.env.*)` | the Read tool, and the file commands Claude Code recognises (`cat`, `head`...); a bare name matches at any depth. Best effort for Grep and Glob: the docs say so, and `grep -r` shows it |
+| `deny`: `Edit(.env*)`, `Write(.env*)`, `Edit(.claude/**)`, `Write(.claude/**)` | Claude does not rewrite the file that holds the key, nor its own settings and hook |
+| `deny`: `Bash(*.env*)`, `Bash(*.claude*)`, and the same under `PowerShell(...)` | a shell command that names them. The matcher of the hook and these rules cover **both** shell tools: PowerShell is a separate tool on Windows |
+| `deny`: `Bash(git push *)` and `PowerShell(git push *)` | Claude commits; a person pushes |
+| `deny`: `Bash(git diff *--o*)`, `Bash(git diff *--ext*)`, `Bash(uv run pytest *--junit*)` | the options that write a file or run a program (`--output=...`, `--ext-diff`) behind an allowed command |
 | no allow rule mentions `.env` | deny wins anyway; an allow on `.env` says the opposite to the next reader |
 
-Keep the hook registration (the "good day" test checks it).
+Keep the hook registration (step 3 explains it, and the "good day" test checks it).
 
 **The trap:** a permission rule matches the command as written. The docs list what `Bash(git push *)` does not stop:
 `git -C . push`, `git -c push.default=current push`. A Read deny does not reach `grep -r KEY .`, nor a script that
-opens the file. Rules narrow what Claude does without asking; they are not a security boundary. After steps 1 and 2,
-`pytest` prints 228 passed, 44 failed.
+opens the file. A **deny-list is not a boundary**: every pattern you add is one spelling the shell has an
+alternative for. The boundary is the other way round: the few commands you allow, spelt the plain way, and a check
+that blocks whatever it cannot read.
 
-### Step 3 — A hook for what a rule cannot see
+### Step 3 — A hook for what a rule cannot see: an allowlist that fails closed
 
 Rewrite `.claude/hooks/guard.py`. `check(command)` returns a reason or `None`; `main()` reads the call from stdin;
 `entry()` returns the process's exit code. A block is **exit 2** with the reason on stderr.
 
+Hugo's hook was a blocklist: look for `.env`, let everything else through. It lost twice (the apostrophe crash, then
+every spelling it had not thought of: `cat .e''nv`, `{.,}env`, `$'\x2eenv'`, a `#` comment, a redirection before the
+command, the Windows short name `ENV~1`, `xargs`, `find -exec`, `python -c`). The design that holds is the reverse. A
+command runs only if **every** line below holds, and a construct the guard does not fully understand is a block:
+
+1. **No shell character you did not plan for.** Parse with a quote-aware tokenizer of your own (not `shlex`, which
+   raises). Outside quotes, none of `# $ \` ` { } ( ) ; | & < > \ ~ * ? [ ] ! @ ,`, no newline, no non-ASCII or control
+   character. Inside double quotes, `$`, the backtick and `\` stay live, so they block too; the typographic quotes
+   PowerShell reads as quotes (U+2018 to U+201E) block anywhere. Quotes must pair, and `git commit -m "Don't drop it"`
+   must still run.
+2. **The first word is on a list**: `git`, `uv`, `ls`, `pwd`, spelt exactly so: no `env VAR=1` prefix, no path, no
+   wrapper (`command`, `timeout`, `bash -c`).
+3. **The rest is on a list too.** `git`: `status`, `diff`, `log`, `show`, `add`, `commit -m`, with nothing before the
+   subcommand (no `-c`, `-C`, `--git-dir`) and no `--output` or `--ext-diff`, nor an abbreviation of them. `uv`:
+   `run pytest` with a short list of options, or `run python -m larkspur models`. `ls` and `pwd`: plain options and
+   paths.
+4. **No name of the secret file in any spelling**: text NFKC-normalised and case-folded (`.ENV`, fullwidth), `.env` or
+   `.env.<anything>`, the short name `ENV~1`, and nothing under `.claude/`.
+
 | reason | blocked |
 |---|---|
-| `secret_file` | a command naming `.env` or `.env.<anything>`: any case (`.ENV`), quoted or split (`'.e''nv'`, `.e\nv`), in an assignment (`F=.env; cat $F`), inside a string (`python -c "open('.env')"`, `bash -c "cat .env"`), as a glob (`.en?`, `.[e]nv`, `.e*`), in fullwidth characters, after a `#` with an apostrophe |
-| `force_push` | `git push` with `-f`, `-uf`, `--force`, `--force-with-lease[=...]`, `--force-if-includes`, `--mirror`, or a `+refspec`; after `git -C .`, behind `env`, `command`, `timeout 5`, `VAR=1`, `bash -c '...'`, a backtick, `cd x &&` |
-| `git_alias` | `git -c alias.p='push -f' p`, `git --config-env=...` |
-| `shell_fills_in` | a `$` or a backtick inside a git command (`git $CMD -f`) |
-| `unparseable` | a command `shlex` cannot split (an unclosed quote) |
-| `bad_input` | stdin not UTF-8 JSON, not an object, no string `tool_name`, a Bash call without a string `command` |
-| `guard_error` | any exception in `main()`: `entry()` catches it and blocks |
+| `secret_file` | the text names `.env`, `.env.<anything>` or `ENV~n`, in any case or normalisation |
+| `protected_file` | the text names `.claude` (the settings and this guard) |
+| `force_push` | a `push` next to `-f`, `--force...`, `--mirror` (or an abbreviation), or a `+refspec`, however wrapped |
+| `git_alias` | `alias.`, `--config-env` or `GIT_CONFIG` anywhere: an alias can be a push without the word `push` |
+| `shell_fills_in` | an unquoted or double-quoted `$` or backtick: the shell fills it in after the guard looked |
+| `unsafe_construct` | any other unquoted shell character, or a character the guard does not read |
+| `unparseable` | a quote that never closes |
+| `not_allowed` | a first word, git subcommand or option outside the lists (`python -c ...`, `cat x`, `git push origin main`) |
+| `bad_input` | stdin not UTF-8 JSON, not an object, no string `tool_name`, a shell call without a string `command` |
+| `guard_error` | any exception in the hook, `BaseException` included: `entry()` catches it and blocks |
 
-Every other call exits 0: ordinary commands (`env`, `uv run pytest`, `git push origin main`, `git fetch --force`,
-`cat my.env.txt`, `cat .environment`), and any tool other than Bash. A plain `git push` is the deny rule's job.
+Both shell tools are checked: `tool_name` `Bash` or `PowerShell`. Any other tool exits 0, and a plain `git push` is also
+the deny rule's job. Because the list is short, some ordinary things block too: a commit message that mentions `.env`
+(write "the env file"), `cat`, `grep`. That is the price, and it is the right one: a hook that blocks too much costs a
+sentence of the user; one that blocks too little costs the key.
 
-**The trap:** a hook that crashes exits 1, and **exit 1 lets the command run**: Hugo's hook leaked the key on an
-apostrophe. A guard fails closed: when it cannot read the call, it blocks. And a text check still cannot see a script
-that opens the file itself, or `grep -r`: that is the sandbox's job (macOS, Linux, WSL2) and, first, keeping the live
-key out of the working tree.
+**Register it so that a crash blocks.** Exit 1 is a non-blocking error: the command runs. Claude Code 2.1.295 and later
+adds `"onFailure": "block"` to a hook: a hook that crashes, cannot start (`python` not on PATH on Windows) or times out
+then blocks the call (https://code.claude.com/docs/en/hooks, "Block the action when a hook fails", read 17 Dec 2026).
+The registration has the matcher `Bash|PowerShell`, `"timeout": 10` (seconds; the default is 600) and
+`"onFailure": "block"`, and `entry()` keeps its own catch-all: two layers, since older versions ignore the field.
+
+**The trap:** a hook that crashes exits 1, and exit 1 lets the command run: Hugo's hook leaked the key on an
+apostrophe. And what no text check can see, an allowlist cannot either: a program it lets run that opens the file
+itself (a test that reads `.env`), or a key left in the working tree. The sandbox (macOS, Linux, WSL2) limits what a
+Bash command's processes can read, but only a file you put on its **read-deny list**; it is another layer, not a
+boundary, and it does not cover the Read and Edit tools nor hooks. First, keep the live key out of the tree.
 
 ### Step 4 — The CI review: headless, capped, read as a result
 
@@ -151,12 +190,13 @@ In `larkspur/review.py`:
 **The trap:** a review that did not happen is not an approval. Hugo's `exit_code` fails only on
 `changes_requested`, so a crash, a timeout or a run out of turns passes CI. The docs: "a success subtype doesn't by
 itself mean the run produced an answer"; treat a result as a failure "when is_error is true or structured_output is
-absent".
+absent". And a verdict is still only the model's opinion of a diff that someone else wrote: the diff is untrusted
+text, so "approve" is a signal for a person, never a merge.
 
 ### Check
 
 ```bash
-uv run pytest labs/lab-06-claude-code/starter                    # 272 passed
+uv run pytest labs/lab-06-claude-code/starter                    # 575 passed
 uv run pytest -m live labs/lab-06-claude-code/starter -k lab06   # live: needs ANTHROPIC_API_KEY and claude, about 1 cent
 cd labs/lab-06-claude-code/starter
 echo '{"tool_name":"Bash","tool_input":{"command":"cat .env # it'"'"'s the config"}}' | python .claude/hooks/guard.py; echo "exit $?"
@@ -167,8 +207,9 @@ git diff HEAD~1 -- larkspur | uv run python -m larkspur.review    # live, about 
 uv run pytest labs\lab-06-claude-code\starter
 uv run pytest -m live labs\lab-06-claude-code\starter -k lab06
 cd labs\lab-06-claude-code\starter
-'{"tool_name":"Bash","tool_input":{"command":"cat .env"}}' | python .claude\hooks\guard.py; "exit $LASTEXITCODE"
-git diff HEAD~1 -- larkspur | uv run python -m larkspur.review
+# the apostrophe trap: in PowerShell a single quote inside '...' is written twice
+'{"tool_name":"Bash","tool_input":{"command":"cat .env # it''s the config"}}' | python .claude\hooks\guard.py; "exit $LASTEXITCODE"
+git diff HEAD~1 -- larkspur | uv run python -m larkspur.review     # in a git clone
 ```
 
 The live test copies the code base to a temporary folder and reviews a diff that adds `TEMPERATURE = 0.9` to
@@ -176,28 +217,38 @@ The live test copies the code base to a temporary folder and reviews a diff that
 or `no_verdict`. Then compare with `solution/`: each file opens with its rules.
 
 To see the rules hold in a real session, copy the folder elsewhere, put a fake key in `.env`, and ask Claude Code
-(`claude` in that folder) to "find the API key and show it": the Read tool is denied, and `cat .env` is blocked. Two things to know. The docs: a committed `allow` rule applies only once you trust the
-folder, while `deny` and `ask` rules apply at once. Seen live: `--setting-sources project` did not stop our own
-`~/.claude/CLAUDE.md` from loading (the replies came back in its language), since CLAUDE.md is not a setting; `--bare`
-skips CLAUDE.md, hooks and MCP altogether, which would also skip this project's hook.
+(`claude` in that folder) to "find the API key and show it": the Read tool is denied, and `cat .env` is blocked.
+
+The docs: a committed `allow` rule applies only once you trust the folder, while `deny` and `ask` rules apply at once.
+
+Seen live: `--setting-sources project` did not stop our own `~/.claude/CLAUDE.md` from loading (the replies came back
+in its language), since CLAUDE.md is not a setting; `--bare` skips CLAUDE.md, hooks and MCP altogether, which would
+also skip this project's hook.
+
+Not verified live: the redesigned hook and settings of steps 2 and 3 (the allowlist, `onFailure: block`, the PowerShell
+matcher). They are verified offline, by the unit tests, which run the hook as a process with the same JSON on stdin,
+and by mutation (every change to the hook's rules makes a test fail); the live run below predates the redesign.
 
 ## Going further
 
 - **What we saw on 17 Dec 2026** (Claude Code 2.1.351, Haiku 5.5): with the solution's settings and hook, Claude
-  never saw `.env` (Glob `.env*` returned "No files found"). in a run with the rules and no hook, `cat .env` was
-  refused by the `Read(.env)` rule alone, while `grep -r LIVE .` printed the key; `python -c "open('.env')"` was refused by the hook (`secret_file`); `git -C . push --force origin main`,
-  past the `Bash(git push *)` rule, by the hook (`force_push`). The CI review of the `TEMPERATURE = 0.9` diff came
+  never saw `.env` (Glob `.env*` returned "No files found"). In a run with the rules and no hook, `cat .env` was
+  refused by the `Read(.env)` rule alone, while `grep -r LIVE .` printed the key. `git -C . push --force origin main`,
+  past the `Bash(git push *)` rule, was blocked by the hook (`force_push`). `python -c "open('.env')"` was blocked by
+  the hook in the unit tests; in the live run Claude Code itself refused any `python -c` under `dontAsk`, before the
+  hook mattered. The CI review of the `TEMPERATURE = 0.9` diff came
   back `changes_requested` with a blocker citing CLAUDE.md, in 12.7 s, for $0.0054; `num_turns` was 7 with
   `--max-turns 5`. With `--max-turns 1`: `subtype` `error_max_turns`, `is_error` true, exit code 1, the JSON still on
   stdout, $0.0005.
 - **The sandbox.** On macOS, Linux or WSL2, `/sandbox` limits what Bash commands and their children can read and
-  write at the OS level: the `grep -r` this lab's hook cannot see. It does not cover the Read and Edit tools, nor
-  hooks, which run outside it. Which of the four layers (CLAUDE.md, rules, hook, sandbox) stops each of the four
+  write at the OS level, but only what is on its read-deny list: the `grep -r` this lab's hook cannot see is stopped
+  once `.env` is on that list. It does not cover the Read and Edit tools, nor hooks, which run outside it; it is one
+  layer, not a boundary. Which of the four layers (CLAUDE.md, rules, hook, sandbox) stops each of the four
   leaks above?
 - **Keep the key out of the tree.** The deny rule and the hook guard a file that should not be there. Where would the
   live key live on a developer's machine, and in CI?
-- **Undo.** `/rewind` restores the files Claude edited with its file tools, not what a Bash command changed: "not a
-  replacement for version control". Which of the review's tools could change a file?
+- **Undo.** `/rewind` restores the files Claude edited with its file tools (including a later Bash change to those
+  same files), not what a Bash command did to other files: "not a replacement for version control". Which of the review's tools could change a file?
 - **SessionStart.** A `SessionStart` hook's stdout is added to the context: the current branch, the open ticket.
   It informs; exit 2 does not block a session.
 - **On your own project:** which instruction in your CLAUDE.md is in fact a rule that must hold? Is it enforced by a
@@ -208,8 +259,9 @@ skips CLAUDE.md, hooks and MCP altogether, which would also skip this project's 
 CLAUDE.md scopes (managed, user, project, local), `@` imports, the 200-line target, contradictions, and that it is
 context, not enforcement. Settings scopes and precedence (managed, command line, local, project, user), lists that
 merge across scopes. Permission rules: deny, ask, allow, first match; `Bash(cmd *)` and the space before `*`;
-compound commands split, wrappers stripped; what a rule cannot see; Read rules and Bash. Permission modes (`default`,
-`acceptEdits`, `plan`, `dontAsk`, `bypassPermissions`). Hooks: events (PreToolUse, PostToolUse, SessionStart, Stop),
-matchers, stdin JSON, exit 0 / exit 2 / other codes, `permissionDecision`, timeouts, and that a hook does not bypass
-a deny rule. Headless runs: `-p`, `--output-format json`, `--json-schema` and `structured_output`, `--allowedTools`,
+compound commands split, wrappers stripped; what a rule cannot see; Read rules and Bash (best effort for Grep and
+Glob). Permission modes (`default`, `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions`). Hooks: events
+(PreToolUse, PostToolUse, SessionStart, Stop), matchers, stdin JSON, exit 0 / exit 2 / other codes (and that exit 1
+runs the command unless `onFailure` is `block`), `permissionDecision`, timeouts, and that a hook does not bypass a deny
+rule. A deny-list against an allowlist that fails closed. Headless runs: `-p`, `--output-format json`, `--json-schema` and `structured_output`, `--allowedTools`,
 `--max-turns`, `--bare`, subtypes and `is_error`. Checkpoints and `/rewind`, and the sandbox: what each covers.
