@@ -19,8 +19,8 @@ tells you what a reader who was not there needs.
 This is what criterion 6 looks like when it is met:
 
 > **Synchronous or Batches.** One invoice is about 2,850 input and 320 output tokens on Haiku 5.5: 600 cost $0.27
-> synchronous and $0.13 as a batch; on Sonnet 5.5, $5.34 and $2.67. The model choice is worth twenty times the
-> batch discount. A batch may take up to 24 hours (ours took 1 min 35 s), so under the 30-hour SLA a batch must
+> synchronous and $0.13 as a batch; on Sonnet 5.5, $5.34 and $2.67. The model choice is worth a factor of twenty; the
+> batch discount, a factor of two. A batch may take up to 24 hours (ours took 1 min 35 s), so under the 30-hour SLA a batch must
 > be submitted at least every 6 hours. We send December's backlog as one batch tonight, and run the 30 daily
 > invoices synchronously: a batch would save under $0.15 a month there and add a six-hourly job.
 

@@ -1,4 +1,4 @@
-"""The nightly run on the Message Batches API: half the price, no latency promise, results in any order.
+"""The nightly run on the Message Batches API: half the price, up to 24 hours (no faster promise), results in any order.
 
 Today the night run calls messages.create 600 times in a row. Priya wants the lowest cost, matched to purchase
 orders by the morning, and every invoice matched within 30 hours of arriving.

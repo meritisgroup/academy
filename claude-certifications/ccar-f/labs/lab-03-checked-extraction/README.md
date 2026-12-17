@@ -3,7 +3,7 @@
 **Exam domain:** D4 Prompt Engineering & Structured Output (20 %) — *design schemas for structured output,
 write explicit criteria and few-shot examples, validate the values in code, retry with the errors, and plan batch
 processing*. **Time:** half a day (the ADR included). **API cost:** under 1 cent for the live test; about 1 cent
-more for the measurements on Haiku 5.5, under 1 cent for the optional batch of three (results can take minutes).
+more for the measurements on Haiku 5.5, under 1 cent for the optional batch of three (it usually ends within minutes but may take up to 24 hours, so submit it at the start of the lab and collect it at the end).
 The self-check tests are offline and free.
 
 ## The situation
@@ -23,9 +23,9 @@ Checked against what he keys by hand, **none of the 12 was entirely right**:
   never says what the work was as `plumbing`. The schema's category list has five trades and no way out.
 - Mossgate's invoice has **no purchase order**. The spike asks again while the PO is empty: three identical
   requests, three times `""`.
-- Stonefield Roofing's items add up to **£1,180.00**; its sub-total says **£1,108.00**. Accepted: nothing checks.
+- Ridgemont Roofing's items add up to **£1,180.00**; its sub-total says **£1,108.00**. Accepted: nothing checks.
 
-Sonnet 5.5 made the same mistakes on the same 12, at 15 times the price. On Wednesday Colm added `"minimum": 0` to
+Sonnet 5.5 made the same mistakes on the same 12, at about 15 times the cost in our run (the list price per token is 20 times: Sonnet 5.5 $2 / $10 against Haiku 5.5 $0.10 / $0.50 per million tokens, for prompts up to 100,000 tokens). On Wednesday Colm added `"minimum": 0` to
 the amounts "so that no amount can ever be negative", and the night run has failed since with a 400.
 
 Priya, Kestrel's head of digital, wants ADR-003 by Friday: **"How do we turn invoices into ledger lines we can
@@ -37,7 +37,7 @@ within 30 hours?"**
 ```bash
 cd claude-certifications/ccar-f
 uv sync                                                    # no uv? see the pip line in the ccar-f README (Setup)
-uv run pytest labs/lab-03-checked-extraction/starter       # 117 passed, 93 failed: labs 1 and 2 still pass
+uv run pytest labs/lab-03-checked-extraction/starter       # 236 passed, 175 failed: labs 1 and 2 still pass
 ```
 
 ```powershell
@@ -120,11 +120,14 @@ can be paid. Compare money as `Decimal(str(x))`, within £0.01. Fail closed: any
 | `sum_mismatch` | `stated_total` | `net_total` + `vat_amount` (0 when null) is not `stated_total` |
 | `vat_mismatch` | `vat_amount` | present, and not 20 % of `net_total` |
 | `bad_date` | `invoice_date` | not a real `YYYY-MM-DD` date (`2026-02-30`, `20261228`, `28/12/2026`) |
-| `future_date` | `invoice_date` | after `today` (`Config.run_date`): `03/01/27` read as 1 March |
+| `future_date` | `invoice_date` | after `today` (`Config.run_date`): `03/01/27` read as 1 March; an invoice dated `today` is fine |
+| `invented_value` | `invoice_date` | a real date that the invoice does not print: derive the printed forms (day-first `03/01/27` and `03/01/2027`, `4th January 2027`, `4 Jan 2027`, ISO) and require the date to be one of them; this catches a month-first misread of a *past* date (`12/01/26` as 1 December) |
+| `zero_total` | `stated_total` | `net_total` or `stated_total` is 0: the model gave up (an all-zero invoice adds up, and `0.00` may even be printed) |
 | `bad_vat_number` | `vat_number` | present, and not `GB` and 9 ASCII digits (spaces, lower case, fullwidth digits, `""`) |
-| `invented_value` | the field | a VAT number, reference or amount the document does not print (`line_items[1]` for an item) |
+| `invented_value` | the field | a VAT number, reference or amount the document does not print (`line_items[1]` for an item). Amounts are matched **with their sign** (a credit is printed `-35.00` or `(35.00)`: `35.00` is not it, and a sign-flipped invoice is not clean). References are matched as the **exact token** printed: no prefix (`PO-4118` of `PO-41187`), no re-casing, no added or removed space, nothing more than the token; a `po_reference` is `PO-` and 5 digits, and an `invoice_number` is neither a PO nor a job reference (`RR-ddddd`) |
+| `missing_value` | `vat_number`, `vat_amount` | null, although the invoice prints a VAT number (`GB` and 9 digits) or a VAT line with an amount |
 | `not_in_source` | `po_reference`, `invoice_number` | null: the invoice does not show it, and accounts payable needs it |
-| `malformed` | the field | not a JSON object, an amount that is not a number (`"457.08"`, `NaN`, `true`), no line items |
+| `malformed` | the field | not a JSON object, an amount that is not a number (`"457.08"`, `NaN`, `true`), no line items, a `category` outside the list, or `other` without a `category_detail` (and a detail on any other category) |
 
 The trap is `invented_value`. A substring check is not enough: Lena Kovacs's UTR `58392 01746` contains nine
 digits that look like a VAT number, and `60.00` is inside `160.00`. Read the document as tokens.
@@ -141,7 +144,7 @@ detail.
 | `accepted` | the first output passes every check |
 | `corrected_on_retry` | the retry passes |
 | `needs_human/not_in_source` | the only errors left are `not_in_source`: **no retry** when that is all there is |
-| `needs_human/still_invalid` | errors left after the retry (Stonefield's invoice that does not add up) |
+| `needs_human/still_invalid` | errors left after the retry (Ridgemont's invoice that does not add up) |
 | `needs_human/no_output` | the call did not end on `end_turn` with JSON (max tokens, refusal) |
 
 The trap is in the wording of the retry: a message that says "copy every value exactly as printed" contradicts a
@@ -160,8 +163,9 @@ Write in `batch.py`:
 - `to_resubmit(results)`: `errored` and `expired` only, except an `errored` whose error is `invalid_request_error`
   (the same request fails the same way). `canceled` is reported, not resubmitted: a person canceled it.
 - `windows(sla_hours=30, batch_hours=24)`: the longest interval between two submissions that keeps arrival to
-  result within the SLA. A batch may take 24 hours, so an invoice arriving just after a submission can wait the
-  interval plus 24 hours: 6 hours. An SLA at or under 24 hours is a `ValueError`: synchronous calls.
+  result within the SLA. A batch may take 24 hours (a request not processed by then **expires** and must be
+  resubmitted, so it misses the SLA), so an invoice arriving just after a submission can wait the interval plus
+  24 hours: 6 hours. An SLA at or under 24 hours is a `ValueError`: synchronous calls.
 
 ### Step 6 — Write ADR-003
 
@@ -194,21 +198,25 @@ application; the Batches API where nothing waits for the answer.
 ## Check
 
 ```bash
-uv run pytest labs/lab-03-checked-extraction/starter                 # all pass (210)
+uv run pytest labs/lab-03-checked-extraction/starter                 # all pass (411)
 uv run pytest -m live -s labs/lab-03-checked-extraction/starter/tests/test_lab03.py   # live: needs ANTHROPIC_API_KEY, under 1 cent
 cd labs/lab-03-checked-extraction/starter
 uv run python -m kestrel.invoice_check                               # live: needs ANTHROPIC_API_KEY, under 1 cent
 uv run python -m kestrel.invoice_check --schema-only                 # live: needs ANTHROPIC_API_KEY, under 1 cent
 uv run python -m kestrel.batch submit INV-0701 INV-0705 INV-0710     # live: needs ANTHROPIC_API_KEY, under 1 cent
-uv run python -m kestrel.batch collect msgbatch_...                  # live: needs ANTHROPIC_API_KEY, free
+uv run python -m kestrel.batch collect msgbatch_...                  # the id that submit printed; live: needs ANTHROPIC_API_KEY, free
 ```
 
 ```powershell
 uv run pytest labs/lab-03-checked-extraction/starter
 uv run pytest -m live -s labs/lab-03-checked-extraction/starter/tests/test_lab03.py   # live, under 1 cent
 cd labs\lab-03-checked-extraction\starter; uv run python -m kestrel.invoice_check     # live, under 1 cent
+uv run python -m kestrel.invoice_check --schema-only                                  # live, under 1 cent
 uv run python -m kestrel.batch submit INV-0701 INV-0705 INV-0710                      # live, under 1 cent
+uv run python -m kestrel.batch collect msgbatch_...                                   # the id that submit printed; free
 ```
+
+The `cd` line leaves you in `starter/`: the commands after it run from there.
 
 The live test runs INV-0702 (the `03/01/27` date) and INV-0711 (the UTR) through your `extract` on Haiku 5.5 and
 prints the status, the date, the VAT number and the cost. Then compare with `solution/`: `kestrel/invoices.py` and
@@ -216,7 +224,8 @@ prints the status, the date, the VAT number and the cost. Then compare with `sol
 
 ## Going further
 
-- `validate` cannot check `category`: decorating filed as `damp` passes every check. What would? (A second model
+- `validate` checks that `category` is on the list and that `other` has its detail, but not that it is *right*:
+  decorating filed as `damp` passes every check. What would? (A second model
   as a reviewer, a sample checked by Colm, the purchase order's own trade?) Price each.
 - A UK VAT number has a check digit (a weighted sum modulo 97). Add it to `bad_vat_number`: which of the 12
   invoices would fail, and is that the model's fault?
@@ -232,7 +241,7 @@ guarantee (sums, dates, values not in the source); nullable fields so the model 
 inventing; an enum with `other` plus a detail field, and `unclear`; explicit criteria instead of "be accurate";
 few-shot examples for ambiguous cases and varied layouts; validate in code, retry with the document, the failed
 output and the specific errors; no retry when the information is absent from the source; `tool_choice` `auto`,
-`any` and a forced tool; the Message Batches API: 50 % cheaper, up to 24 hours, no latency promise, `custom_id`
+`any` and a forced tool; the Message Batches API: 50 % cheaper, up to 24 hours (then unprocessed requests expire and must be resubmitted), no promise of a faster result, `custom_id`
 matching, resubmitting only failed requests, not for blocking workflows. The revision sheet of **D4** in the
 training by domain covers the facts.
 

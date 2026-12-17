@@ -75,7 +75,7 @@ decisions, with a spike for each one. The story's calendar runs from Sunday 27 D
 
 Other tenants in `data/tenants.json` (Sunita Rao, Owen Pryce, Amara Lindqvist, Felix Okafor) are records, not
 characters. Contractors are companies (Brightfix Plumbing, Harlow Electrical, Mossgate Damp Specialists, Fairway
-Gas Safe, Stonefield Roofing).
+Gas Safe, Ridgemont Roofing).
 
 ## The labs
 

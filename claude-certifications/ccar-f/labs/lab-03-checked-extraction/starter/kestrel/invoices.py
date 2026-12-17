@@ -80,7 +80,7 @@ def request_params(document: str, config: Config, system: str | None = None) -> 
 
 def validate(invoice, document: str, today: date) -> list[Error]:
     """Every value checked against arithmetic, the calendar and the document. [] means the invoice can be paid."""
-    raise NotImplementedError("TODO step 3: sums, VAT, dates, VAT number, values not in the document")
+    raise NotImplementedError("TODO step 3: sums, VAT, dates, VAT number, values not in the document (README table: signs, exact tokens, printed dates, zero, null VAT, category)")
 
 
 def feedback(errors: list[Error]) -> str:

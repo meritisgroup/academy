@@ -11,11 +11,22 @@ come back as valid JSON. The code checks the values, and a retry sends the exact
     vat_mismatch       vat_amount         VAT is not 20 % of net_total (within 0.01)            yes, once
     bad_date           invoice_date       not a real YYYY-MM-DD date                            yes, once
     future_date        invoice_date       after the run date (03/01/27 read as 1 March)         yes, once
+    invented_value     invoice_date       a real date the invoice does not print (day-first     yes, once
+                                          forms, "4th January 2027", "4 Jan 2027", ISO)
+    zero_total         net_total,         an invoice for nothing (the model gave up and wrote   yes, once
+                       stated_total       0), however well the zeros add up
     bad_vat_number     vat_number         present, and not GB followed by 9 digits              yes, once
-    invented_value     <field>            a value the document does not contain                 yes, once
+    invented_value     <field>            a value the document does not contain, signs and      yes, once
+                                          digits as printed (a credit is -35.00 or (35.00))
+    missing_value      vat_number,        null, although the invoice prints a VAT number (or    yes, once
+                       vat_amount         a VAT line with an amount)
+    invented_value     po_reference,      not the exact token printed (no prefix, no re-casing  yes, once
+                       invoice_number     or re-spacing); a PO is PO- and 5 digits; the invoice
+                                          number is not a PO or a job reference
     not_in_source      po_reference,      null: the invoice does not show it, and accounts      NO: a person asks
                        invoice_number     payable needs it to match the order                   the supplier
-    malformed          <field>            not the type the schema promised (fail closed)        yes, once
+    malformed          <field>            not the type the schema promised, a category outside  yes, once
+                                          the list, "other" without a detail (fail closed)
 
     extract() status            when
     --------------------------  -----------------------------------------------------------------
@@ -42,6 +53,11 @@ CATEGORIES = TRADES + ("other", "unclear")
 REQUIRED_FOR_MATCHING = ("invoice_number", "po_reference")  # accounts payable cannot match an invoice without them
 TOLERANCE = Decimal("0.01")
 VAT_RATE = Decimal("0.20")  # every Kestrel contractor charges the standard rate
+PO_FORMAT = re.compile(r"PO-[0-9]{5}")  # Kestrel's purchase orders; RR-ddddd is a repair job, never an invoice number
+JOB_FORMAT = re.compile(r"RR-[0-9]{5}")
+VAT_LINE = re.compile(r"\bVAT\b[^\n]{0,40}?[0-9][0-9,]*\.[0-9]{2}", re.IGNORECASE)  # "VAT @ 20%   76.18"
+MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+          "december")
 PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
 
 
@@ -148,8 +164,33 @@ def _money(value) -> Decimal | None:
     return amount if amount.is_finite() else None  # json.loads accepts NaN and Infinity
 
 
-def _compact(text: str) -> str:
-    return re.sub(r"[\s,£]", "", text).upper()
+def _token_printed(value: str, document: str) -> bool:
+    """The value exactly as printed: case kept, no space added or removed, and not a piece of a longer token
+    ('PO-4118' is part of PO-41187, '22917' is part of BF-22917)."""
+    pattern = r"(?<![A-Za-z0-9/\-])" + re.escape(value) + r"(?![A-Za-z0-9/\-])"
+    return re.search(pattern, document) is not None
+
+
+def _printed_dates(document: str) -> set[str]:
+    """Every date the invoice prints, as ISO: day-first 03/01/27 or 03/01/2027, '4th January 2027', '4 Jan 2027', ISO."""
+    found: set[date] = set()
+
+    def add(year: int, month: int, day: int) -> None:
+        try:
+            found.add(date(year, month, day))
+        except ValueError:
+            pass
+
+    for day, month, year in re.findall(r"(?<![0-9/.\-])([0-9]{1,2})[/.-]([0-9]{1,2})[/.-]([0-9]{4}|[0-9]{2})(?![0-9])", document):
+        add(int(year) + (2000 if len(year) == 2 else 0), int(month), int(day))
+    for day, name, year in re.findall(r"\b([0-9]{1,2})(?:st|nd|rd|th)?[ \t]+(?:of[ \t]+)?([A-Za-z]{3,9})\.?,?[ \t]+([0-9]{4})\b", document):
+        names = [index for index, month in enumerate(MONTHS, 1) if month == name.lower() or month[:3] == name.lower()
+                 or (name.lower() == "sept" and month == "september")]
+        if names:
+            add(int(year), names[0], int(day))
+    for year, month, day in re.findall(r"(?<![0-9])([0-9]{4})-([0-9]{2})-([0-9]{2})(?![0-9])", document):
+        add(int(year), int(month), int(day))
+    return {moment.isoformat() for moment in found}
 
 
 def _printed_vat_numbers(document: str) -> set[str]:
@@ -159,8 +200,13 @@ def _printed_vat_numbers(document: str) -> set[str]:
 
 
 def _printed(amount: Decimal, document: str) -> bool:
-    """The amount as a whole number on the invoice: 60.00 is not printed because 160.00 is."""
-    pattern = r"(?<![0-9.])" + re.escape(f"{abs(amount):.2f}") + r"(?![0-9])"
+    """The amount as a whole number on the invoice, with its sign: 60.00 is not printed because 160.00 is, and a
+    credit is printed -35.00 or (35.00), so 35.00 is not it (and -35.00 is not a printed 35.00)."""
+    digits = re.escape(f"{abs(amount):.2f}")
+    if amount < 0:
+        pattern = r"(?:(?<![0-9.])-|\()[ \t]?" + digits + r"(?![0-9])"
+    else:
+        pattern = r"(?<![0-9.\-(])[ \t]?" + digits + r"(?![0-9])"
     return re.search(pattern, re.sub(r"[,£]", "", document)) is not None
 
 
@@ -204,9 +250,15 @@ def validate(invoice, document: str, today: date) -> list[Error]:
         if issued > today:
             errors.append(Error("future_date", "invoice_date",
                                 f"{raw_date} is after {today.isoformat()}; dates on these invoices are day-first"))
+        if raw_date not in _printed_dates(document):  # a month-first misread of a past date is still a real date
+            errors.append(Error("invented_value", "invoice_date",
+                                f"{raw_date} is not a date the invoice prints (dates on these invoices are day-first)"))
 
     vat_number = invoice.get("vat_number")
-    if vat_number is not None:
+    if vat_number is None:
+        if _printed_vat_numbers(document):
+            errors.append(Error("missing_value", "vat_number", "the invoice prints a VAT number: copy it"))
+    else:
         if not isinstance(vat_number, str) or not re.fullmatch(r"GB[0-9]{9}", vat_number):  # [0-9]: \d takes "３"
             errors.append(Error("bad_vat_number", "vat_number", f"{vat_number!r} is not GB followed by 9 digits"))
         elif vat_number not in _printed_vat_numbers(document):  # not a substring: a UTR holds 9 digits too
@@ -216,16 +268,30 @@ def validate(invoice, document: str, today: date) -> list[Error]:
         value = invoice.get(name)
         if value is None:
             errors.append(Error("not_in_source", name, "the invoice does not show it"))
-        elif not isinstance(value, str) or not value.strip():
+        elif not isinstance(value, str) or not value.strip() or value != value.strip():
             errors.append(Error("malformed", name, f"{value!r} is not a reference"))
-        elif _compact(value) not in _compact(document):
-            errors.append(Error("invented_value", name, f"{value} does not appear in the invoice"))
+        elif name == "po_reference" and not PO_FORMAT.fullmatch(value):
+            errors.append(Error("invented_value", name, f"{value} is not a purchase order (PO- and 5 digits)"))
+        elif name == "invoice_number" and (PO_FORMAT.fullmatch(value) or JOB_FORMAT.fullmatch(value)):
+            errors.append(Error("invented_value", name, f"{value} is Kestrel's own reference, not the supplier's invoice number"))
+        elif not _token_printed(value, document):
+            errors.append(Error("invented_value", name, f"{value} does not appear in the invoice exactly as written"))
+
+    if invoice.get("vat_amount") is None and VAT_LINE.search(document):
+        errors.append(Error("missing_value", "vat_amount", "the invoice prints a VAT amount: copy it"))
+    if (net is not None and net == 0) or (total is not None and total == 0):
+        errors.append(Error("zero_total", "stated_total", "an invoice for nothing: copy the amounts the invoice prints"))
+    category, detail = invoice.get("category"), invoice.get("category_detail")
+    if not isinstance(category, str) or category not in CATEGORIES:
+        errors.append(Error("malformed", "category", f"{category!r} is not one of {', '.join(CATEGORIES)}"))
+    elif (category == "other") != (isinstance(detail, str) and bool(detail.strip())):
+        errors.append(Error("malformed", "category_detail", "a detail, and only for the category other"))
 
     for name, amount in (("net_total", net), ("vat_amount", vat), ("stated_total", total)):
-        if amount and not _printed(amount, document):
+        if amount is not None and not _printed(amount, document):
             errors.append(Error("invented_value", name, f"{amount:.2f} does not appear in the invoice"))
     for index, amount in enumerate(item_amounts):
-        if amount and not _printed(amount, document):
+        if amount is not None and not _printed(amount, document):
             errors.append(Error("invented_value", f"line_items[{index}]", f"{amount:.2f} does not appear in the invoice"))
     return errors
 

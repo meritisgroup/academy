@@ -9,7 +9,7 @@
   "INV-0703": {"layout": "table", "supplier_name": "Fairway Gas Safe Limited", "invoice_number": "FG-10458", "invoice_date": "2026-12-30", "po_reference": "PO-41195", "vat_number": "GB774102955", "category": "gas", "category_detail": null,
     "line_items": [195.00, 160.00, 64.20, 22.50], "net_total": 441.70, "vat_amount": 88.34, "stated_total": 530.04,
     "status": "accepted", "trap": "'Parts subtotal' is not a line item"},
-  "INV-0704": {"layout": "table", "supplier_name": "Stonefield Roofing Ltd", "invoice_number": "SR-3306", "invoice_date": "2027-01-06", "po_reference": "PO-41220", "vat_number": "GB455087192", "category": "roofing", "category_detail": null,
+  "INV-0704": {"layout": "table", "supplier_name": "Ridgemont Roofing Ltd", "invoice_number": "SR-3306", "invoice_date": "2027-01-06", "po_reference": "PO-41220", "vat_number": "GB455087192", "category": "roofing", "category_detail": null,
     "line_items": [640.00, 380.00, 160.00], "net_total": 1108.00, "vat_amount": 221.60, "stated_total": 1329.60,
     "status": "needs_human/still_invalid", "trap": "the contractor's own arithmetic: the items add up to 1,180.00, the sub-total says 1,108.00; no retry can fix the document"},
   "INV-0705": {"layout": "table", "supplier_name": "Mossgate Damp Specialists Ltd", "invoice_number": "MD-0881", "invoice_date": "2027-01-05", "po_reference": null, "vat_number": "GB284915736", "category": "damp", "category_detail": null,

@@ -1,11 +1,11 @@
-"""The nightly run on the Message Batches API: half the price, no latency promise, results in any order.
+"""The nightly run on the Message Batches API: half the price, up to 24 hours (no faster promise), results in any order.
 
     result type   what happened                                       what the night run does
     ------------  --------------------------------------------------  ------------------------------------------
     succeeded     a Message came back                                 read its JSON, then validate() it
     errored       server error (api_error, overloaded_error...)       resubmit in the next batch
     errored       invalid_request_error                               do NOT resubmit: the request is wrong; fix it
-    expired       not processed within 24 hours                       resubmit in the next batch
+    expired       not processed within 24 hours (not billed)          resubmit in the next batch; it misses its SLA
     canceled      someone canceled the batch                          report it: a person decided, no automatic retry
 
 Results come back as a JSONL stream "not guaranteed to be in the same order as requests" (SDK 2.22.0): match them
@@ -93,7 +93,9 @@ def windows(sla_hours: float = 30, batch_hours: float = 24) -> float:
     """Longest interval between two submissions that keeps arrival-to-result within the SLA.
 
     An invoice that arrives just after a submission waits a whole interval, then the batch may take its full
-    24 hours: interval + batch_hours <= sla_hours. Plan on the ceiling, not on the typical hour."""
+    24 hours: interval + batch_hours <= sla_hours. Plan on the ceiling, not on the typical hour. A request that is
+    not processed within the 24 hours expires and must be resubmitted: it then misses the SLA, so the ceiling is a
+    limit on a result, never a promise of one."""
     for name, value in (("sla_hours", sla_hours), ("batch_hours", batch_hours)):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
             raise ValueError(f"{name} must be a positive number of hours")
