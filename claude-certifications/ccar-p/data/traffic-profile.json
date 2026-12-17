@@ -1,0 +1,108 @@
+{
+  "_comment": "Lab 4. The audit day of Wednesday 3 February 2027 (fictional) and what the Safety Desk runs against. Tier limits, spend caps and batch limits are copied from the official pages in _sources on the _checked date; workspace limits are Verdanne's own settings (fictional); the request shape is measured.",
+  "_sources": {
+    "rate_limits": "https://platform.claude.com/docs/en/api/rate-limits",
+    "batch_processing": "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+    "prompt_caching": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "errors": "https://platform.claude.com/docs/en/api/errors"
+  },
+  "_checked": "2026-12-17",
+  "_facts": [
+    "ITPM counts input_tokens and cache_creation_input_tokens; cache_read_input_tokens do not count (cache-aware ITPM).",
+    "OTPM counts the output tokens actually generated; max_tokens does not factor into OTPM.",
+    "Limits are enforced with a token bucket and may be enforced over shorter intervals than a minute.",
+    "Workspace limits are set per limiter type; if not set they match the organisation's; organisation-wide limits always apply.",
+    "A ramp limit can return 429 (error_code ramp_limit_exceeded) after a sharp increase, even under the rate limits; the Batches API is not subject to it.",
+    "Usage tiers on the check date: Start, Build, Scale, Custom (and an Evaluation tier with lower, unpublished limits for new organisations)."
+  ],
+  "tier_limits": {
+    "start": {
+      "claude-haiku-5-5": {"rpm": 4000, "itpm": 2000000, "otpm": 400000},
+      "claude-sonnet-5-5": {"rpm": 4000, "itpm": 2000000, "otpm": 400000},
+      "claude-opus-5-5": {"rpm": 4000, "itpm": 2000000, "otpm": 400000}
+    },
+    "build": {
+      "claude-haiku-5-5": {"rpm": 10000, "itpm": 5000000, "otpm": 1000000},
+      "claude-sonnet-5-5": {"rpm": 10000, "itpm": 5000000, "otpm": 1000000},
+      "claude-opus-5-5": {"rpm": 10000, "itpm": 5000000, "otpm": 1000000}
+    },
+    "scale": {
+      "claude-haiku-5-5": {"rpm": 13000, "itpm": 10000000, "otpm": 2000000},
+      "claude-sonnet-5-5": {"rpm": 13000, "itpm": 10000000, "otpm": 2000000},
+      "claude-opus-5-5": {"rpm": 13000, "itpm": 10000000, "otpm": 2000000}
+    }
+  },
+  "monthly_spend_cap_usd": {"start": 500, "build": 1000, "scale": 200000},
+  "batch_limits": {
+    "start": {"rpm": 1000, "requests_in_queue": 200000, "requests_per_batch": 100000},
+    "build": {"rpm": 2000, "requests_in_queue": 300000, "requests_per_batch": 100000},
+    "scale": {"rpm": 4000, "requests_in_queue": 500000, "requests_per_batch": 100000}
+  },
+  "organizations": {
+    "verdanne-phi": {"tier": "build"},
+    "verdanne-general": {"tier": "build"}
+  },
+  "workspaces": {
+    "pv-intake": {
+      "organization": "verdanne-phi",
+      "limits": {"claude-haiku-5-5": {"rpm": 10, "itpm": 12000, "otpm": 6000}},
+      "set_on": "2027-01-04",
+      "set_from": "Hamid's sizing sheet: the average minute of an audit day (5 reports), cache reads counted in ITPM, max_tokens counted as output, RPM at twice the average"
+    },
+    "pv-eu-sites": {"organization": "verdanne-phi", "limits": {}, "set_on": "2027-01-25"},
+    "pv-us-sites": {"organization": "verdanne-phi", "limits": {}, "set_on": "2027-01-25"},
+    "pv-audit": {"organization": "verdanne-phi", "limits": {}, "set_on": "2027-01-25"}
+  },
+  "request_shapes": {
+    "ae-intake": {
+      "model": "claude-haiku-5-5",
+      "cached": true,
+      "cached_prefix_tokens": 2251,
+      "uncached_input_tokens": 110,
+      "expected_output_tokens": 100,
+      "max_tokens": 1024,
+      "_measured": "17 Dec 2026, Haiku 5.5, SDK 2.22.0, lab 2's build_request on AE-0007 to AE-0011: prefix 2,251 tokens (system and VTERM guide), 84 to 130 uncached input tokens, 54 to 169 output tokens at medium effort (mean 94)"
+    },
+    "ae-intake-uncached": {
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "cached_prefix_tokens": 2251,
+      "uncached_input_tokens": 110,
+      "expected_output_tokens": 100,
+      "max_tokens": 1024,
+      "_note": "the same request before lab 2's fix: a date in the system prompt, so the prefix is never read from the cache"
+    }
+  },
+  "audit_day": {
+    "date": "2027-02-03",
+    "workload": "ae-intake",
+    "workspace": "pv-intake",
+    "sites": 12,
+    "reports": 2400,
+    "window_hours": 8,
+    "burst_factor": 3,
+    "burst_start": "09:00",
+    "burst_hours": 2,
+    "_note": "2,400 reports between 08:00 and 16:00; from 09:00 to 11:00 they arrive at 3 times the day's average rate"
+  },
+  "night": {
+    "reports": 300,
+    "window_hours": 14,
+    "_note": "the overnight intake backlog, 18:00 to 08:00, PHI, triaged before 08:00"
+  },
+  "hamid_sheet": {
+    "_note": "the sizing of 4 January, as written: requests x (prefix + uncached) for ITPM, requests x max_tokens for OTPM, on the average minute",
+    "requests_per_minute": 5,
+    "itpm": 11805,
+    "otpm": 5120
+  },
+  "literature_batch_w05": {
+    "batch_id": "msgbatch_w05_literature_fictional",
+    "job": {"id": "literature-screening-w05", "data_class": "public", "deadline_hours": 168, "requests": 12},
+    "organization": "verdanne-general",
+    "workspace": "lit-screening",
+    "custom_ids": ["lit-w05-001", "lit-w05-002", "lit-w05-003", "lit-w05-004", "lit-w05-005", "lit-w05-006",
+                   "lit-w05-007", "lit-w05-008", "lit-w05-009", "lit-w05-010", "lit-w05-011", "lit-w05-012"],
+    "_note": "the week-5 screening batch, ended by its 24-hour expiry; its results file is data/batch-results.jsonl, downloaded over a connection that dropped"
+  }
+}
