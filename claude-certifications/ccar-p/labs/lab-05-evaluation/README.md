@@ -237,7 +237,7 @@ uv run pytest labs/lab-05-evaluation/starter; uv run pytest -m live labs/lab-05-
 cd labs\lab-05-evaluation\starter; uv run python -m verdanne evaluate; uv run python -m verdanne judge
 ```
 
-On the live API (17 Dec 2026, SDK 2.22.0, effort medium; 90 judge calls in all, $0.086):
+On the live API (17 Dec 2026, SDK 2.22.0, effort medium; 93 judge calls in all, $0.086):
 
 - **The planned judge was not good enough at first, and the first fault was ours.** With the verdict before the
   explanation, Haiku 5.5 agreed with Dr. Kaya on 9 of 12 narratives, Sonnet 5.5 on 11. Both called the long
@@ -247,7 +247,7 @@ On the live API (17 Dec 2026, SDK 2.22.0, effort medium; 90 judge calls in all, 
   explanation that ended "the verdict should be needs_revision" (N-10). With the explanation first, Haiku agreed on
   **11 of 12 in each of three trials**, Sonnet on 11 of 12: the same miss each time, N-04, where the seriousness
   criterion is only implied by "admitted". The rubric did not say it must be stated; the physician did.
-- **No unacceptable narrative was ever passed** by either judge, in 86 calls; every verdict came back inside the
+- **No unacceptable narrative was ever passed** by either judge, in 92 calls; every verdict came back inside the
   enum, with `end_turn`. A judge call took 810 to 1,000 input tokens and 80 to 730 output tokens, 1.2 to 3.9 s;
   the three of the live check cost $0.00043.
 - **Asking for the reasoning in the schema is refused.** One call whose schema had a `step_by_step_reasoning`
