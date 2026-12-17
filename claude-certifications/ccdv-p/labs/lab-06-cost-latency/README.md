@@ -205,7 +205,7 @@ Traps:
 uv run pytest labs/lab-06-cost-latency/starter                  # 197 passed
 uv run pytest -m live labs/lab-06-cost-latency/starter          # live: needs ANTHROPIC_API_KEY, about 2 cents
 uv run python -m fernbrook.economics --live                     # live: needs ANTHROPIC_API_KEY, about $0.21; from starter/: five configurations
-uv run python -m fernbrook.nightly --live                       # live: needs ANTHROPIC_API_KEY, under 1 cent, a few minutes; from starter/: the batch
+uv run python -m fernbrook.nightly --live                       # live: needs ANTHROPIC_API_KEY, under $0.001, a few minutes; from starter/: the batch
 FERNBROOK_MODEL=claude-haiku-5-5 uv run python -m fernbrook --thread TH-3001   # live, under 1 cent (bash)
 $env:FERNBROOK_MODEL = "claude-haiku-5-5"; uv run python -m fernbrook --thread TH-3001   # the same in PowerShell
 ```
