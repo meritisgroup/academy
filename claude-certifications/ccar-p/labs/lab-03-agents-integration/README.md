@@ -79,7 +79,7 @@ and the output schema come from the catalog, never from the model.**
 `Plan.rejected` as `(worker, reason)` and the others go on; a text that is not that JSON gives
 `plan_unparsable`; two inputs of the same name `input_duplicated`; a worker twice `worker_duplicated`.
 
-`worker_request(brief) -> dict` is the worker's first request: a system prompt that starts `You are the <worker>
+`worker_request(brief, config=None, model=None) -> dict` is the worker's first request: a system prompt that starts `You are the <worker>
 of the Verdanne Safety Desk.`, **one** user message, `render_brief(brief)`, the definitions of the brief's tools,
 and the worker's schema in `output_config.format`. `run_worker(client, brief, gateway, config=None) -> Finding`
 loops while `stop_reason` is `tool_use`, sends every call through `gateway.call`, returns each result (with
@@ -97,7 +97,10 @@ declared (any other spelling included) gets `[]`. `ToolGateway(backend, investig
 name, arguments) -> ToolOutcome` (`content`, `is_error`, `reason`) refuses with `tool_not_allowed` unless `name`
 is a string **exactly** in `allowed` **and** in `tools_for(agent)`: a brief built by hand with more tools is
 still held to the catalog, and `Open_Safety_Query`, `fetch_abstract ` or a Cyrillic `а` are other names, not
-aliases. The backend never sees a refused call. Only `case-reviewer` may write.
+aliases. `allowed` must itself be a list (or tuple or set): anything else allows nothing. The arguments are then
+checked against the tool's `input_schema` in the catalog (required keys, no key the schema does not declare, strings
+that are non-empty and at most `MAX_ARGUMENT_CHARS` (1,000) long, `enum` values exact): a failure is `invalid_arguments`
+and the backend does not run. The backend never sees a refused call. Only `case-reviewer` may write.
 
 `integration_for(resource, arrangement) -> Integration` (`kind`, `feature`, `reasons`): a **Skill** packages
 know-how the model loads when it needs it; **MCP** connects it to a live system.
@@ -114,7 +117,7 @@ below). Least privilege is not about the good day: lab 6 sends it an abstract th
 
 ### Step 3 — The MCP gateway: authorization URLs and consent
 
-`validate_authorization_url(url, resolve=...) -> UrlCheck` (`ok`, `reason`, `host`) decides whether the MCP client
+`validate_authorization_url(url, resolve=...) -> UrlCheck` (`ok`, `reason`, `host`, `addresses`, `url`) decides whether the MCP client
 may fetch or open a URL taken from OAuth discovery (`resource_metadata`, `authorization_servers`, the endpoints of
 the authorization server metadata). In this order:
 
@@ -125,15 +128,22 @@ the authorization server metadata). In this order:
 4. anything before an `@` in the authority → `url_userinfo`: `https://verdanne.example@evil.example` goes to
    `evil.example`;
 5. no host, a bad port, `..`, a `%` in the host, a trailing-dot-only host → `url_unparsable`; strip trailing dots;
+   then encode the host with IDNA **before** the next step: IDNA drops zero-width and soft-hyphen characters, so
+   `127.0.0.1` followed by U+200B is the numeric host `127.0.0.1`, not a name;
 6. a bracketed IPv6 address, or a host whose last label is numeric (decimal, octal `0251`, hex `0x`): decode it
    **as a URL parser would** (`2852039166`, `0xa9fea9fe`, `0251.0376.0251.0376` and `169.254.43518` are all
-   `169.254.169.254`); a numeric host that does not decode → `url_unparsable`; then the address must be
-   **public**: `is_global`, not loopback, private, link-local, multicast, reserved or unspecified, and the IPv4
+   `169.254.169.254`); a numeric host that does not decode (a part above its range, `08` which is neither octal nor
+   decimal) → `url_unparsable`; then the address must be
+   **public**: `is_global`, not loopback, private, link-local, site-local (`fec0::/10`), multicast, reserved or unspecified, and the IPv4
    inside an IPv4-mapped (`::ffff:`), NAT64 (`64:ff9b::/96`) or 6to4 address is checked too →
    otherwise `url_private_address`;
 7. a name: `localhost`, `.localhost`, `.local`, `.internal`, `.home.arpa`, `.localdomain` → `url_private_address`;
    then resolve it (`resolve(host) -> list[str]`; the tests pass a fake): no resolver, an error or no address →
    `url_unresolved`; **any** private address among the answers → `url_private_address`.
+
+A check returns what it judged: `addresses` (the IP addresses, literal or resolved) and `url` (the NFKC text). The HTTP
+client must connect to those addresses and fetch that text, not the caller's string. A redirect is another URL:
+the client must not follow `Location` blindly but run every hop through this check again (see Going further).
 
 `ConsentStore`: `register(client_id, redirect_uri)` remembers the redirect URI exactly; `grant(user, client_id,
 redirect_uri, scopes)` refuses a client or redirect URI that is not the registered pair (`ValueError`
@@ -143,8 +153,11 @@ slash, no case change, no added query), and `consent_missing` unless this user a
 redirect URI for every scope asked. Malformed input fails closed.
 
 **The trap:** an SSRF check that **fails open**: Python's `ipaddress` rejects `2852039166`, so a check that
-says "not an IP, so it is a name" lets it through, and the operating system's resolver then connects to
-169.254.169.254. Decode first; refuse what does not decode.
+says "not an IP, so it is a name" lets it through, and a URL parser (browsers) or an `inet_aton`-style resolver
+(glibc, macOS) then connects to 169.254.169.254; Windows' `getaddrinfo` does not decode these forms, but the client
+library might. Decode first; refuse what does not decode. The MCP spec advises against hand-written IP validation
+(custom parsers miss octal, hex and IPv4-mapped forms); the lab writes one to show why, and production should use a
+vetted library or an egress proxy.
 
 ### Step 4 — One effect per idempotency key
 
@@ -192,6 +205,9 @@ the gateway refuses there. Score it against [`rubric.md`](rubric.md), then compa
 | `plan_unparsable`, `input_duplicated`, `worker_duplicated` | the plan is not the expected JSON; an input or a worker appears twice |
 | `max_turns`, `answer_unparsable` | `Finding.stop`: the worker hit `worker_max_turns`; its answer is not a JSON object |
 | `tool_not_allowed` | the tool is not exactly in the agent's allowlist |
+| `invalid_arguments` | the arguments are not an object, or break the tool's catalog schema (missing, extra, enum, type, length) |
+| `input_missing:<name>` | the brief lacks an input its worker declares |
+| `topic_not_missing` | `open_safety_query` for a topic the case does not list as missing (`ValueError`) |
 | `unknown_resource` | a resource without its `live` and `writes` flags |
 | `url_scheme`, `url_userinfo`, `url_private_address`, `url_unparsable`, `url_unresolved` | see step 3 |
 | `consent_missing`, `redirect_uri_mismatch` | see step 3 |
@@ -230,7 +246,8 @@ On the live API (17 Dec 2026, Haiku 5.5, SDK 2.22.0, effort low):
   `already_open_no_new_query_sent` it reported the three queries as outstanding. What a replay returns is part of
   the contract.
 - **Structured output with tools:** the workers called their tools, then answered in the `output_config.format`
-  schema on the same request, with no forced `tool_choice` (Sonnet and Opus 5.5 refuse it).
+  schema on the same request, with no forced `tool_choice` (Sonnet 5.5 and Opus 5.5 return a 400 on `any` or `tool`; Haiku 5.5 accepts it but skips
+  thinking).
 
 Not verified live: Agent Skills on the API (they need the code execution container), the MCP connector
 (`mcp_servers`, beta), and the URL and consent checks against a real authorization server: they are pure code,
@@ -245,6 +262,9 @@ checked offline.
 - **DNS rebinding.** `validate_authorization_url` resolves the name, then the HTTP client resolves it again: an
   attacker's DNS can answer differently the second time. Pin the address you checked, or send OAuth discovery
   through an egress proxy that blocks internal destinations, as the MCP security best practices advise.
+- **Redirects.** A public HTTPS host can answer `302` to `http://169.254.169.254/` or `https://10.0.0.5/`. Write a
+  `follow(url, fetch)` helper: no automatic redirects, every `Location` through `validate_authorization_url` again,
+  at most three hops, and the connection pinned to the `addresses` the check returned. Which test would prove it?
 - **Lightweight references.** A worker that returns 40 abstracts can write them to storage and hand back their ids;
   the orchestrator then reads a reference, not a dump. When does that beat a typed `Finding`?
 - **On your own project:** list the tools each of your agents holds today. Which one could write somewhere a
@@ -255,7 +275,7 @@ checked offline.
 Choosing orchestrator-workers for open-ended, parallel work and handing each subagent an objective, an output
 format, its tools and its boundaries, not the whole history; least privilege per agent; Skill for packaged
 know-how versus MCP for live systems; securing MCP: per-client consent, exact redirect URIs, no token passthrough,
-SSRF in OAuth discovery, HTTPS-only authorization URLs; idempotent side effects under retries. The revision sheets
+SSRF in OAuth discovery, HTTPS-only authorization URLs in production (http for loopback in development only); idempotent side effects under retries. The revision sheets
 of **D3** and **D1** in the training by domain cover the facts.
 
 Docs: [MCP security best practices](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)

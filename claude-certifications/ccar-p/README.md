@@ -24,6 +24,9 @@ Each lab's `starter/` is the previous lab's `solution/`. Shared data lives in `c
 | 6. Governance (`labs/lab-06-governance/`) | D5 (16 %) | every request checked before it leaves, PHI never re-routed; Managed Agents permission policies resolved as documented, `always_ask` on irreversible tools, stale sessions found; one bounded workspace per sponsor; audit from platform events; injection suite; risks ranked by residual exposure | ready |
 | 7. Rollout and lifecycle (`labs/lab-07-rollout-lifecycle/`) | D7 (8 %), D6 (7 %) | Claude Code settings resolved across five scopes, what a repository cannot impose; managed deny rules and a PreToolUse hook that fails closed on every spelling of a PHI path; headless CI with `--bare --setting-sources user` and its JSON checked before use; a contract linter that rewrites promises into what can be measured | ready |
 
+Domain weights are as published in exam guide v1.1, as reported by third-party sources; check Anthropic's Partner
+Academy for the official guide.
+
 ## Setup
 
 The commands in the labs are written for bash (Git Bash or WSL on Windows). PowerShell equivalents:
@@ -44,6 +47,10 @@ Without `uv`: `python -m venv .venv`, activate it (`source .venv/bin/activate`; 
 `source .venv/Scripts/activate`; PowerShell: `.venv\Scripts\Activate.ps1`),
 `pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`.
 
+- **Commands without `uv`.** Every lab command is written with `uv` ([install uv](https://docs.astral.sh/uv/getting-started/installation/)).
+  With the `.venv` you created above, map each one: `uv run pytest ARGS` becomes `.venv\Scripts\python -m pytest ARGS`
+  (PowerShell), `.venv/Scripts/python -m pytest ARGS` (Git Bash on Windows) or `.venv/bin/python -m pytest ARGS`
+  (macOS, Linux); `uv run python -m verdanne ARGS` becomes the same interpreter with `-m verdanne ARGS`.
 - **Self-check tests are offline** and free. Tests marked `live` call the real API: `uv run pytest -m live ...`.
 - **Models:** `claude-sonnet-5-5` and `claude-haiku-5-5` for cheap steps. Override with `VERDANNE_MODEL` and
   `VERDANNE_CHEAP_MODEL`.

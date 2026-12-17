@@ -1,7 +1,8 @@
 # CCAR-P hands-on labs — design plan
 
 Design document for the labs of **Claude Certified Architect – Professional (CCAR-P)**, exam guide v1.1
-(exams from 7 December 2026). Written 17 December 2026. Binding rules: the brief `BRIEF-CERT.md` and the CCDV-P
+(exams from 7 December 2026; weights and dates as reported by third-party sources: check Anthropic's Partner Academy
+for the official guide). Written 17 December 2026. Binding rules: the brief `BRIEF-CERT.md` and the CCDV-P
 pilot (`ccdv-p/`). This plan is what another agent needs to write any lab without reading anything else first.
 
 - Meritis Academy formation: **952** (draft, "Hands-on labs — Claude Certified Architect – Professional (CCAR-P)"),
@@ -42,7 +43,7 @@ population.
 **The Safety Desk** is the running project: the pharmacovigilance platform that receives adverse-event reports from
 trial sites, extracts and codes them, triages their seriousness, drafts the case narrative for a physician, and
 submits serious cases to the authorities. Verdanne runs it for its sponsor **Quillmoor Therapeutics** (fictional) and
-its trial of **VRD-221** (fictional compound). Six workloads (in `data/workloads.json`):
+its trial of **VRD-221** (fictional compound). Seven workloads (in `data/workloads.json`):
 
 | Workload | What it does | Data | Volume and deadline |
 |---|---|---|---|
@@ -279,7 +280,8 @@ safety query for every case".
 **Steps.** (1) `check_request(request, organization) -> Decision` before every call: data class × organisation ×
 features (lab 1's table), fail closed, no silent re-routing of PHI. (2) `effective_policy(agent_config, session)`
 per tool, as documented on 17 Dec 2026 (the lab writer re-verifies on
-[Permission policies](https://platform.claude.com/docs/en/managed-agents/permission-policies)): agent toolset and
+[Permission policies](https://platform.claude.com/docs/en/managed-agents/permission-policies)): the policy types are `always_allow`, `always_ask`
+and `auto` (`auto` is not a human checkpoint); agent toolset and
 custom tools default `always_allow`, MCP toolsets `always_ask`, a `configs` entry overrides one tool, a custom tool
 carries its own `permission_policy`; `lint(config)` requires `always_ask` on irreversible tools; an agent update does
 not reach a running session (`session_stale`). (3) Exposure: one workspace per sponsor with its own spend and rate

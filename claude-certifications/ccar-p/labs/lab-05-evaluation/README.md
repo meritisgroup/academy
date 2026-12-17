@@ -44,7 +44,7 @@ From [Define success criteria and build evaluations](https://platform.claude.com
   automate grading when possible; more cases with automated grading beat fewer hand-graded ones.
 - Grading: code-based is fastest and most reliable; human grading is "slow and expensive. Avoid if possible";
   LLM-based grading: "Test to ensure reliability first, then scale." Tips: detailed rubrics, an empirical or
-  specific output ("only 'correct' or 'incorrect'"), a grader with thinking on. The page's examples add:
+  specific output (the page: "instruct the LLM to output only 'correct' or 'incorrect', or to judge from a scale of 1-5"), a grader with thinking on. The page's examples add:
   "Generally best practice to evaluate with a different model from the one used to generate the evaluated output."
 - Structured outputs support `enum`, but **do not guarantee the capitalization** of enum values ("compare enum
   values case-insensitively"); a `refusal` or a `max_tokens` stop can return output that does not match the schema;

@@ -40,7 +40,7 @@ same day: 2,251-token prefix, 110 uncached input tokens, 100 output tokens at me
 |---|---|---|---|---|
 | RPM | 15 | 10 | **150 %, binds** | 22 |
 | ITPM (uncached + cache writes) | 3,901 | 12,000 | 33 % | 5,573 |
-| OTPM (generated, thinking included) | 1,500 | 6,000 | 25 % | 2,143 |
+| OTPM (tokens generated; thinking tokens are generated and billed as output) | 1,500 | 6,000 | 25 % | 2,143 |
 
 31,514 cache-read tokens a minute are not counted. The organisation's Build tier (10,000 RPM, 5,000,000 ITPM,
 1,000,000 OTPM for Haiku 5.5) is never near: the limits that bind are the ones we set. Owner: Hamid.

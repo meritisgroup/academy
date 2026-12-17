@@ -4,7 +4,7 @@
     -------   -----------------------------------------------------------------   -----------------------------
     rpm       every request                                                        -
     itpm      input_tokens (after the breakpoint) + cache_creation_input_tokens    cache_read_input_tokens
-    otpm      output tokens actually generated, thinking included                  max_tokens
+    otpm      tokens generated (thinking tokens are generated and billed as output)  max_tokens
 
     the limit that applies   min(workspace limit, organisation tier limit), per model and per limiter;
                              a workspace limit that is not set is the organisation's

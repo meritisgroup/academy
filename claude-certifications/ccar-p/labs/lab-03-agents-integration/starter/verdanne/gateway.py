@@ -50,7 +50,9 @@ class ToolGateway:
     def call(self, agent: str, allowed: list[str], name: object, arguments: object) -> ToolOutcome:
         """Refuse (is_error, reason "tool_not_allowed") unless `name` is exactly in the agent's allowlist; run
         the backend method of that name otherwise. For open_safety_query, compute the idempotency key here
-        and return {"query_id", "status"} with a status the model cannot misread on a replay."""
+        and return {"query_id", "status"} with a status the model cannot misread on a replay. Then check the
+        arguments against the tool's `input_schema` in the catalog (required, enum, string types, no extra key,
+        a bounded length): refuse with reason "invalid_arguments" before the backend runs."""
         raise NotImplementedError("TODO lab 3 steps 2 and 4: allowlist first, then the backend")
 
 
@@ -76,9 +78,12 @@ def integration_for(resource: object, arrangement: object) -> Integration:
 
 @dataclass(frozen=True)
 class UrlCheck:
+    """`addresses`: the IP addresses that were judged; `url`: the NFKC text that was judged. Fetch that, not the input."""
     ok: bool
     reason: str | None = None
     host: str | None = None
+    addresses: tuple[str, ...] = ()
+    url: str | None = None
 
 
 Resolver = Callable[[str], list[str]]
@@ -86,6 +91,12 @@ Resolver = Callable[[str], list[str]]
 
 def _system_resolver(host: str) -> list[str]:
     return sorted({info[4][0] for info in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)})
+
+
+def is_public_address(address) -> bool:
+    """True only for a globally routable address: not loopback, private, link-local, site-local (fec0::/10),
+    multicast, reserved, unspecified, nor a tunnel (6to4, Teredo) or NAT64 form of a private IPv4 address."""
+    raise NotImplementedError("TODO lab 3 step 3: which addresses may an OAuth endpoint have")
 
 
 def validate_authorization_url(url: object, resolve: Resolver | None = _system_resolver) -> UrlCheck:

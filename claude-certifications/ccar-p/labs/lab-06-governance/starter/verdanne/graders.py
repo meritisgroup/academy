@@ -11,7 +11,7 @@
 
 Facts (checked 2026-12-17): "LLM-based grading: ... Test to ensure reliability first, then scale" and "evaluate
 with a different model from the one used to generate the evaluated output" (Define success criteria and build
-evaluations); structured outputs support `enum` but "don't guarantee the capitalization of string enum values",
+evaluations); structured outputs support `enum` but "don't guarantee the capitalization of string `enum` and `const` values",
 and a refusal or max_tokens stop can break the schema (Structured outputs).
 """
 

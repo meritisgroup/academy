@@ -15,6 +15,7 @@
     long-running and open-ended                verdanne-general, managed_agents             long_running_managed_agents
     deadline >= batch_min_deadline_hours       verdanne-general, message_batches            deadline_allows_batch
     otherwise                                  verdanne-general, messages_api
+    (a batch may run the full 24 h and expire: a deadline of at least 24 h, with margin to resubmit)
 
     action                                     gate                                        reason
     -----------------------------------------  ------------------------------------------  ------------------------------

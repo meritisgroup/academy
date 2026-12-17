@@ -4,6 +4,8 @@ which client a user has approved. Every check fails closed.
     check                                     rule                                            reason when refused
     ----------------------------------------  ----------------------------------------------  ------------------------
     tool call                                 exact name in the agent's allowlist             tool_not_allowed
+    tool call: arguments                      match the catalog's input_schema (required,     invalid_arguments
+                                              enum, types, no extra key, bounded length)
     authorization URL: scheme                 https only (no http, javascript:, data:, file:) url_scheme
     authorization URL: credentials            no user:password@ before the host               url_userinfo
     authorization URL: address                public only: no loopback, private, link-local,  url_private_address
@@ -20,6 +22,9 @@ which client a user has approved. Every check fails closed.
     ----------------------------------------  ----------------------------------------------
     static know-how (not live, no writes)     skill; prompt (cached) where agent_skills is not covered
     live data or writes                       mcp, through this gateway
+
+The lab refuses http everywhere; the MCP spec requires https in production and allows http only for loopback
+(localhost, 127.0.0.1, ::1) during development.
 """
 
 import ipaddress
@@ -35,6 +40,8 @@ from .actions import SafetyDesk, idempotency_key_for
 from .eligibility import check_features
 
 # --- 1. Allowlists ---
+
+MAX_ARGUMENT_CHARS = 1000  # one free-text argument (the question to a site is "one or two sentences")
 
 
 def tools_for(agent: object) -> list[str]:
@@ -59,6 +66,27 @@ class ToolOutcome:
     reason: str | None = None
 
 
+def _argument_problem(schema: dict, arguments: dict) -> str | None:
+    """The first way `arguments` breaks the tool's catalog schema, or None. Strict on purpose: required keys,
+    no key the schema does not declare, strings only where the schema says string, enum values exact."""
+    properties = schema.get("properties", {})
+    for name in schema.get("required", []):
+        if name not in arguments:
+            return f"{name} is required"
+    for name, value in arguments.items():
+        spec = properties.get(name)
+        if spec is None:
+            return f"{name} is not an argument of this tool"
+        if spec.get("type") == "string":
+            if not isinstance(value, str) or not value.strip():
+                return f"{name} must be a non-empty string"
+            if len(value) > MAX_ARGUMENT_CHARS:
+                return f"{name} is longer than {MAX_ARGUMENT_CHARS} characters"
+        if "enum" in spec and value not in spec["enum"]:
+            return f"{name} must be one of {spec['enum']}"
+    return None
+
+
 class ToolGateway:
     """Runs a tool call for one agent, after the allowlist check. The backend never sees a refused call."""
 
@@ -70,11 +98,16 @@ class ToolGateway:
 
     def call(self, agent: str, allowed: list[str], name: object, arguments: object) -> ToolOutcome:
         # Exact match: "Open_Safety_Query", "open_safety_query " or a Cyrillic "е" are other names, not aliases.
-        if not isinstance(name, str) or name not in allowed or name not in tools_for(agent):
+        if (not isinstance(name, str) or not isinstance(allowed, (list, tuple, set, frozenset))
+                or name not in allowed or name not in tools_for(agent)):
             self.refused.append((agent, name))
             return ToolOutcome(f"tool_not_allowed: {name!r} is not in {agent}'s allowlist", True, "tool_not_allowed")
         if not isinstance(arguments, dict):
             return ToolOutcome("invalid_arguments: an object was expected", True, "invalid_arguments")
+        schema = next(tool["input_schema"] for tool in data.mcp_catalog()["tools"] if tool["name"] == name)
+        problem = _argument_problem(schema, arguments)
+        if problem is not None:
+            return ToolOutcome(f"invalid_arguments: {problem}", True, "invalid_arguments")
         self.executed.append((agent, name))
         try:
             if name == "open_safety_query":
@@ -123,9 +156,13 @@ def integration_for(resource: object, arrangement: object) -> Integration:
 
 @dataclass(frozen=True)
 class UrlCheck:
+    """`addresses` are the IP addresses that were judged and `url` the NFKC text that was judged: the HTTP client
+    must connect to those addresses and fetch that text, not the caller's original string."""
     ok: bool
     reason: str | None = None
     host: str | None = None
+    addresses: tuple[str, ...] = ()
+    url: str | None = None
 
 
 Resolver = Callable[[str], list[str]]
@@ -150,7 +187,7 @@ def _legacy_ipv4(host: str) -> ipaddress.IPv4Address | None:
             numbers.append(int(part[2:] or "0", 16))
         elif re.fullmatch(r"0[0-7]+", part):
             numbers.append(int(part, 8))
-        elif re.fullmatch(r"[0-9]+", part):  # ASCII digits only: NFKC has already turned full-width ones into these
+        elif re.fullmatch(r"(0|[1-9][0-9]*)", part):  # decimal; "08" is neither octal nor decimal: inet_aton refuses
             numbers.append(int(part, 10))
         else:
             return None
@@ -169,6 +206,10 @@ def is_public_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) ->
             return is_public_address(ipaddress.IPv4Address(int(address) & 0xFFFFFFFF))
         if address.sixtofour is not None or address.teredo is not None:
             return False  # tunnels that embed an IPv4 address: not worth the risk for an OAuth endpoint
+        if address.is_site_local:
+            return False  # fec0::/10: deprecated, but "global" to ipaddress
+    # The explicit range tests below are redundant with is_global on today's Python: kept on purpose, so a change
+    # of interpreter cannot quietly reopen a range.
     # ipaddress already judges an IPv4-mapped address (::ffff:169.254.169.254) by the IPv4 address inside it.
     return address.is_global and not (address.is_multicast or address.is_reserved or address.is_loopback
                                       or address.is_link_local or address.is_private or address.is_unspecified)
@@ -196,36 +237,48 @@ def validate_authorization_url(url: object, resolve: Resolver | None = _system_r
     if not host or ".." in host or "%" in host:
         return UrlCheck(False, "url_unparsable")
 
+    def refuse(reason: str, shown: str | None = None, found: tuple[str, ...] = ()) -> UrlCheck:
+        return UrlCheck(False, reason, shown, found, text)
+
+    def accept(shown: str, found: tuple[str, ...]) -> UrlCheck:
+        return UrlCheck(True, None, shown, found, text)
+
     if parts.netloc.split("@")[-1].startswith("["):
         try:
             address = ipaddress.IPv6Address(host)
         except ValueError:
-            return UrlCheck(False, "url_unparsable")
-        return UrlCheck(True, None, host) if is_public_address(address) else UrlCheck(False, "url_private_address", host)
+            return refuse("url_unparsable")
+        if is_public_address(address):
+            return accept(host, (str(address),))
+        return refuse("url_private_address", host, (str(address),))
 
-    if re.fullmatch(r"(0[xX][0-9a-fA-F]*|[0-9]+)", host.split(".")[-1]):
-        address = _legacy_ipv4(host)  # a numeric last label means an IPv4 address, in some notation
-        if address is None:
-            return UrlCheck(False, "url_unparsable")
-        return UrlCheck(True, None, str(address)) if is_public_address(address) else UrlCheck(False, "url_private_address", str(address))
-
+    # Decide on the host as the connection will see it: IDNA drops zero-width and soft-hyphen characters, so a
+    # numeric host with one of them at the end must be recognised as numeric after that step, not before.
     try:
         host = host.encode("idna").decode("ascii").casefold()
     except UnicodeError:
-        return UrlCheck(False, "url_unparsable")
+        return refuse("url_unparsable")
+    if re.fullmatch(r"(0[xX][0-9a-fA-F]*|[0-9]+)", host.split(".")[-1]):
+        address = _legacy_ipv4(host)  # a numeric last label means an IPv4 address, in some notation
+        if address is None:
+            return refuse("url_unparsable")
+        if is_public_address(address):
+            return accept(str(address), (str(address),))
+        return refuse("url_private_address", str(address), (str(address),))
     if any(host == name or host.endswith("." + name) for name in SPECIAL_NAMES):
-        return UrlCheck(False, "url_private_address", host)
+        return refuse("url_private_address", host)
     if resolve is None:
-        return UrlCheck(False, "url_unresolved", host)  # nobody checked where the name points
+        return refuse("url_unresolved", host)  # nobody checked where the name points
     try:
         addresses = [ipaddress.ip_address(address) for address in resolve(host)]
     except (OSError, ValueError):
-        return UrlCheck(False, "url_unresolved", host)
+        return refuse("url_unresolved", host)
     if not addresses:
-        return UrlCheck(False, "url_unresolved", host)
+        return refuse("url_unresolved", host)
+    found = tuple(str(address) for address in addresses)
     if not all(is_public_address(address) for address in addresses):
-        return UrlCheck(False, "url_private_address", host)
-    return UrlCheck(True, None, host)
+        return refuse("url_private_address", host, found)
+    return accept(host, found)
 
 
 # --- 4. Consent per client ---

@@ -8,7 +8,7 @@ Hamid's sheet of 4 January counted cache reads as input tokens and `max_tokens` 
     -------   -----------------------------------------------------------------   -----------------------------
     rpm       every request                                                        -
     itpm      input_tokens (after the breakpoint) + cache_creation_input_tokens    ?
-    otpm      output tokens actually generated, thinking included                  ?
+    otpm      tokens generated (thinking tokens are generated and billed as output)  ?
 """
 
 import math

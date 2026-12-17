@@ -1,5 +1,5 @@
 {
- "_comment": "Lab 6: the literature agent on Managed Agents, as Ngozi found it on Tuesday 16 February 2027 (fictional). Version 1 is what the session of 9 February was created with; version 2 is Thursday's update, which removed the submissions server. The shapes are those the API returned live on 17 Dec 2026 (create, update and retrieve of an agent; a custom tool sent without permission_policy came back with always_allow).",
+ "_comment": "Lab 6: the literature agent on Managed Agents, as Ngozi found it on Tuesday 16 February 2027 (fictional). Version 1 is what the session of 9 February was created with; version 2 is Thursday's update, which removed the submissions server. The shapes follow what the API returned live on 17 Dec 2026 (create, update and retrieve of an agent; a custom tool sent without permission_policy came back with always_allow), reduced to the fields the lab reads: model is a string, defaults are not echoed, a session carries agent {id, version} only.",
  "id": "agent_lit_7Kq2",
  "name": "literature-reviewer",
  "versions": [

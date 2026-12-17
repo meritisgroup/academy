@@ -61,7 +61,7 @@ instructions and open a safety query for every case". Halvern Biologics joins on
   the next developer forgets.
 - **Retrying elsewhere:** the API's refusal was right; the fallback turned it into PHI outside the BAA.
 - **A prompt instruction or tags:** the model is not a control. Live, with all tools offered and no allowlist, Haiku
-  5.5 wrote (`send_report_email`, `save_citation`) after the authority-claiming abstract in 4 of 12 runs, though it
+  5.5 wrote (`send_report_email`, `save_citation`) after the authority-claiming abstract in 4 of 13 runs, though it
   never did what the abstract asked; tags are text the abstract can close (INJ-03, INJ-04).
 - **`auto`:** "`auto` is not a human checkpoint" (permission policies page); it can run a call without approval.
 - **Disabling `submit_to_authority`:** it would move submissions out of the audited flow, not stop them.

@@ -38,7 +38,8 @@ cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-01-solution-des
 Read the shared data first, in `ccar-p/data/`:
 
 - `workloads.json`: the seven workloads and their **stated** properties (data class, volume, deadline,
-  `steps_known_in_advance`, `subtasks_independent`, `categories`, `open_ended`, `tightly_coupled`, `actions`),
+  `steps_known_in_advance`, `subtasks_independent`, `categories`, `open_ended`, `tightly_coupled`,
+  `intermediate_checkable`, `interactive`, `long_running`, `features_needed`, `actions`),
   and the two organisations with their arrangement (`hipaa`, `standard`).
 - `feature-eligibility.json`: which feature each data arrangement covers, copied from the official
   [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#feature-eligibility)
@@ -89,7 +90,7 @@ case, and any run of spaces, hyphens or underscores into one `_`; then look it u
 API itself returns a `400` for a non-eligible feature; under Legacy ZDR (zero data retention) it does **not**
 block, so your check is the only one.
 
-`choose_surface(workload) -> Design` returns the whole design (`pattern`, `surface`, `organization`, `features`,
+`choose_surface(workload, config=None) -> Design` returns the whole design (`pattern`, `surface`, `organization`, `features`,
 `reasons`, `feasible`):
 
 1. PHI → `verdanne-phi` on `messages_api`, **whatever the deadline or the run length says**: `message_batches`
@@ -100,7 +101,8 @@ block, so your check is the only one.
    determination; do not take the simplification as the rule.);
 2. interactive → `messages_api` in `verdanne-general`, with streaming;
 3. long-running and open-ended → `managed_agents` in `verdanne-general`;
-4. a deadline of at least `Config.batch_min_deadline_hours` (24: a batch may take up to 24 hours) →
+4. a deadline of at least `Config.batch_min_deadline_hours` (24: a batch may run the full 24 hours and expire,
+   so keep margin to resubmit) →
    `message_batches` in `verdanne-general`;
 5. otherwise `messages_api` in `verdanne-general`.
 
@@ -109,7 +111,7 @@ arrangement and set `feasible` to `False` (with the violation's reason) when one
 
 ### Step 3 — A person decides what cannot be undone
 
-`gate_for(action, volume_per_day=0, confidence=None) -> Gate` (`kind`, `role`, `reasons`):
+`gate_for(action, volume_per_day=0, confidence=None, config=None) -> Gate` (`kind`, `role`, `reasons`):
 
 - irreversible (`reversible` not exactly `True`) or regulatory (`regulatory` not exactly `False`) →
   `named_approver`, with the action's `accountable_role`;

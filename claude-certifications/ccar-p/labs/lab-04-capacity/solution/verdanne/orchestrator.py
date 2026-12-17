@@ -76,6 +76,9 @@ def make_brief(worker: object, objective: object, inputs: object, config: Config
             raise ValueError(f"input_not_declared:{name}")
         if not isinstance(value, str) or len(value) > config.brief_value_max_chars:
             raise ValueError(f"brief_too_long:{name}")
+    for name in declared:  # every input the worker declares is needed: a worker with no `product` would guess
+        if name not in inputs:
+            raise ValueError(f"input_missing:{name}")
     brief = Brief(worker, objective.strip(), {name: inputs[name] for name in sorted(inputs)},
                   agents[worker]["output_schema"], tuple(tools_for(worker)))  # tools from the allowlist, always
     if len(render_brief(brief)) > config.brief_max_chars:
@@ -101,7 +104,7 @@ def parse_plan(text: object, config: Config | None = None) -> Plan:
     """Turn the orchestrator's JSON into briefs. A brief that breaks a rule is refused and reported, not fixed."""
     try:
         raw = json.loads(text) if isinstance(text, str) else None
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         raw = None
     if not isinstance(raw, dict) or not isinstance(raw.get("briefs"), list):
         return Plan([], [("?", "plan_unparsable")])
@@ -113,8 +116,12 @@ def parse_plan(text: object, config: Config | None = None) -> Plan:
             if not isinstance(pairs, list) or not all(isinstance(pair, dict) for pair in pairs):
                 raise ValueError("inputs_not_a_mapping")
             names = [pair.get("name") for pair in pairs]
-            if len(names) != len(set(map(str, names))):
+            if not all(isinstance(name, str) for name in names):
+                raise ValueError("input_not_declared")
+            if len(names) != len(set(names)):
                 raise ValueError("input_duplicated")
+            if not isinstance(worker, str):
+                raise ValueError("unknown_worker")
             if worker in seen:
                 raise ValueError("worker_duplicated")
             brief = make_brief(worker, item.get("objective"), {pair.get("name"): pair.get("value") for pair in pairs},

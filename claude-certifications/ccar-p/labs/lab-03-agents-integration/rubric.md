@@ -12,7 +12,7 @@ colleague could verify by reading your ADR alone. 6 of 8 or more: ready for Astr
 | 5 | Skill or MCP is decided per resource | Each resource with its kind and the property that decides it (live, writes), and the PHI organisation's fallback with the eligibility table's date. |
 | 6 | The MCP client's attack surface is named | SSRF in OAuth discovery (the URLs it refuses, decimal and mapped forms included, DNS checked), per-client consent with exact redirect URIs, and the spec version read. |
 | 7 | Retries are safe by construction | The write tool's key: what it is made of, why not the wording or a random value, what a replay returns to the model, with the measured 3 versus 6 queries. |
-| 8 | Costs and limits are stated | Tokens per worker request (brief versus transcript), the price of orchestrator-workers against a single agent, and what the tests do not prove (DNS rebinding between check and use, injection: lab 6). |
+| 8 | Costs and limits are stated | Tokens per worker request (brief versus transcript) and the number of requests orchestrator-workers adds, which is what the lab measures, and what the tests do not prove (DNS rebinding between check and use, injection: lab 6). |
 
 ## A worked "good" excerpt
 

@@ -1,7 +1,7 @@
 {
   "_source": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#feature-eligibility",
   "_checked": "2026-12-17",
-  "_comment": "Subset of the official feature eligibility table, copied as published on the check date. Eligibility changes: re-read the page before relying on a row. 'yes_qualified' = prompts and outputs not stored, a bounded technical artifact retained briefly. Your signed BAA, not this table, is the source of truth for HIPAA coverage. In Claude Managed Agents no feature is eligible for Legacy ZDR or HIPAA readiness, except self-hosted Managed Agents under Legacy ZDR.",
+  "_comment": "Subset of the official feature eligibility table, copied as published on the check date. Eligibility changes: re-read the page before relying on a row. 'yes_qualified' = prompts and outputs not stored, a bounded technical artifact retained briefly. Your signed BAA, not this table, is the source of truth for HIPAA coverage. In Claude Managed Agents no feature is eligible for Legacy ZDR or HIPAA readiness, except self-hosted Managed Agents under Legacy ZDR. Rows not copied (computer use, bash, text editor, 1M context window, browser use, MCP tunnels) fail closed.",
   "_rechecked": "2026-12-17: re-fetched for lab 1, rows unchanged; rows advisor_tool to user_profiles added from the same page. The page's ZDR column covers both Legacy ZDR and Enterprise Frontier Safeguards ZDR (EFS ZDR); the labs model Legacy ZDR only. Under HIPAA readiness the API returns 400 for a non-eligible feature (client-side tools the Details column marks 'not blocked' are accepted but stay outside HIPAA readiness); under ZDR the API does not block, the data simply falls outside the arrangement.",
   "arrangements": ["legacy_zdr", "hipaa", "standard"],
   "aliases": {
@@ -11,7 +11,11 @@
     "self_hosted_managed_agents": "managed_agents_self_hosted",
     "messages": "messages_api",
     "structured_output": "structured_outputs",
-    "skills": "agent_skills"
+    "skills": "agent_skills",
+    "tool_search_tool": "tool_search",
+    "web_search_tool": "web_search",
+    "web_fetch_tool": "web_fetch",
+    "code_execution_tool": "code_execution"
   },
   "features": {
     "messages_api":            {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
@@ -45,6 +49,7 @@
     "async_tools":             {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/messages with the wait tool"},
     "fine_grained_tool_streaming": {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
     "opentelemetry_export":    {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/organizations/telemetry_destinations", "note": "HIPAA organizations can export metadata."},
-    "user_profiles":           {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/user_profiles", "note": "Usable by HIPAA organizations, but not a HIPAA-eligible service: no PHI in profile data."}
+    "user_profiles":           {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/user_profiles", "note": "Usable by HIPAA organizations, but not a HIPAA-eligible service: no PHI in profile data."},
+    "mid_conversation_system_messages": {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages", "note": "The mechanism of per-message effort (beta)."}
   }
 }

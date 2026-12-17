@@ -1,5 +1,5 @@
 {
- "_comment": "Lab 6: the sponsors served from the PHI organisation, their workspaces and limits, as found on 16 February 2027 and as proposed for the second sponsor (fictional). Organisation rate limits are the build tier's, as in traffic-profile.json. Workspace rules from the workspaces page (checked 2026-12-17): a workspace limit can only be lower than the organisation's; an unset workspace limit matches the organisation's; organisation-wide limits always apply, even when workspace limits add up to more; the default workspace's spend limit might not count or stop some usage.",
+ "_comment": "Lab 6: the sponsors served from the PHI organisation, their workspaces and limits, as found on 16 February 2027 and as proposed for the second sponsor (fictional). Organisation rate limits are the build tier's, as in traffic-profile.json. Workspace rules from the workspaces page (checked 2026-12-17): a workspace limit can only lower what applies (a higher value may be stored, but the organisation's is enforced); an unset workspace limit matches the organisation's; organisation-wide limits always apply, even when workspace limits add up to more; the default workspace's spend limit might not count or stop some usage.",
  "_source": "https://platform.claude.com/docs/en/manage-claude/workspaces",
  "_checked": "2026-12-17",
  "organization": "verdanne-phi",

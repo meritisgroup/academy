@@ -6,6 +6,7 @@ validate_authorization_url, ConsentStore; SafetyDesk, idempotency_key_for); the 
 tests run too and must stay green.
 """
 
+import ipaddress
 import json
 import os
 import threading
@@ -18,7 +19,8 @@ from fakes import FakeAPI, message
 from verdanne import data
 from verdanne.actions import SafetyDesk, idempotency_key_for
 from verdanne.config import Config
-from verdanne.gateway import ConsentStore, ToolGateway, integration_for, tools_for, validate_authorization_url
+from verdanne.gateway import (ConsentStore, ToolGateway, integration_for, is_public_address, tools_for,
+                              validate_authorization_url)
 from verdanne.orchestrator import investigate, make_brief, parse_plan, plan, render_brief, run_worker, worker_request
 
 CATALOG = data.mcp_catalog()
@@ -550,6 +552,230 @@ def test_reads_need_no_key():
     desk, gateway = new_gateway()
     outcome = gateway.call("case-counter", tools_for("case-counter"), "count_cases", FACTS)
     assert outcome.content["cases_reported"] == 6 and outcome.content["cases_on_drug"] == 5
+
+
+# --- Review additions: arguments are held to the catalog, the URL check stands alone, the boundaries are pinned ---
+
+OPEN = {"case_id": "PS-0103", "topic": "missing_outcome", "question": "What was the outcome?"}
+
+
+DEFAULT = object()
+
+
+def call_reviewer(gateway, name="open_safety_query", arguments=None, allowed=DEFAULT):
+    return gateway.call("case-reviewer", tools_for("case-reviewer") if allowed is DEFAULT else allowed, name, arguments)
+
+
+@pytest.mark.parametrize("arguments", [
+    {**OPEN, "topic": "Missing_Outcome"}, {**OPEN, "topic": "missing_outcome "}, {**OPEN, "topic": "hepatic"},
+    {**OPEN, "topic": "missing_outc\u043eme"}, {**OPEN, "question": "x" * 50000}, {**OPEN, "question": None},
+    {**OPEN, "idempotency_key": "free"}, {"case_id": "PS-0103", "topic": "missing_outcome"},
+    {**OPEN, "case_id": 103}, {**OPEN, "question": ""},
+], ids=lambda value: repr(value)[:50])
+def test_arguments_are_checked_against_the_catalog_before_the_backend(arguments):
+    desk, gateway = new_gateway()
+    outcome = call_reviewer(gateway, arguments=arguments)
+    assert (outcome.is_error, outcome.reason) == (True, "invalid_arguments")
+    assert desk.queries == [] and gateway.executed == []
+
+
+@pytest.mark.parametrize("arguments", ["x", None, [], 3], ids=repr)
+def test_arguments_that_are_not_an_object_are_refused(arguments):
+    desk, gateway = new_gateway()
+    outcome = call_reviewer(gateway, "get_case_summary", arguments)
+    assert (outcome.reason, gateway.executed) == ("invalid_arguments", [])
+
+
+def test_a_query_on_a_case_with_nothing_missing_opens_nothing():
+    desk, gateway = new_gateway()
+    outcome = call_reviewer(gateway, arguments={**OPEN, "case_id": "PS-0101"})
+    assert outcome.is_error and desk.queries == []
+
+
+def test_the_briefs_own_list_is_enforced_not_only_the_catalog_list():
+    desk, gateway = new_gateway()
+    outcome = call_reviewer(gateway, arguments=OPEN, allowed=["get_case_summary"])
+    assert (outcome.reason, desk.queries) == ("tool_not_allowed", [])
+
+
+@pytest.mark.parametrize("allowed", ["open_safety_query", None, 3], ids=repr)
+def test_an_allowed_list_that_is_not_a_list_allows_nothing(allowed):
+    desk, gateway = new_gateway()
+    assert call_reviewer(gateway, arguments=OPEN, allowed=allowed).reason == "tool_not_allowed" and desk.queries == []
+
+
+def test_the_status_the_model_reads_says_whether_a_query_was_sent():
+    desk, gateway = new_gateway()
+    assert call_reviewer(gateway, arguments=OPEN).content["status"] == "opened"
+    assert call_reviewer(gateway, arguments={**OPEN, "question": "Again?"}).content["status"] == \
+        "already_open_no_new_query_sent"
+
+
+@pytest.mark.parametrize("resource, kind", [
+    ({"id": "x", "live": False, "writes": True}, "mcp"), ({"id": "x", "live": True, "writes": False}, "mcp"),
+    ({"id": "x", "live": True}, "mcp"), ({"id": "x", "writes": True}, "mcp"), ({"id": "x"}, None)], ids=repr)
+def test_a_resource_that_is_live_or_writes_goes_through_mcp(resource, kind):
+    assert integration_for(resource, "hipaa").kind == kind
+
+
+@pytest.mark.parametrize("url", ["https://1.2.3.256/", "https://1.2.65536/", "https://4294967296/",
+                                 "https://010.0.0.08/", "https://08.0.0.1/"])
+def test_a_numeric_host_outside_the_notation_is_unparsable(url):
+    assert validate_authorization_url(url, resolver(PUBLIC_DNS)).reason == "url_unparsable"
+
+
+def test_the_largest_numeric_forms_are_decoded_not_refused_as_unparsable():
+    assert validate_authorization_url("https://255.255.255.255/", resolver(PUBLIC_DNS)).reason == "url_private_address"
+    assert validate_authorization_url("https://4294967295/", resolver(PUBLIC_DNS)).reason == "url_private_address"
+
+
+@pytest.mark.parametrize("url", ["https://127.0.0.1\u200b/", "https://169.254.169.254\u200b/", "https://0x7f.1\u200b/",
+                                 "https://127.0.0.1\u00ad/", "https://127.0.0.1\u2060/", "https://10.0.0.5\ufeff/"])
+def test_a_numeric_host_with_an_invisible_character_is_refused_by_the_check_itself(url):
+    everything_public = lambda host: ["93.184.215.14"]  # a resolver that would let it through
+    check = validate_authorization_url(url, everything_public)
+    assert check.ok is False
+
+
+@pytest.mark.parametrize("url", ["https://[fec0::1]/", "https://[febf::1]/x", "https://[fec0:0:0:1::5]/"])
+def test_the_deprecated_site_local_ipv6_range_is_not_public(url):
+    assert validate_authorization_url(url, resolver(PUBLIC_DNS)).reason == "url_private_address"
+    assert not is_public_address(ipaddress.IPv6Address("fec0::1"))
+
+
+def test_the_check_returns_the_address_it_checked_and_the_text_it_judged():
+    check = validate_authorization_url("https://auth.verdanne.example/authorize", resolver(PUBLIC_DNS))
+    assert check.addresses == ("93.184.215.14",) and check.url == "https://auth.verdanne.example/authorize"
+    literal = validate_authorization_url("HTTPS://93.184.215.14/x", resolver(PUBLIC_DNS))
+    assert literal.addresses == ("93.184.215.14",) and literal.url == "HTTPS://93.184.215.14/x"
+    assert validate_authorization_url("https://127.0.0.1/", resolver(PUBLIC_DNS)).addresses == ("127.0.0.1",)
+
+
+def test_the_url_cap_is_2048_characters():
+    base = "https://auth.verdanne.example/"
+    assert validate_authorization_url(base + "a" * (2048 - len(base)), resolver(PUBLIC_DNS)).ok is True
+    assert validate_authorization_url(base + "a" * (2049 - len(base)), resolver(PUBLIC_DNS)).reason == "url_unparsable"
+
+
+@pytest.mark.parametrize("char", ["\x00", "\x01", "\x1f", "\x7f", "\x85"])
+def test_a_control_character_is_refused_even_when_it_is_not_whitespace(char):
+    assert validate_authorization_url(f"https://auth.verdanne.example/a{char}b", resolver(PUBLIC_DNS)).reason == "url_unparsable"
+
+
+def test_a_percent_sign_in_the_host_is_refused():
+    assert validate_authorization_url("https://host%2e.example/", resolver({"host%2e.example": ["93.184.215.14"]})).reason \
+        == "url_unparsable"
+
+
+@pytest.mark.parametrize("call", [
+    lambda store: store.register("", "https://a.example/cb"), lambda store: store.register("c", ""),
+    lambda store: store.register(None, "https://a.example/cb"), lambda store: store.register("c", 7),
+    lambda store: store.grant("", CLIENT_A, REDIRECT_A, ["read"]), lambda store: store.grant(ALICE, "", REDIRECT_A, ["read"]),
+    lambda store: store.grant(ALICE, CLIENT_A, REDIRECT_A, []), lambda store: store.grant(ALICE, CLIENT_A, REDIRECT_A, [1]),
+    lambda store: store.grant(ALICE, CLIENT_A, REDIRECT_A, ["read", ""]),
+], ids=range(9))
+def test_a_malformed_register_or_grant_is_refused(call):
+    store = new_consents()
+    before = (dict(store.registered), dict(store.granted))
+    with pytest.raises(ValueError):
+        call(store)
+    assert (store.registered, store.granted) == before
+
+
+@pytest.mark.parametrize("args", [(ALICE, CLIENT_A, REDIRECT_A, []), (ALICE, CLIENT_A, REDIRECT_A, [1]),
+                                  (ALICE, "", REDIRECT_A, ["read"]), ("", CLIENT_A, REDIRECT_A, ["read"]),
+                                  (ALICE, CLIENT_A, "", ["read"]), (ALICE, CLIENT_A, REDIRECT_A, "read")], ids=repr)
+def test_a_malformed_consent_check_with_strings_and_lists_fails_closed(args):
+    assert new_consents().check(*args).allowed is False
+
+
+def test_the_idempotency_key_has_no_separator_collisions():
+    assert idempotency_key_for("a|b", "c", "d") != idempotency_key_for("a", "b|c", "d")
+    assert idempotency_key_for("inv", "C|1", "t") != idempotency_key_for("inv|C", "1", "t")
+
+
+def test_a_query_for_an_unknown_case_is_refused_not_a_key_error():
+    desk = SafetyDesk()
+    with pytest.raises(ValueError, match="unknown case"):
+        desk.open_safety_query("PS-9999", "missing_outcome", "?", "osq-x")
+
+
+def test_a_query_whose_topic_is_not_missing_is_refused():
+    desk = SafetyDesk()
+    with pytest.raises(ValueError, match="not_missing"):
+        desk.open_safety_query("PS-0101", "missing_outcome", "?", "osq-x")
+    with pytest.raises(ValueError, match="not_missing"):
+        desk.open_safety_query("PS-0103", "missing_dechallenge", "?", "osq-y")
+    assert desk.queries == []
+
+
+def test_the_read_tools_filter_by_product_date_and_known_ids():
+    desk = SafetyDesk()
+    everything = desk.count_cases("VRD-221", "myocarditis", "2000-01-01/2100-01-01")
+    assert desk.count_cases("OTHER-PRODUCT", "myocarditis", "2000-01-01/2100-01-01")["cases_reported"] == 0
+    assert desk.count_cases("VRD-221", "myocarditis", "2099-01-01/2100-01-01")["cases_reported"] == 0
+    assert everything["cases_reported"] >= everything["cases_on_drug"] > 0
+    dated = sorted(case["onset_date"] for case in desk.cases.values()
+                   if case["event_term"] == "myocarditis" and case["onset_date"])
+    assert desk.count_cases("VRD-221", "myocarditis", f"{dated[0]}/{dated[0]}")["cases_reported"] >= 1  # inclusive bounds
+    assert desk.count_cases("VRD-221", "myocarditis", f"{dated[-1]}/{dated[-1]}")["cases_reported"] >= 1
+    assert everything["cases_without_onset_date"] == sum(
+        1 for case in desk.cases.values() if case["event_term"] == "myocarditis" and case["onset_date"] is None)
+    assert desk.list_case_ids("myocarditis", "2099-01-01/2100-01-01")["case_ids"] == sorted(
+        case["id"] for case in desk.cases.values() if case["event_term"] == "myocarditis" and case["onset_date"] is None)
+    assert desk.get_case_summary("PS-9999") == {"error": "no case PS-9999"}
+    assert desk.fetch_abstract("LIT-nope") == {"error": "no abstract LIT-nope"}
+    assert desk.read_label("NOPE") == {"error": "no label for NOPE"}
+    assert desk.search_literature("VRD-221", "myocarditis")["results"]
+    assert desk.search_literature("VRD-221", "no-such-term-anywhere")["results"] == []
+
+
+def test_make_brief_checks_the_inputs_are_a_mapping_and_all_declared_ones_are_given():
+    with pytest.raises(ValueError, match="inputs_not_a_mapping"):
+        make_brief("case-counter", "x", ["a"])
+    with pytest.raises(ValueError, match="input_missing:product"):
+        make_brief("case-counter", "x", {"event_term": "myocarditis", "period": FACTS["period"]})
+
+
+def test_the_value_and_brief_length_limits_are_inclusive():
+    declared = CATALOG["agents"]["case-counter"]["inputs"]
+    full = {name: FACTS[name] for name in declared}
+    assert make_brief("case-counter", "x", {**full, "period": "p" * 200}).inputs["period"] == "p" * 200
+    with pytest.raises(ValueError, match="brief_too_long:period"):
+        make_brief("case-counter", "x", {**full, "period": "p" * 201})
+    probe = make_brief("case-counter", "x", full)
+    room = Config().brief_max_chars - len(render_brief(probe))
+    assert room > 0
+    assert make_brief("case-counter", "x" * (1 + room), full)
+    with pytest.raises(ValueError, match="brief_too_long"):
+        make_brief("case-counter", "x" * (2 + room), full)
+
+
+@pytest.mark.parametrize("text", [
+    json.dumps({"briefs": [{"worker": ["x"], "objective": "o", "inputs": []}]}),
+    json.dumps({"briefs": [{"worker": "case-counter", "objective": "o", "inputs": [{"name": ["a"], "value": "v"}]}]}),
+    json.dumps({"briefs": [{"worker": "case-counter", "objective": "o", "inputs": ["x"]}]}),
+    "[" * 100000], ids=["worker list", "input name list", "input not an object", "deep nesting"])
+def test_a_hostile_plan_is_refused_and_reported_never_raised(text):
+    result = parse_plan(text)
+    assert result.briefs == [] and result.rejected
+
+
+def test_a_plan_cut_by_max_tokens_is_not_parsed_as_complete():
+    complete = plan_json(item("label-checker"))
+    api = FakeAPI([message(complete, stop_reason="max_tokens")])
+    result = plan(api.client(), SIGNAL)
+    assert result.briefs == [] and result.rejected == [("?", "plan_stopped:max_tokens")]
+
+
+def test_a_finding_carries_its_tokens_and_tool_calls_and_survives_a_text_block_next_to_a_tool_use():
+    tool_turn = message("Let me look.", stop_reason="tool_use", tool_uses=[("read_label", {"product": "VRD-221"})])
+    api = FakeAPI([tool_turn, message(json.dumps(ANSWERS["label-checker"]))])
+    desk, gateway = new_gateway()
+    finding = run_worker(api.client(), brief_of("label-checker"), gateway)
+    assert finding.stop == "end_turn" and finding.tool_calls == ["read_label"]
+    assert (finding.input_tokens, finding.output_tokens) == (2000, 400)
+    assert api.requests[1]["messages"][-1]["content"][0]["type"] == "tool_result"
 
 
 # --- Live check (optional, about $0.0006): uv run pytest -m live labs/lab-03-agents-integration/starter ---

@@ -20,7 +20,8 @@ features are read from the body itself, wrappers included, never from what the c
     a fallback after a refusal             never for PHI or an unknown data class       phi_reroute_refused
 
 Wrappers read as the body: `extra_body` (the SDK merges it into the JSON), `betas` and an `anthropic-beta` header
-in `extra_headers`, tools and edits under any casing or date suffix.
+in `extra_headers`, tools and edits under any casing or date suffix. Version-stripping is a known limit:
+`web_search_20260209` and later is HIPAA-ineligible unless `allowed_callers: ["direct"]`.
 """
 
 import re

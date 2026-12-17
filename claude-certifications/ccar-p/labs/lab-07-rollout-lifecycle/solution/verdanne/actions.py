@@ -13,6 +13,7 @@ both would open a second query that the site must answer.
 """
 
 import hashlib
+import json
 import threading
 from dataclasses import dataclass
 
@@ -33,7 +34,7 @@ def idempotency_key_for(investigation_id: object, case_id: object, topic: object
     parts = [investigation_id, case_id, topic]
     if not all(isinstance(part, str) and part.strip() for part in parts):
         raise ValueError("idempotency_key_missing: investigation, case and topic are all needed")
-    canonical = "|".join(part.strip() for part in parts)
+    canonical = json.dumps([part.strip() for part in parts])  # no separator a value could contain
     return "osq-" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:32]
 
 
@@ -102,6 +103,8 @@ class SafetyDesk:
                 return QueryResult(first.query_id, first.case_id, first.topic, False, "duplicate_effect")
             if case_id not in self.cases:
                 raise ValueError(f"unknown case {case_id!r}")
+            if topic not in {f"missing_{name}" for name in self.cases[case_id]["missing"]}:
+                raise ValueError(f"topic_not_missing: {topic!r} is not a field case {case_id} lists as missing")
             query_id = f"Q-{len(self.queries) + 1:04d}"
             self.queries.append({"query_id": query_id, "case_id": case_id, "topic": topic,
                                  "question": question, "site": self.cases[case_id]["site"],

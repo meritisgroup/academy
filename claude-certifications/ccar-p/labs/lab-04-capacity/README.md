@@ -52,6 +52,10 @@ into `data/traffic-profile.json`:
   message starting `You have reached your specified API usage limits`, or `You have reached your specified
   workspace API usage limits` for a workspace.
 - A **ramp limit** can return 429 (`ramp_limit_exceeded`) after a sharp rise in usage, even under the rate limits.
+  Two scope notes: a Claude Code workspace limit can answer a 429 that carries `retry-after`; on APIs other than
+  Messages (Managed Agents) the spend-cap 429 has no `error_code` and only its `message` differs, so do not match
+  the message in code. SDK 2.22.0 has typed classes for both: `EnforcedSpendLimitReachedError` and
+  `RampLimitExceededError`.
 - When streaming, an error can arrive **after a 200**, as an `error` event; the SDK does not retry it.
 - Batches: up to 100,000 requests or 256 MB, results in **any order** (match them by `custom_id`), result types
   `succeeded`, `errored`, `canceled`, `expired` (only `succeeded` is billed), results kept 29 days. **Not eligible
@@ -149,7 +153,8 @@ batchable. And 10 hours is less than the 24 a batch may take.
 `{"custom_id", "params"}` requests, refusing with `ValueError` before anything is sent: a job `route` does not send
 to `message_batches` (its first reason, e.g. `phi_not_batchable`), `batch_empty`, `batch_too_large` (over
 `Config.batch_max_requests`), `custom_id_invalid:<id>` (not 1 to 64 ASCII letters, digits, `-` or `_`),
-`custom_id_duplicate:<id>`, `param_not_batchable:<name>` (`stream`, `speed`, `fallbacks`), and lab 2's
+`custom_id_duplicate:<id>`, `param_not_batchable:<name>` (`stream`, `speed`, `fallbacks`; the batch page also lists `max_tokens: 0` and
+async-tool results), and lab 2's
 `prefill_not_supported`. The API itself would validate the params only when the whole batch ends.
 
 `join_results(requests, results) -> Joined` (`succeeded`, `resubmit`, `reasons`, `notes`), `results` being the
@@ -255,9 +260,11 @@ such organisation).
 
 ## Going further
 
-- **Priority Tier** commits capacity for a model in exchange for a minimum spend, with its own
-  `anthropic-priority-*` headers ([Service tiers](https://platform.claude.com/docs/en/api/service-tiers)). Which
-  Safety Desk workload, if any, would justify it?
+- **Priority Tier** was a capacity commitment (tokens per minute for a model, 1 to 12 months) with its own
+  `anthropic-priority-*` headers ([Service tiers](https://platform.claude.com/docs/en/api/service-tiers)). It is
+  legacy: no longer sold, and not offered for Haiku 5.5, Sonnet 5.5 or Opus 5.5. If intake needed guaranteed
+  capacity, what would Verdanne ask its account team for, and what would workspace limits and a retry policy do
+  meanwhile?
 - **The Rate Limits API** reads the organisation's and the workspaces' limits and sets workspace limits in code
   ([Rate Limits API](https://platform.claude.com/docs/en/manage-claude/rate-limits-api)). Could Hamid's limits be
   a reviewed file, deployed like code?

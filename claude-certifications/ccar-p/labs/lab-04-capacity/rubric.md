@@ -19,7 +19,7 @@ verify by reading your ADR alone. 6 of 8 or more: ready for Astrid's signature.
 > **Binding limit.** At 09:00 on an audit day intake sends 15 requests a minute: 3,901 input tokens that count
 > (110 uncached per request plus one 2,251-token cache write; 31,514 cache-read tokens do not count) and 1,500
 > output tokens. Against `pv-intake`'s own limits (10 RPM, 12,000 ITPM, 6,000 OTPM, set on 4 January) the ratios are
-> 150 %, 33 % and 25 %: **requests per minute bind first**, the tokens Hamid's sheet worried about are a third used.
+> 150 %, 32.5 % and 25.0 %: **requests per minute bind first**, the tokens Hamid's sheet worried about are a third used.
 > The organisation's Build tier allows 10,000 RPM for Haiku 5.5. *Lever:* set `pv-intake` to 22 RPM, 5,573 ITPM and
 > 2,143 OTPM (30 % headroom at the burst). Owner: Hamid Rahimi.
 > **Spend cap.** A 429 with `enforced_spend_limit_reached` halts every workspace of the organisation at the first

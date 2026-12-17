@@ -53,8 +53,8 @@ is enforced per organisation and is permanent once enabled.
   sub-questions (`workloads.json`). The narrative and the site answers are tightly coupled: split into agents,
   each would need the others' context. Intake and triage have fixed steps: an orchestrator would plan what is
   already known, at a multiple of the cost and latency.
-- **Managed Agents for PHI workloads.** Claude Managed Agents: "HIPAA eligible: No, applies to all Managed Agents
-  sub-features" (feature eligibility table, *API and data retention*, checked 17 Dec 2026). Sessions also persist
+- **Managed Agents for PHI workloads.** Claude Managed Agents: HIPAA eligible "No" (Details: "Applies to all Managed
+  Agents sub-features") (feature eligibility table, *API and data retention*, checked 17 Dec 2026). Sessions also persist
   transcripts until deleted.
 - **Message Batches for the intake backlog.** Batch processing: "HIPAA eligible: No" (same table, same date); in
   `verdanne-phi` the API answers `400`. Independently, the 4-hour triage deadline rules it out: a batch may take

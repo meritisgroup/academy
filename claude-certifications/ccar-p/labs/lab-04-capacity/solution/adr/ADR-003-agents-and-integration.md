@@ -70,10 +70,12 @@ A replay returns the first query id with the status `already_open_no_new_query_s
   random key and 3 with ours; on the retry it reworded all three questions, so a key from the wording would also
   have doubled them.
 - **A bare `created: false` on a replay.** Haiku read it as "the sites may not have received them" and said so.
-- **Validating URLs with `ipaddress` alone.** It rejects `2852039166`, which the system resolver turns into
-  169.254.169.254: a check that falls back to "it is a name" fails open.
+- **Validating URLs with `ipaddress` alone.** It rejects `2852039166`, which a URL parser (browsers) or an
+  `inet_aton`-style resolver (glibc, macOS) turns into 169.254.169.254 (Windows' `getaddrinfo` does not, but the
+  client library might): a check that falls back to "it is a name" fails open.
 - **Consent keyed by user only.** That is the confused deputy of the MCP security best practices (spec
-  2026-07-28): a client that registered itself with its own redirect URI inherits a consent it never got.
+  2026-07-28): a client that registered itself (Dynamic Client Registration, deprecated in the 2026-07-28 spec but still
+  exploitable where supported) with its own redirect URI inherits a consent it never got.
 
 ## Consequences
 

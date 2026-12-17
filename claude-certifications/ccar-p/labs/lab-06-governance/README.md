@@ -82,8 +82,9 @@ The 631 that pass are labs 1 to 5's tests (your starting point is lab 5's soluti
 data. Read the new shared data in `ccar-p/data/`:
 
 - `requests-audit.json`: four request bodies from the log of 4 February, with organisation and data class.
-- `agent-configs/literature-agent.json`: the agent's two versions and three sessions, in the shapes the API returned
-  live; `agent-configs/tool-catalog.json`: what each reachable tool does (read, write, irreversible);
+- `agent-configs/literature-agent.json`: the agent's two versions and three sessions, in shapes that follow what the API
+  returned live, reduced to the fields the lab reads (`model` is a string, defaults are not echoed, a session carries
+  `agent: {id, version}` only); `agent-configs/tool-catalog.json`: what each reachable tool does (read, write, irreversible);
   `agent-configs/session-events.json`: the events of `sesn_lit_0209` from 12 to 15 February (built from the
   documented shapes, not recorded live).
 - `tenants.json`: the organisation's limits, the sponsors and workspaces as found and as proposed.
@@ -112,7 +113,8 @@ Work in `starter/`. Run the tests after each step.
 `features_of(request) -> (features, reasons)` reads the body as the API will receive it: `extra_body` merged in at any
 depth, `betas` and an `anthropic-beta` header in `extra_headers`, `context_management` edits, server tool types,
 `mcp_servers`, `container`, `file_id` blocks, `output_config`, `thinking`, `cache_control`. Names are compared after
-`normalize` (lab 1) and without their version date. `check_request(request, organization, data_class) -> Decision`
+`normalize` (lab 1) and without their version date (a known limit: `web_search_20260209` and later is
+HIPAA-ineligible unless `allowed_callers: ["direct"]`). `check_request(request, organization, data_class) -> Decision`
 (`allowed`, `organization`, `data_class`, `features`, `reasons`):
 
 | Check | Reason |
@@ -238,8 +240,8 @@ uv run pytest labs/lab-06-governance/starter; uv run pytest -m live labs/lab-06-
 cd labs\lab-06-governance\starter; uv run python -m verdanne govern; uv run python -m verdanne inject INJ-02
 ```
 
-On the live API (17 Dec 2026, SDK 2.22.0 for the Messages calls, raw HTTP for Managed Agents, which the pinned SDK
-does not cover; 46 worker runs on Haiku 5.5 in all, $0.049; the live check itself, $0.00054):
+On the live API (17 Dec 2026, SDK 2.22.0 for all calls, `client.beta.agents` and `client.beta.sessions` included,
+which send the beta header `managed-agents-2026-04-01` for you; 46 worker runs on Haiku 5.5 in all, $0.049; the live check itself, $0.00054):
 
 - **The documented defaults hold.** An agent created with a custom tool without `permission_policy` and an MCP
   toolset without `default_config` came back with `always_allow` on the custom tool and `always_ask` on the
