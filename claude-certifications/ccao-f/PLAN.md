@@ -219,6 +219,24 @@ Code execution in claude.ai: not verifiable via this API check (mark it). **Quiz
 independent reference vs rerun; totals by code; PDF page counting; one interested source;
 "are you sure?"; check against the brief point by point; depth of check matches stakes.
 
+**As built (17 Dec 2026), changed by the live check.** The 5.5 models did not make the planned
+mistakes. With code, Haiku 5.5 found Ashby's duplicated week on its own (2 of 2) and asked
+whether the copies were real; without code it refused to add 2,940 rows by hand (the first try,
+at default effort, ran out of tokens). Asked to write the board summary from the dashboard
+totals (duplicate included), it reproduced Ashby +17.9 % in 2 of 2 chats ("two chats agree" is
+real) but flagged the café and refused the 40 % both times. The situation therefore says Claude
+wrote the summary with a list of points to check, and Tomasz cut the list, took the 40 % back
+and computed Greyhaven and the page himself. The claim check found 5 of 5 errors with v1 on
+Haiku (2 runs) and 4 of 5 on Sonnet at effort low (budget: Sonnet ran v1 only); v2's gain is
+quotes and calculations to verify, and a sixth unsupported sentence it found ("spring is when
+compost sells"), at three times the output. The page was the error most missed (2 of 5 checks).
+"Are you sure?" changed 0 of 3 answers. Added material: `q1-2026-by-centre.csv` (growth needs a
+base) and `claim-sheet.md`; the report is a real PDF (`market-report.pdf`, rendered by the
+generator without dependency) so that page counting can be tried. Step 4 uses the two documents
+for independent support (fictional sources cannot be found on the web); web search and Research
+are an optional real-world exercise on judging citations. Live runs: $0.14
+(`tools/check_lab02.py`).
+
 ### Lab 3 — Put each rule in the one layer that reaches the chats that need it
 
 *D5 Configuration and Knowledge Management (12 %) and D3 Product and Model Selection (12 %).

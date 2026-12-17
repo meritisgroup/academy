@@ -1,0 +1,2941 @@
+week,week_commencing,centre,category,units,net_sales_gbp
+1,2027-01-04,Ashby,Bedding plants,617,2800.33
+1,2027-01-04,Ashby,Perennials,230,1913.55
+1,2027-01-04,Ashby,Shrubs,150,2718.63
+1,2027-01-04,Ashby,Trees,26,1339.22
+1,2027-01-04,Ashby,Roses,72,1072.04
+1,2027-01-04,Ashby,Fruit bushes,62,812.25
+1,2027-01-04,Ashby,Houseplants,181,2715.37
+1,2027-01-04,Ashby,Seeds,499,1140.32
+1,2027-01-04,Ashby,Bulbs,396,1548.80
+1,2027-01-04,Ashby,Vegetable plants,322,1040.49
+1,2027-01-04,Ashby,Peat-free compost,205,1594.36
+1,2027-01-04,Ashby,Specialist compost,56,526.58
+1,2027-01-04,Ashby,Bark and mulch,126,892.84
+1,2027-01-04,Ashby,Feed and fertiliser,187,1493.49
+1,2027-01-04,Ashby,Pest and disease control,101,976.23
+1,2027-01-04,Ashby,Hand tools,88,1288.31
+1,2027-01-04,Ashby,Power tools,13,1192.67
+1,2027-01-04,Ashby,Garden furniture,11,2518.37
+1,2027-01-04,Ashby,Barbecues and heating,7,1087.48
+1,2027-01-04,Ashby,Pots and planters,74,1621.08
+1,2027-01-04,Ashby,Watering,85,1046.81
+1,2027-01-04,Ashby,Wild bird care,265,1759.37
+1,2027-01-04,Ashby,Pet supplies,155,1591.50
+1,2027-01-04,Ashby,Aquatics,33,712.31
+1,2027-01-04,Ashby,Gifts and home,225,3056.25
+1,2027-01-04,Ashby,Clothing and footwear,33,1066.04
+1,2027-01-04,Ashby,Café,467,2783.08
+1,2027-01-04,Ashby,Books and stationery,54,509.80
+1,2027-01-04,Brookfold,Bedding plants,584,2638.98
+1,2027-01-04,Brookfold,Perennials,187,1596.72
+1,2027-01-04,Brookfold,Shrubs,102,2212.42
+1,2027-01-04,Brookfold,Trees,25,1236.43
+1,2027-01-04,Brookfold,Roses,77,1061.84
+1,2027-01-04,Brookfold,Fruit bushes,67,829.94
+1,2027-01-04,Brookfold,Houseplants,126,2066.86
+1,2027-01-04,Brookfold,Seeds,403,1037.37
+1,2027-01-04,Brookfold,Bulbs,266,1027.04
+1,2027-01-04,Brookfold,Vegetable plants,368,1298.03
+1,2027-01-04,Brookfold,Peat-free compost,229,1878.30
+1,2027-01-04,Brookfold,Specialist compost,52,496.43
+1,2027-01-04,Brookfold,Bark and mulch,114,841.95
+1,2027-01-04,Brookfold,Feed and fertiliser,121,1042.37
+1,2027-01-04,Brookfold,Pest and disease control,95,879.41
+1,2027-01-04,Brookfold,Hand tools,78,1240.33
+1,2027-01-04,Brookfold,Power tools,10,851.85
+1,2027-01-04,Brookfold,Garden furniture,8,2136.32
+1,2027-01-04,Brookfold,Barbecues and heating,5,737.73
+1,2027-01-04,Brookfold,Pots and planters,82,1574.00
+1,2027-01-04,Brookfold,Watering,81,1071.19
+1,2027-01-04,Brookfold,Wild bird care,167,1278.47
+1,2027-01-04,Brookfold,Pet supplies,169,1693.94
+1,2027-01-04,Brookfold,Aquatics,37,694.19
+1,2027-01-04,Brookfold,Gifts and home,184,2347.12
+1,2027-01-04,Brookfold,Clothing and footwear,32,989.96
+1,2027-01-04,Brookfold,Café,409,2635.48
+1,2027-01-04,Brookfold,Books and stationery,36,310.51
+1,2027-01-04,Castlemere,Bedding plants,604,2793.96
+1,2027-01-04,Castlemere,Perennials,234,2145.46
+1,2027-01-04,Castlemere,Shrubs,148,2954.10
+1,2027-01-04,Castlemere,Trees,31,1662.23
+1,2027-01-04,Castlemere,Roses,101,1566.48
+1,2027-01-04,Castlemere,Fruit bushes,81,1084.91
+1,2027-01-04,Castlemere,Houseplants,200,2924.19
+1,2027-01-04,Castlemere,Seeds,605,1606.12
+1,2027-01-04,Castlemere,Bulbs,421,1824.68
+1,2027-01-04,Castlemere,Vegetable plants,428,1430.95
+1,2027-01-04,Castlemere,Peat-free compost,315,2744.58
+1,2027-01-04,Castlemere,Specialist compost,75,651.38
+1,2027-01-04,Castlemere,Bark and mulch,165,1138.55
+1,2027-01-04,Castlemere,Feed and fertiliser,241,1868.45
+1,2027-01-04,Castlemere,Pest and disease control,102,1018.84
+1,2027-01-04,Castlemere,Hand tools,131,1801.49
+1,2027-01-04,Castlemere,Power tools,14,1201.96
+1,2027-01-04,Castlemere,Garden furniture,15,3690.45
+1,2027-01-04,Castlemere,Barbecues and heating,8,1258.17
+1,2027-01-04,Castlemere,Pots and planters,90,1865.61
+1,2027-01-04,Castlemere,Watering,95,1145.56
+1,2027-01-04,Castlemere,Wild bird care,249,1847.79
+1,2027-01-04,Castlemere,Pet supplies,176,1883.06
+1,2027-01-04,Castlemere,Aquatics,57,1214.97
+1,2027-01-04,Castlemere,Gifts and home,263,3590.07
+1,2027-01-04,Castlemere,Clothing and footwear,41,1270.47
+1,2027-01-04,Castlemere,Café,601,4010.92
+1,2027-01-04,Castlemere,Books and stationery,48,473.52
+1,2027-01-04,Dunhill,Bedding plants,356,1737.88
+1,2027-01-04,Dunhill,Perennials,153,1282.47
+1,2027-01-04,Dunhill,Shrubs,77,1530.61
+1,2027-01-04,Dunhill,Trees,18,944.81
+1,2027-01-04,Dunhill,Roses,50,764.68
+1,2027-01-04,Dunhill,Fruit bushes,43,534.26
+1,2027-01-04,Dunhill,Houseplants,112,1912.58
+1,2027-01-04,Dunhill,Seeds,447,1070.99
+1,2027-01-04,Dunhill,Bulbs,241,878.36
+1,2027-01-04,Dunhill,Vegetable plants,212,788.71
+1,2027-01-04,Dunhill,Peat-free compost,186,1404.99
+1,2027-01-04,Dunhill,Specialist compost,51,488.69
+1,2027-01-04,Dunhill,Bark and mulch,87,601.07
+1,2027-01-04,Dunhill,Feed and fertiliser,138,1077.43
+1,2027-01-04,Dunhill,Pest and disease control,71,720.95
+1,2027-01-04,Dunhill,Hand tools,65,1062.71
+1,2027-01-04,Dunhill,Power tools,8,733.10
+1,2027-01-04,Dunhill,Garden furniture,6,1441.71
+1,2027-01-04,Dunhill,Barbecues and heating,4,631.61
+1,2027-01-04,Dunhill,Pots and planters,54,998.24
+1,2027-01-04,Dunhill,Watering,59,763.21
+1,2027-01-04,Dunhill,Wild bird care,135,977.54
+1,2027-01-04,Dunhill,Pet supplies,87,1003.07
+1,2027-01-04,Dunhill,Aquatics,29,565.33
+1,2027-01-04,Dunhill,Gifts and home,123,1551.84
+1,2027-01-04,Dunhill,Clothing and footwear,28,858.28
+1,2027-01-04,Dunhill,Café,453,2730.70
+1,2027-01-04,Dunhill,Books and stationery,35,284.36
+1,2027-01-04,Eastwick,Bedding plants,456,2062.40
+1,2027-01-04,Eastwick,Perennials,247,2209.16
+1,2027-01-04,Eastwick,Shrubs,97,1905.37
+1,2027-01-04,Eastwick,Trees,29,1471.68
+1,2027-01-04,Eastwick,Roses,93,1460.97
+1,2027-01-04,Eastwick,Fruit bushes,50,677.24
+1,2027-01-04,Eastwick,Houseplants,192,2879.67
+1,2027-01-04,Eastwick,Seeds,515,1369.91
+1,2027-01-04,Eastwick,Bulbs,267,1063.08
+1,2027-01-04,Eastwick,Vegetable plants,310,1150.31
+1,2027-01-04,Eastwick,Peat-free compost,245,1950.88
+1,2027-01-04,Eastwick,Specialist compost,88,742.46
+1,2027-01-04,Eastwick,Bark and mulch,105,676.38
+1,2027-01-04,Eastwick,Feed and fertiliser,155,1155.42
+1,2027-01-04,Eastwick,Pest and disease control,93,888.56
+1,2027-01-04,Eastwick,Hand tools,73,1005.49
+1,2027-01-04,Eastwick,Power tools,11,1040.99
+1,2027-01-04,Eastwick,Garden furniture,9,2093.10
+1,2027-01-04,Eastwick,Barbecues and heating,6,967.26
+1,2027-01-04,Eastwick,Pots and planters,96,1765.40
+1,2027-01-04,Eastwick,Watering,73,862.13
+1,2027-01-04,Eastwick,Wild bird care,214,1565.05
+1,2027-01-04,Eastwick,Pet supplies,119,1410.04
+1,2027-01-04,Eastwick,Aquatics,43,894.11
+1,2027-01-04,Eastwick,Gifts and home,152,2084.11
+1,2027-01-04,Eastwick,Clothing and footwear,38,1035.18
+1,2027-01-04,Eastwick,Café,649,3945.90
+1,2027-01-04,Eastwick,Books and stationery,47,424.10
+1,2027-01-04,Fenmoor,Bedding plants,468,1995.06
+1,2027-01-04,Fenmoor,Perennials,202,1908.67
+1,2027-01-04,Fenmoor,Shrubs,104,1931.38
+1,2027-01-04,Fenmoor,Trees,23,1185.91
+1,2027-01-04,Fenmoor,Roses,66,1058.78
+1,2027-01-04,Fenmoor,Fruit bushes,55,682.82
+1,2027-01-04,Fenmoor,Houseplants,153,2328.38
+1,2027-01-04,Fenmoor,Seeds,490,1242.26
+1,2027-01-04,Fenmoor,Bulbs,212,929.15
+1,2027-01-04,Fenmoor,Vegetable plants,240,851.85
+1,2027-01-04,Fenmoor,Peat-free compost,192,1556.29
+1,2027-01-04,Fenmoor,Specialist compost,46,433.02
+1,2027-01-04,Fenmoor,Bark and mulch,126,803.25
+1,2027-01-04,Fenmoor,Feed and fertiliser,126,1017.86
+1,2027-01-04,Fenmoor,Pest and disease control,58,631.67
+1,2027-01-04,Fenmoor,Hand tools,62,1016.92
+1,2027-01-04,Fenmoor,Power tools,10,985.17
+1,2027-01-04,Fenmoor,Garden furniture,10,2353.94
+1,2027-01-04,Fenmoor,Barbecues and heating,7,989.61
+1,2027-01-04,Fenmoor,Pots and planters,89,1663.54
+1,2027-01-04,Fenmoor,Watering,57,773.02
+1,2027-01-04,Fenmoor,Wild bird care,153,1145.79
+1,2027-01-04,Fenmoor,Pet supplies,146,1513.68
+1,2027-01-04,Fenmoor,Aquatics,36,770.21
+1,2027-01-04,Fenmoor,Gifts and home,182,2240.98
+1,2027-01-04,Fenmoor,Clothing and footwear,29,919.53
+1,2027-01-04,Fenmoor,Café,382,2268.50
+1,2027-01-04,Fenmoor,Books and stationery,40,370.88
+1,2027-01-04,Greyhaven,Bedding plants,587,2810.06
+1,2027-01-04,Greyhaven,Perennials,191,1670.98
+1,2027-01-04,Greyhaven,Shrubs,111,2247.66
+1,2027-01-04,Greyhaven,Trees,19,967.17
+1,2027-01-04,Greyhaven,Roses,82,1273.00
+1,2027-01-04,Greyhaven,Fruit bushes,56,687.14
+1,2027-01-04,Greyhaven,Houseplants,136,2143.97
+1,2027-01-04,Greyhaven,Seeds,515,1184.11
+1,2027-01-04,Greyhaven,Bulbs,219,960.20
+1,2027-01-04,Greyhaven,Vegetable plants,360,1189.92
+1,2027-01-04,Greyhaven,Peat-free compost,201,1530.48
+1,2027-01-04,Greyhaven,Specialist compost,83,680.89
+1,2027-01-04,Greyhaven,Bark and mulch,142,912.53
+1,2027-01-04,Greyhaven,Feed and fertiliser,149,1263.23
+1,2027-01-04,Greyhaven,Pest and disease control,80,822.62
+1,2027-01-04,Greyhaven,Hand tools,76,1160.01
+1,2027-01-04,Greyhaven,Power tools,10,825.17
+1,2027-01-04,Greyhaven,Garden furniture,11,2508.10
+1,2027-01-04,Greyhaven,Barbecues and heating,7,1009.83
+1,2027-01-04,Greyhaven,Pots and planters,69,1338.64
+1,2027-01-04,Greyhaven,Watering,60,828.32
+1,2027-01-04,Greyhaven,Wild bird care,176,1177.39
+1,2027-01-04,Greyhaven,Pet supplies,127,1365.54
+1,2027-01-04,Greyhaven,Aquatics,45,815.36
+1,2027-01-04,Greyhaven,Gifts and home,181,2366.80
+1,2027-01-04,Greyhaven,Clothing and footwear,30,891.42
+1,2027-01-04,Greyhaven,Café,505,3444.90
+1,2027-01-04,Greyhaven,Books and stationery,36,312.84
+1,2027-01-04,Hollin,Bedding plants,454,1843.09
+1,2027-01-04,Hollin,Perennials,145,1371.61
+1,2027-01-04,Hollin,Shrubs,90,1872.37
+1,2027-01-04,Hollin,Trees,18,930.76
+1,2027-01-04,Hollin,Roses,52,857.22
+1,2027-01-04,Hollin,Fruit bushes,52,722.30
+1,2027-01-04,Hollin,Houseplants,131,2166.65
+1,2027-01-04,Hollin,Seeds,337,876.29
+1,2027-01-04,Hollin,Bulbs,264,1082.47
+1,2027-01-04,Hollin,Vegetable plants,240,901.87
+1,2027-01-04,Hollin,Peat-free compost,168,1287.75
+1,2027-01-04,Hollin,Specialist compost,46,427.40
+1,2027-01-04,Hollin,Bark and mulch,97,727.32
+1,2027-01-04,Hollin,Feed and fertiliser,107,847.40
+1,2027-01-04,Hollin,Pest and disease control,54,560.97
+1,2027-01-04,Hollin,Hand tools,65,961.59
+1,2027-01-04,Hollin,Power tools,9,863.14
+1,2027-01-04,Hollin,Garden furniture,9,2030.51
+1,2027-01-04,Hollin,Barbecues and heating,4,607.95
+1,2027-01-04,Hollin,Pots and planters,78,1557.58
+1,2027-01-04,Hollin,Watering,78,920.21
+1,2027-01-04,Hollin,Wild bird care,160,1168.86
+1,2027-01-04,Hollin,Pet supplies,105,1088.76
+1,2027-01-04,Hollin,Aquatics,32,615.46
+1,2027-01-04,Hollin,Gifts and home,163,2112.75
+1,2027-01-04,Hollin,Clothing and footwear,30,952.73
+1,2027-01-04,Hollin,Café,389,2329.36
+1,2027-01-04,Hollin,Books and stationery,30,294.70
+2,2027-01-11,Ashby,Bedding plants,442,2184.89
+2,2027-01-11,Ashby,Perennials,226,2194.99
+2,2027-01-11,Ashby,Shrubs,110,2067.14
+2,2027-01-11,Ashby,Trees,25,1162.50
+2,2027-01-11,Ashby,Roses,84,1179.88
+2,2027-01-11,Ashby,Fruit bushes,52,689.30
+2,2027-01-11,Ashby,Houseplants,170,2983.86
+2,2027-01-11,Ashby,Seeds,440,1121.48
+2,2027-01-11,Ashby,Bulbs,243,1018.31
+2,2027-01-11,Ashby,Vegetable plants,393,1368.09
+2,2027-01-11,Ashby,Peat-free compost,286,2158.13
+2,2027-01-11,Ashby,Specialist compost,67,580.79
+2,2027-01-11,Ashby,Bark and mulch,141,958.60
+2,2027-01-11,Ashby,Feed and fertiliser,144,1229.42
+2,2027-01-11,Ashby,Pest and disease control,78,841.98
+2,2027-01-11,Ashby,Hand tools,72,1106.77
+2,2027-01-11,Ashby,Power tools,11,986.53
+2,2027-01-11,Ashby,Garden furniture,10,2665.80
+2,2027-01-11,Ashby,Barbecues and heating,7,1149.28
+2,2027-01-11,Ashby,Pots and planters,85,1737.62
+2,2027-01-11,Ashby,Watering,104,1241.98
+2,2027-01-11,Ashby,Wild bird care,239,1553.09
+2,2027-01-11,Ashby,Pet supplies,151,1820.03
+2,2027-01-11,Ashby,Aquatics,33,696.03
+2,2027-01-11,Ashby,Gifts and home,175,2212.33
+2,2027-01-11,Ashby,Clothing and footwear,35,1101.52
+2,2027-01-11,Ashby,Café,448,3129.88
+2,2027-01-11,Ashby,Books and stationery,49,477.63
+2,2027-01-11,Brookfold,Bedding plants,498,2339.88
+2,2027-01-11,Brookfold,Perennials,211,1866.17
+2,2027-01-11,Brookfold,Shrubs,97,2061.58
+2,2027-01-11,Brookfold,Trees,18,879.94
+2,2027-01-11,Brookfold,Roses,76,1128.00
+2,2027-01-11,Brookfold,Fruit bushes,64,804.65
+2,2027-01-11,Brookfold,Houseplants,127,1952.80
+2,2027-01-11,Brookfold,Seeds,531,1281.88
+2,2027-01-11,Brookfold,Bulbs,309,1271.83
+2,2027-01-11,Brookfold,Vegetable plants,325,1209.64
+2,2027-01-11,Brookfold,Peat-free compost,222,1602.94
+2,2027-01-11,Brookfold,Specialist compost,53,493.84
+2,2027-01-11,Brookfold,Bark and mulch,93,676.91
+2,2027-01-11,Brookfold,Feed and fertiliser,121,1015.39
+2,2027-01-11,Brookfold,Pest and disease control,68,735.89
+2,2027-01-11,Brookfold,Hand tools,83,1130.14
+2,2027-01-11,Brookfold,Power tools,12,1021.41
+2,2027-01-11,Brookfold,Garden furniture,11,2565.39
+2,2027-01-11,Brookfold,Barbecues and heating,7,1001.14
+2,2027-01-11,Brookfold,Pots and planters,71,1482.47
+2,2027-01-11,Brookfold,Watering,85,1043.77
+2,2027-01-11,Brookfold,Wild bird care,189,1303.14
+2,2027-01-11,Brookfold,Pet supplies,137,1616.30
+2,2027-01-11,Brookfold,Aquatics,28,609.66
+2,2027-01-11,Brookfold,Gifts and home,151,1927.33
+2,2027-01-11,Brookfold,Clothing and footwear,27,748.99
+2,2027-01-11,Brookfold,Café,417,2667.43
+2,2027-01-11,Brookfold,Books and stationery,35,324.64
+2,2027-01-11,Castlemere,Bedding plants,715,3449.90
+2,2027-01-11,Castlemere,Perennials,329,2950.86
+2,2027-01-11,Castlemere,Shrubs,156,3283.76
+2,2027-01-11,Castlemere,Trees,30,1645.93
+2,2027-01-11,Castlemere,Roses,96,1542.05
+2,2027-01-11,Castlemere,Fruit bushes,89,1105.56
+2,2027-01-11,Castlemere,Houseplants,177,2832.17
+2,2027-01-11,Castlemere,Seeds,703,1805.00
+2,2027-01-11,Castlemere,Bulbs,370,1432.78
+2,2027-01-11,Castlemere,Vegetable plants,448,1563.20
+2,2027-01-11,Castlemere,Peat-free compost,267,2218.57
+2,2027-01-11,Castlemere,Specialist compost,85,723.18
+2,2027-01-11,Castlemere,Bark and mulch,131,979.71
+2,2027-01-11,Castlemere,Feed and fertiliser,164,1410.81
+2,2027-01-11,Castlemere,Pest and disease control,98,1009.06
+2,2027-01-11,Castlemere,Hand tools,100,1350.34
+2,2027-01-11,Castlemere,Power tools,13,1101.98
+2,2027-01-11,Castlemere,Garden furniture,15,3593.88
+2,2027-01-11,Castlemere,Barbecues and heating,10,1430.42
+2,2027-01-11,Castlemere,Pots and planters,121,2366.12
+2,2027-01-11,Castlemere,Watering,103,1316.39
+2,2027-01-11,Castlemere,Wild bird care,247,1880.61
+2,2027-01-11,Castlemere,Pet supplies,145,1622.98
+2,2027-01-11,Castlemere,Aquatics,56,1067.41
+2,2027-01-11,Castlemere,Gifts and home,286,3479.07
+2,2027-01-11,Castlemere,Clothing and footwear,47,1374.25
+2,2027-01-11,Castlemere,Café,628,3729.39
+2,2027-01-11,Castlemere,Books and stationery,53,433.19
+2,2027-01-11,Dunhill,Bedding plants,353,1705.70
+2,2027-01-11,Dunhill,Perennials,148,1426.02
+2,2027-01-11,Dunhill,Shrubs,82,1524.10
+2,2027-01-11,Dunhill,Trees,18,836.89
+2,2027-01-11,Dunhill,Roses,67,979.90
+2,2027-01-11,Dunhill,Fruit bushes,44,535.64
+2,2027-01-11,Dunhill,Houseplants,115,1683.71
+2,2027-01-11,Dunhill,Seeds,336,907.82
+2,2027-01-11,Dunhill,Bulbs,230,958.32
+2,2027-01-11,Dunhill,Vegetable plants,210,747.67
+2,2027-01-11,Dunhill,Peat-free compost,147,1235.95
+2,2027-01-11,Dunhill,Specialist compost,60,493.31
+2,2027-01-11,Dunhill,Bark and mulch,77,572.37
+2,2027-01-11,Dunhill,Feed and fertiliser,120,942.09
+2,2027-01-11,Dunhill,Pest and disease control,62,617.18
+2,2027-01-11,Dunhill,Hand tools,50,757.35
+2,2027-01-11,Dunhill,Power tools,8,664.95
+2,2027-01-11,Dunhill,Garden furniture,7,1905.11
+2,2027-01-11,Dunhill,Barbecues and heating,5,818.36
+2,2027-01-11,Dunhill,Pots and planters,55,1189.33
+2,2027-01-11,Dunhill,Watering,54,766.37
+2,2027-01-11,Dunhill,Wild bird care,140,929.86
+2,2027-01-11,Dunhill,Pet supplies,118,1343.55
+2,2027-01-11,Dunhill,Aquatics,32,649.20
+2,2027-01-11,Dunhill,Gifts and home,112,1428.70
+2,2027-01-11,Dunhill,Clothing and footwear,25,755.75
+2,2027-01-11,Dunhill,Café,328,2275.47
+2,2027-01-11,Dunhill,Books and stationery,36,322.05
+2,2027-01-11,Eastwick,Bedding plants,412,1919.47
+2,2027-01-11,Eastwick,Perennials,208,2019.69
+2,2027-01-11,Eastwick,Shrubs,102,2123.14
+2,2027-01-11,Eastwick,Trees,24,1281.09
+2,2027-01-11,Eastwick,Roses,91,1234.04
+2,2027-01-11,Eastwick,Fruit bushes,66,904.99
+2,2027-01-11,Eastwick,Houseplants,162,2619.26
+2,2027-01-11,Eastwick,Seeds,515,1192.21
+2,2027-01-11,Eastwick,Bulbs,336,1372.66
+2,2027-01-11,Eastwick,Vegetable plants,300,1042.16
+2,2027-01-11,Eastwick,Peat-free compost,186,1490.99
+2,2027-01-11,Eastwick,Specialist compost,60,561.41
+2,2027-01-11,Eastwick,Bark and mulch,112,844.63
+2,2027-01-11,Eastwick,Feed and fertiliser,159,1149.63
+2,2027-01-11,Eastwick,Pest and disease control,75,678.56
+2,2027-01-11,Eastwick,Hand tools,76,1196.36
+2,2027-01-11,Eastwick,Power tools,12,1170.38
+2,2027-01-11,Eastwick,Garden furniture,7,1847.14
+2,2027-01-11,Eastwick,Barbecues and heating,6,910.67
+2,2027-01-11,Eastwick,Pots and planters,89,1736.46
+2,2027-01-11,Eastwick,Watering,84,1034.77
+2,2027-01-11,Eastwick,Wild bird care,180,1257.24
+2,2027-01-11,Eastwick,Pet supplies,125,1470.84
+2,2027-01-11,Eastwick,Aquatics,50,920.17
+2,2027-01-11,Eastwick,Gifts and home,147,2028.50
+2,2027-01-11,Eastwick,Clothing and footwear,32,1050.66
+2,2027-01-11,Eastwick,Café,542,3394.49
+2,2027-01-11,Eastwick,Books and stationery,41,392.02
+2,2027-01-11,Fenmoor,Bedding plants,504,2228.36
+2,2027-01-11,Fenmoor,Perennials,197,1635.98
+2,2027-01-11,Fenmoor,Shrubs,77,1522.48
+2,2027-01-11,Fenmoor,Trees,22,1139.78
+2,2027-01-11,Fenmoor,Roses,61,942.89
+2,2027-01-11,Fenmoor,Fruit bushes,60,755.29
+2,2027-01-11,Fenmoor,Houseplants,116,1729.52
+2,2027-01-11,Fenmoor,Seeds,374,849.03
+2,2027-01-11,Fenmoor,Bulbs,329,1191.04
+2,2027-01-11,Fenmoor,Vegetable plants,346,1159.54
+2,2027-01-11,Fenmoor,Peat-free compost,147,1223.02
+2,2027-01-11,Fenmoor,Specialist compost,50,447.44
+2,2027-01-11,Fenmoor,Bark and mulch,94,601.79
+2,2027-01-11,Fenmoor,Feed and fertiliser,127,953.21
+2,2027-01-11,Fenmoor,Pest and disease control,67,685.09
+2,2027-01-11,Fenmoor,Hand tools,57,814.95
+2,2027-01-11,Fenmoor,Power tools,10,935.90
+2,2027-01-11,Fenmoor,Garden furniture,8,2031.85
+2,2027-01-11,Fenmoor,Barbecues and heating,7,988.60
+2,2027-01-11,Fenmoor,Pots and planters,67,1314.79
+2,2027-01-11,Fenmoor,Watering,62,792.76
+2,2027-01-11,Fenmoor,Wild bird care,154,1011.93
+2,2027-01-11,Fenmoor,Pet supplies,147,1521.46
+2,2027-01-11,Fenmoor,Aquatics,29,615.32
+2,2027-01-11,Fenmoor,Gifts and home,131,1621.44
+2,2027-01-11,Fenmoor,Clothing and footwear,30,926.18
+2,2027-01-11,Fenmoor,Café,434,2657.77
+2,2027-01-11,Fenmoor,Books and stationery,41,332.27
+2,2027-01-11,Greyhaven,Bedding plants,505,2424.91
+2,2027-01-11,Greyhaven,Perennials,192,1874.33
+2,2027-01-11,Greyhaven,Shrubs,110,2016.05
+2,2027-01-11,Greyhaven,Trees,26,1281.29
+2,2027-01-11,Greyhaven,Roses,80,1228.20
+2,2027-01-11,Greyhaven,Fruit bushes,55,744.47
+2,2027-01-11,Greyhaven,Houseplants,138,2163.45
+2,2027-01-11,Greyhaven,Seeds,453,1113.81
+2,2027-01-11,Greyhaven,Bulbs,236,934.23
+2,2027-01-11,Greyhaven,Vegetable plants,342,1088.85
+2,2027-01-11,Greyhaven,Peat-free compost,232,1868.53
+2,2027-01-11,Greyhaven,Specialist compost,77,663.98
+2,2027-01-11,Greyhaven,Bark and mulch,110,810.77
+2,2027-01-11,Greyhaven,Feed and fertiliser,145,1208.55
+2,2027-01-11,Greyhaven,Pest and disease control,92,833.92
+2,2027-01-11,Greyhaven,Hand tools,81,1133.04
+2,2027-01-11,Greyhaven,Power tools,12,993.52
+2,2027-01-11,Greyhaven,Garden furniture,12,2766.98
+2,2027-01-11,Greyhaven,Barbecues and heating,7,971.19
+2,2027-01-11,Greyhaven,Pots and planters,95,1726.48
+2,2027-01-11,Greyhaven,Watering,83,1026.51
+2,2027-01-11,Greyhaven,Wild bird care,177,1194.08
+2,2027-01-11,Greyhaven,Pet supplies,128,1295.69
+2,2027-01-11,Greyhaven,Aquatics,41,779.74
+2,2027-01-11,Greyhaven,Gifts and home,198,2641.69
+2,2027-01-11,Greyhaven,Clothing and footwear,27,760.43
+2,2027-01-11,Greyhaven,Café,479,2894.80
+2,2027-01-11,Greyhaven,Books and stationery,39,337.48
+2,2027-01-11,Hollin,Bedding plants,461,2136.41
+2,2027-01-11,Hollin,Perennials,150,1436.99
+2,2027-01-11,Hollin,Shrubs,72,1395.93
+2,2027-01-11,Hollin,Trees,15,768.64
+2,2027-01-11,Hollin,Roses,58,825.54
+2,2027-01-11,Hollin,Fruit bushes,46,577.48
+2,2027-01-11,Hollin,Houseplants,125,2149.74
+2,2027-01-11,Hollin,Seeds,358,829.27
+2,2027-01-11,Hollin,Bulbs,252,968.94
+2,2027-01-11,Hollin,Vegetable plants,300,1123.86
+2,2027-01-11,Hollin,Peat-free compost,165,1195.28
+2,2027-01-11,Hollin,Specialist compost,50,487.39
+2,2027-01-11,Hollin,Bark and mulch,104,665.76
+2,2027-01-11,Hollin,Feed and fertiliser,99,832.32
+2,2027-01-11,Hollin,Pest and disease control,70,672.20
+2,2027-01-11,Hollin,Hand tools,58,881.89
+2,2027-01-11,Hollin,Power tools,8,743.23
+2,2027-01-11,Hollin,Garden furniture,6,1534.43
+2,2027-01-11,Hollin,Barbecues and heating,6,950.84
+2,2027-01-11,Hollin,Pots and planters,62,1211.43
+2,2027-01-11,Hollin,Watering,70,847.20
+2,2027-01-11,Hollin,Wild bird care,165,1252.09
+2,2027-01-11,Hollin,Pet supplies,116,1356.43
+2,2027-01-11,Hollin,Aquatics,34,733.69
+2,2027-01-11,Hollin,Gifts and home,153,1937.10
+2,2027-01-11,Hollin,Clothing and footwear,25,758.11
+2,2027-01-11,Hollin,Café,422,2887.84
+2,2027-01-11,Hollin,Books and stationery,42,363.00
+3,2027-01-18,Ashby,Bedding plants,624,3072.83
+3,2027-01-18,Ashby,Perennials,306,2641.66
+3,2027-01-18,Ashby,Shrubs,137,2711.49
+3,2027-01-18,Ashby,Trees,27,1446.09
+3,2027-01-18,Ashby,Roses,88,1263.29
+3,2027-01-18,Ashby,Fruit bushes,82,1033.96
+3,2027-01-18,Ashby,Houseplants,215,3143.40
+3,2027-01-18,Ashby,Seeds,614,1376.77
+3,2027-01-18,Ashby,Bulbs,334,1330.10
+3,2027-01-18,Ashby,Vegetable plants,348,1307.82
+3,2027-01-18,Ashby,Peat-free compost,268,2151.70
+3,2027-01-18,Ashby,Specialist compost,74,650.84
+3,2027-01-18,Ashby,Bark and mulch,138,888.09
+3,2027-01-18,Ashby,Feed and fertiliser,196,1509.88
+3,2027-01-18,Ashby,Pest and disease control,81,800.08
+3,2027-01-18,Ashby,Hand tools,93,1461.17
+3,2027-01-18,Ashby,Power tools,12,1172.97
+3,2027-01-18,Ashby,Garden furniture,13,2925.15
+3,2027-01-18,Ashby,Barbecues and heating,6,911.12
+3,2027-01-18,Ashby,Pots and planters,109,1976.98
+3,2027-01-18,Ashby,Watering,69,953.63
+3,2027-01-18,Ashby,Wild bird care,240,1686.33
+3,2027-01-18,Ashby,Pet supplies,206,2077.52
+3,2027-01-18,Ashby,Aquatics,47,874.60
+3,2027-01-18,Ashby,Gifts and home,212,2924.23
+3,2027-01-18,Ashby,Clothing and footwear,43,1180.71
+3,2027-01-18,Ashby,Café,488,3392.03
+3,2027-01-18,Ashby,Books and stationery,54,445.30
+3,2027-01-18,Brookfold,Bedding plants,523,2533.44
+3,2027-01-18,Brookfold,Perennials,232,2258.16
+3,2027-01-18,Brookfold,Shrubs,122,2494.87
+3,2027-01-18,Brookfold,Trees,20,968.19
+3,2027-01-18,Brookfold,Roses,77,1239.09
+3,2027-01-18,Brookfold,Fruit bushes,48,673.67
+3,2027-01-18,Brookfold,Houseplants,121,1977.70
+3,2027-01-18,Brookfold,Seeds,497,1266.22
+3,2027-01-18,Brookfold,Bulbs,284,1159.26
+3,2027-01-18,Brookfold,Vegetable plants,347,1289.13
+3,2027-01-18,Brookfold,Peat-free compost,169,1403.30
+3,2027-01-18,Brookfold,Specialist compost,76,679.52
+3,2027-01-18,Brookfold,Bark and mulch,109,808.35
+3,2027-01-18,Brookfold,Feed and fertiliser,128,972.56
+3,2027-01-18,Brookfold,Pest and disease control,86,805.02
+3,2027-01-18,Brookfold,Hand tools,84,1292.82
+3,2027-01-18,Brookfold,Power tools,13,1067.03
+3,2027-01-18,Brookfold,Garden furniture,9,2223.08
+3,2027-01-18,Brookfold,Barbecues and heating,5,755.22
+3,2027-01-18,Brookfold,Pots and planters,79,1553.63
+3,2027-01-18,Brookfold,Watering,82,1044.12
+3,2027-01-18,Brookfold,Wild bird care,190,1219.38
+3,2027-01-18,Brookfold,Pet supplies,127,1489.84
+3,2027-01-18,Brookfold,Aquatics,39,851.01
+3,2027-01-18,Brookfold,Gifts and home,150,2116.14
+3,2027-01-18,Brookfold,Clothing and footwear,33,961.04
+3,2027-01-18,Brookfold,Café,430,2755.59
+3,2027-01-18,Brookfold,Books and stationery,33,315.63
+3,2027-01-18,Castlemere,Bedding plants,664,2891.55
+3,2027-01-18,Castlemere,Perennials,285,2595.12
+3,2027-01-18,Castlemere,Shrubs,130,2547.03
+3,2027-01-18,Castlemere,Trees,33,1805.81
+3,2027-01-18,Castlemere,Roses,104,1536.54
+3,2027-01-18,Castlemere,Fruit bushes,92,1216.79
+3,2027-01-18,Castlemere,Houseplants,188,2721.01
+3,2027-01-18,Castlemere,Seeds,707,1850.20
+3,2027-01-18,Castlemere,Bulbs,313,1311.77
+3,2027-01-18,Castlemere,Vegetable plants,596,1875.18
+3,2027-01-18,Castlemere,Peat-free compost,386,2857.01
+3,2027-01-18,Castlemere,Specialist compost,78,657.01
+3,2027-01-18,Castlemere,Bark and mulch,130,865.93
+3,2027-01-18,Castlemere,Feed and fertiliser,179,1434.96
+3,2027-01-18,Castlemere,Pest and disease control,87,946.88
+3,2027-01-18,Castlemere,Hand tools,80,1303.83
+3,2027-01-18,Castlemere,Power tools,14,1321.09
+3,2027-01-18,Castlemere,Garden furniture,11,3021.92
+3,2027-01-18,Castlemere,Barbecues and heating,9,1382.77
+3,2027-01-18,Castlemere,Pots and planters,122,2463.48
+3,2027-01-18,Castlemere,Watering,101,1392.19
+3,2027-01-18,Castlemere,Wild bird care,330,2089.53
+3,2027-01-18,Castlemere,Pet supplies,163,1777.14
+3,2027-01-18,Castlemere,Aquatics,45,866.97
+3,2027-01-18,Castlemere,Gifts and home,219,2664.60
+3,2027-01-18,Castlemere,Clothing and footwear,51,1574.10
+3,2027-01-18,Castlemere,Café,595,3688.70
+3,2027-01-18,Castlemere,Books and stationery,50,433.42
+3,2027-01-18,Dunhill,Bedding plants,427,2015.26
+3,2027-01-18,Dunhill,Perennials,179,1659.03
+3,2027-01-18,Dunhill,Shrubs,74,1508.29
+3,2027-01-18,Dunhill,Trees,15,817.95
+3,2027-01-18,Dunhill,Roses,58,938.73
+3,2027-01-18,Dunhill,Fruit bushes,58,746.91
+3,2027-01-18,Dunhill,Houseplants,115,1954.16
+3,2027-01-18,Dunhill,Seeds,410,925.10
+3,2027-01-18,Dunhill,Bulbs,227,991.00
+3,2027-01-18,Dunhill,Vegetable plants,256,915.48
+3,2027-01-18,Dunhill,Peat-free compost,218,1592.94
+3,2027-01-18,Dunhill,Specialist compost,60,494.53
+3,2027-01-18,Dunhill,Bark and mulch,103,656.73
+3,2027-01-18,Dunhill,Feed and fertiliser,105,779.19
+3,2027-01-18,Dunhill,Pest and disease control,74,679.23
+3,2027-01-18,Dunhill,Hand tools,78,1098.11
+3,2027-01-18,Dunhill,Power tools,8,728.66
+3,2027-01-18,Dunhill,Garden furniture,8,2113.23
+3,2027-01-18,Dunhill,Barbecues and heating,4,607.41
+3,2027-01-18,Dunhill,Pots and planters,48,1030.52
+3,2027-01-18,Dunhill,Watering,55,695.17
+3,2027-01-18,Dunhill,Wild bird care,149,1078.37
+3,2027-01-18,Dunhill,Pet supplies,123,1409.07
+3,2027-01-18,Dunhill,Aquatics,37,673.75
+3,2027-01-18,Dunhill,Gifts and home,146,2021.80
+3,2027-01-18,Dunhill,Clothing and footwear,29,862.28
+3,2027-01-18,Dunhill,Café,351,2473.39
+3,2027-01-18,Dunhill,Books and stationery,40,331.46
+3,2027-01-18,Eastwick,Bedding plants,457,2221.69
+3,2027-01-18,Eastwick,Perennials,194,1746.79
+3,2027-01-18,Eastwick,Shrubs,133,2589.82
+3,2027-01-18,Eastwick,Trees,29,1415.03
+3,2027-01-18,Eastwick,Roses,90,1350.97
+3,2027-01-18,Eastwick,Fruit bushes,70,922.90
+3,2027-01-18,Eastwick,Houseplants,177,2821.27
+3,2027-01-18,Eastwick,Seeds,514,1233.94
+3,2027-01-18,Eastwick,Bulbs,334,1383.67
+3,2027-01-18,Eastwick,Vegetable plants,347,1173.67
+3,2027-01-18,Eastwick,Peat-free compost,280,2030.99
+3,2027-01-18,Eastwick,Specialist compost,67,589.08
+3,2027-01-18,Eastwick,Bark and mulch,112,789.60
+3,2027-01-18,Eastwick,Feed and fertiliser,145,1177.11
+3,2027-01-18,Eastwick,Pest and disease control,81,804.05
+3,2027-01-18,Eastwick,Hand tools,70,1119.79
+3,2027-01-18,Eastwick,Power tools,11,956.25
+3,2027-01-18,Eastwick,Garden furniture,9,2262.55
+3,2027-01-18,Eastwick,Barbecues and heating,8,1312.14
+3,2027-01-18,Eastwick,Pots and planters,88,1932.75
+3,2027-01-18,Eastwick,Watering,85,1091.40
+3,2027-01-18,Eastwick,Wild bird care,242,1776.80
+3,2027-01-18,Eastwick,Pet supplies,157,1735.78
+3,2027-01-18,Eastwick,Aquatics,43,902.57
+3,2027-01-18,Eastwick,Gifts and home,202,2650.51
+3,2027-01-18,Eastwick,Clothing and footwear,39,1077.44
+3,2027-01-18,Eastwick,Café,529,3356.56
+3,2027-01-18,Eastwick,Books and stationery,36,352.47
+3,2027-01-18,Fenmoor,Bedding plants,562,2574.30
+3,2027-01-18,Fenmoor,Perennials,222,1875.28
+3,2027-01-18,Fenmoor,Shrubs,106,2167.96
+3,2027-01-18,Fenmoor,Trees,24,1244.07
+3,2027-01-18,Fenmoor,Roses,63,928.54
+3,2027-01-18,Fenmoor,Fruit bushes,54,743.31
+3,2027-01-18,Fenmoor,Houseplants,125,2098.03
+3,2027-01-18,Fenmoor,Seeds,423,1094.73
+3,2027-01-18,Fenmoor,Bulbs,291,1238.26
+3,2027-01-18,Fenmoor,Vegetable plants,255,923.59
+3,2027-01-18,Fenmoor,Peat-free compost,199,1509.99
+3,2027-01-18,Fenmoor,Specialist compost,70,637.00
+3,2027-01-18,Fenmoor,Bark and mulch,117,756.40
+3,2027-01-18,Fenmoor,Feed and fertiliser,120,868.71
+3,2027-01-18,Fenmoor,Pest and disease control,67,674.43
+3,2027-01-18,Fenmoor,Hand tools,68,964.03
+3,2027-01-18,Fenmoor,Power tools,10,849.80
+3,2027-01-18,Fenmoor,Garden furniture,8,2054.85
+3,2027-01-18,Fenmoor,Barbecues and heating,6,873.72
+3,2027-01-18,Fenmoor,Pots and planters,66,1220.81
+3,2027-01-18,Fenmoor,Watering,86,1069.82
+3,2027-01-18,Fenmoor,Wild bird care,172,1251.74
+3,2027-01-18,Fenmoor,Pet supplies,156,1634.60
+3,2027-01-18,Fenmoor,Aquatics,43,827.02
+3,2027-01-18,Fenmoor,Gifts and home,167,2296.46
+3,2027-01-18,Fenmoor,Clothing and footwear,33,954.27
+3,2027-01-18,Fenmoor,Café,370,2559.49
+3,2027-01-18,Fenmoor,Books and stationery,49,431.63
+3,2027-01-18,Greyhaven,Bedding plants,518,2555.02
+3,2027-01-18,Greyhaven,Perennials,205,1816.80
+3,2027-01-18,Greyhaven,Shrubs,110,2003.42
+3,2027-01-18,Greyhaven,Trees,23,1075.47
+3,2027-01-18,Greyhaven,Roses,83,1148.09
+3,2027-01-18,Greyhaven,Fruit bushes,52,649.35
+3,2027-01-18,Greyhaven,Houseplants,174,2615.66
+3,2027-01-18,Greyhaven,Seeds,484,1107.75
+3,2027-01-18,Greyhaven,Bulbs,373,1430.58
+3,2027-01-18,Greyhaven,Vegetable plants,342,1092.01
+3,2027-01-18,Greyhaven,Peat-free compost,249,1908.20
+3,2027-01-18,Greyhaven,Specialist compost,64,614.47
+3,2027-01-18,Greyhaven,Bark and mulch,107,817.88
+3,2027-01-18,Greyhaven,Feed and fertiliser,119,1028.71
+3,2027-01-18,Greyhaven,Pest and disease control,68,693.98
+3,2027-01-18,Greyhaven,Hand tools,77,1252.06
+3,2027-01-18,Greyhaven,Power tools,14,1142.26
+3,2027-01-18,Greyhaven,Garden furniture,10,2394.99
+3,2027-01-18,Greyhaven,Barbecues and heating,6,921.25
+3,2027-01-18,Greyhaven,Pots and planters,80,1549.52
+3,2027-01-18,Greyhaven,Watering,87,1043.03
+3,2027-01-18,Greyhaven,Wild bird care,192,1248.36
+3,2027-01-18,Greyhaven,Pet supplies,161,1740.39
+3,2027-01-18,Greyhaven,Aquatics,44,957.49
+3,2027-01-18,Greyhaven,Gifts and home,223,2878.89
+3,2027-01-18,Greyhaven,Clothing and footwear,26,842.26
+3,2027-01-18,Greyhaven,Café,473,3283.46
+3,2027-01-18,Greyhaven,Books and stationery,49,476.92
+3,2027-01-18,Hollin,Bedding plants,525,2280.15
+3,2027-01-18,Hollin,Perennials,166,1459.05
+3,2027-01-18,Hollin,Shrubs,86,1563.56
+3,2027-01-18,Hollin,Trees,21,971.32
+3,2027-01-18,Hollin,Roses,81,1113.08
+3,2027-01-18,Hollin,Fruit bushes,58,716.51
+3,2027-01-18,Hollin,Houseplants,157,2328.44
+3,2027-01-18,Hollin,Seeds,458,1187.68
+3,2027-01-18,Hollin,Bulbs,218,881.93
+3,2027-01-18,Hollin,Vegetable plants,253,908.91
+3,2027-01-18,Hollin,Peat-free compost,200,1589.64
+3,2027-01-18,Hollin,Specialist compost,48,435.67
+3,2027-01-18,Hollin,Bark and mulch,109,726.32
+3,2027-01-18,Hollin,Feed and fertiliser,126,1072.29
+3,2027-01-18,Hollin,Pest and disease control,60,572.30
+3,2027-01-18,Hollin,Hand tools,50,812.26
+3,2027-01-18,Hollin,Power tools,9,776.18
+3,2027-01-18,Hollin,Garden furniture,7,1780.57
+3,2027-01-18,Hollin,Barbecues and heating,6,810.29
+3,2027-01-18,Hollin,Pots and planters,59,1285.05
+3,2027-01-18,Hollin,Watering,68,799.14
+3,2027-01-18,Hollin,Wild bird care,200,1410.68
+3,2027-01-18,Hollin,Pet supplies,141,1607.41
+3,2027-01-18,Hollin,Aquatics,37,788.45
+3,2027-01-18,Hollin,Gifts and home,144,1778.20
+3,2027-01-18,Hollin,Clothing and footwear,28,782.45
+3,2027-01-18,Hollin,Café,408,2508.03
+3,2027-01-18,Hollin,Books and stationery,43,361.60
+4,2027-01-25,Ashby,Bedding plants,690,3409.32
+4,2027-01-25,Ashby,Perennials,305,2566.28
+4,2027-01-25,Ashby,Shrubs,119,2508.60
+4,2027-01-25,Ashby,Trees,32,1638.84
+4,2027-01-25,Ashby,Roses,110,1641.99
+4,2027-01-25,Ashby,Fruit bushes,68,825.52
+4,2027-01-25,Ashby,Houseplants,188,3168.61
+4,2027-01-25,Ashby,Seeds,663,1588.12
+4,2027-01-25,Ashby,Bulbs,321,1159.44
+4,2027-01-25,Ashby,Vegetable plants,335,1268.15
+4,2027-01-25,Ashby,Peat-free compost,327,2566.46
+4,2027-01-25,Ashby,Specialist compost,76,643.15
+4,2027-01-25,Ashby,Bark and mulch,165,1108.55
+4,2027-01-25,Ashby,Feed and fertiliser,151,1192.27
+4,2027-01-25,Ashby,Pest and disease control,101,913.65
+4,2027-01-25,Ashby,Hand tools,101,1523.27
+4,2027-01-25,Ashby,Power tools,12,1137.69
+4,2027-01-25,Ashby,Garden furniture,11,2504.10
+4,2027-01-25,Ashby,Barbecues and heating,10,1391.38
+4,2027-01-25,Ashby,Pots and planters,113,2158.32
+4,2027-01-25,Ashby,Watering,85,999.01
+4,2027-01-25,Ashby,Wild bird care,263,1832.28
+4,2027-01-25,Ashby,Pet supplies,176,2079.47
+4,2027-01-25,Ashby,Aquatics,42,888.38
+4,2027-01-25,Ashby,Gifts and home,198,2346.68
+4,2027-01-25,Ashby,Clothing and footwear,34,1041.66
+4,2027-01-25,Ashby,Café,606,3955.15
+4,2027-01-25,Ashby,Books and stationery,57,486.48
+4,2027-01-25,Brookfold,Bedding plants,521,2520.41
+4,2027-01-25,Brookfold,Perennials,238,1937.12
+4,2027-01-25,Brookfold,Shrubs,126,2656.75
+4,2027-01-25,Brookfold,Trees,22,1153.06
+4,2027-01-25,Brookfold,Roses,71,1002.48
+4,2027-01-25,Brookfold,Fruit bushes,56,733.57
+4,2027-01-25,Brookfold,Houseplants,174,2789.28
+4,2027-01-25,Brookfold,Seeds,521,1322.04
+4,2027-01-25,Brookfold,Bulbs,342,1424.71
+4,2027-01-25,Brookfold,Vegetable plants,347,1163.22
+4,2027-01-25,Brookfold,Peat-free compost,213,1580.45
+4,2027-01-25,Brookfold,Specialist compost,71,699.73
+4,2027-01-25,Brookfold,Bark and mulch,112,805.38
+4,2027-01-25,Brookfold,Feed and fertiliser,134,1065.93
+4,2027-01-25,Brookfold,Pest and disease control,88,935.92
+4,2027-01-25,Brookfold,Hand tools,74,1166.96
+4,2027-01-25,Brookfold,Power tools,11,988.66
+4,2027-01-25,Brookfold,Garden furniture,11,2749.35
+4,2027-01-25,Brookfold,Barbecues and heating,8,1184.80
+4,2027-01-25,Brookfold,Pots and planters,93,1762.98
+4,2027-01-25,Brookfold,Watering,76,899.96
+4,2027-01-25,Brookfold,Wild bird care,225,1564.46
+4,2027-01-25,Brookfold,Pet supplies,127,1300.87
+4,2027-01-25,Brookfold,Aquatics,49,915.68
+4,2027-01-25,Brookfold,Gifts and home,180,2517.08
+4,2027-01-25,Brookfold,Clothing and footwear,34,1052.68
+4,2027-01-25,Brookfold,Café,564,3506.87
+4,2027-01-25,Brookfold,Books and stationery,51,463.39
+4,2027-01-25,Castlemere,Bedding plants,847,3575.27
+4,2027-01-25,Castlemere,Perennials,335,3075.93
+4,2027-01-25,Castlemere,Shrubs,138,2597.04
+4,2027-01-25,Castlemere,Trees,34,1858.70
+4,2027-01-25,Castlemere,Roses,132,1910.05
+4,2027-01-25,Castlemere,Fruit bushes,112,1348.67
+4,2027-01-25,Castlemere,Houseplants,183,3044.68
+4,2027-01-25,Castlemere,Seeds,683,1633.37
+4,2027-01-25,Castlemere,Bulbs,357,1464.07
+4,2027-01-25,Castlemere,Vegetable plants,456,1685.77
+4,2027-01-25,Castlemere,Peat-free compost,271,2306.17
+4,2027-01-25,Castlemere,Specialist compost,92,786.02
+4,2027-01-25,Castlemere,Bark and mulch,171,1287.99
+4,2027-01-25,Castlemere,Feed and fertiliser,212,1830.86
+4,2027-01-25,Castlemere,Pest and disease control,124,1225.28
+4,2027-01-25,Castlemere,Hand tools,148,2039.41
+4,2027-01-25,Castlemere,Power tools,14,1272.97
+4,2027-01-25,Castlemere,Garden furniture,15,3492.53
+4,2027-01-25,Castlemere,Barbecues and heating,10,1549.65
+4,2027-01-25,Castlemere,Pots and planters,119,2330.97
+4,2027-01-25,Castlemere,Watering,121,1446.09
+4,2027-01-25,Castlemere,Wild bird care,251,1812.66
+4,2027-01-25,Castlemere,Pet supplies,241,2416.23
+4,2027-01-25,Castlemere,Aquatics,66,1218.27
+4,2027-01-25,Castlemere,Gifts and home,236,3371.24
+4,2027-01-25,Castlemere,Clothing and footwear,42,1304.73
+4,2027-01-25,Castlemere,Café,607,4065.97
+4,2027-01-25,Castlemere,Books and stationery,76,638.06
+4,2027-01-25,Dunhill,Bedding plants,488,1997.31
+4,2027-01-25,Dunhill,Perennials,138,1338.67
+4,2027-01-25,Dunhill,Shrubs,90,1668.35
+4,2027-01-25,Dunhill,Trees,24,1161.57
+4,2027-01-25,Dunhill,Roses,56,816.90
+4,2027-01-25,Dunhill,Fruit bushes,53,721.09
+4,2027-01-25,Dunhill,Houseplants,131,2204.48
+4,2027-01-25,Dunhill,Seeds,450,1134.59
+4,2027-01-25,Dunhill,Bulbs,228,995.79
+4,2027-01-25,Dunhill,Vegetable plants,314,1002.29
+4,2027-01-25,Dunhill,Peat-free compost,230,1666.62
+4,2027-01-25,Dunhill,Specialist compost,57,547.32
+4,2027-01-25,Dunhill,Bark and mulch,86,564.06
+4,2027-01-25,Dunhill,Feed and fertiliser,131,1127.05
+4,2027-01-25,Dunhill,Pest and disease control,61,565.32
+4,2027-01-25,Dunhill,Hand tools,58,861.75
+4,2027-01-25,Dunhill,Power tools,10,973.71
+4,2027-01-25,Dunhill,Garden furniture,7,1744.74
+4,2027-01-25,Dunhill,Barbecues and heating,4,602.18
+4,2027-01-25,Dunhill,Pots and planters,74,1391.69
+4,2027-01-25,Dunhill,Watering,71,977.52
+4,2027-01-25,Dunhill,Wild bird care,162,1060.59
+4,2027-01-25,Dunhill,Pet supplies,130,1346.99
+4,2027-01-25,Dunhill,Aquatics,32,650.13
+4,2027-01-25,Dunhill,Gifts and home,151,1867.00
+4,2027-01-25,Dunhill,Clothing and footwear,22,674.97
+4,2027-01-25,Dunhill,Café,414,2814.69
+4,2027-01-25,Dunhill,Books and stationery,40,363.75
+4,2027-01-25,Eastwick,Bedding plants,650,2884.09
+4,2027-01-25,Eastwick,Perennials,206,1912.55
+4,2027-01-25,Eastwick,Shrubs,113,2360.49
+4,2027-01-25,Eastwick,Trees,30,1476.31
+4,2027-01-25,Eastwick,Roses,85,1375.04
+4,2027-01-25,Eastwick,Fruit bushes,72,903.16
+4,2027-01-25,Eastwick,Houseplants,170,2622.24
+4,2027-01-25,Eastwick,Seeds,419,1097.75
+4,2027-01-25,Eastwick,Bulbs,385,1448.29
+4,2027-01-25,Eastwick,Vegetable plants,484,1611.54
+4,2027-01-25,Eastwick,Peat-free compost,240,1965.20
+4,2027-01-25,Eastwick,Specialist compost,74,727.27
+4,2027-01-25,Eastwick,Bark and mulch,117,857.37
+4,2027-01-25,Eastwick,Feed and fertiliser,177,1446.55
+4,2027-01-25,Eastwick,Pest and disease control,91,909.92
+4,2027-01-25,Eastwick,Hand tools,91,1265.13
+4,2027-01-25,Eastwick,Power tools,11,984.64
+4,2027-01-25,Eastwick,Garden furniture,12,3099.15
+4,2027-01-25,Eastwick,Barbecues and heating,8,1093.72
+4,2027-01-25,Eastwick,Pots and planters,76,1591.75
+4,2027-01-25,Eastwick,Watering,100,1230.69
+4,2027-01-25,Eastwick,Wild bird care,245,1815.55
+4,2027-01-25,Eastwick,Pet supplies,152,1621.18
+4,2027-01-25,Eastwick,Aquatics,50,996.61
+4,2027-01-25,Eastwick,Gifts and home,195,2335.29
+4,2027-01-25,Eastwick,Clothing and footwear,29,928.59
+4,2027-01-25,Eastwick,Café,459,3103.19
+4,2027-01-25,Eastwick,Books and stationery,54,504.35
+4,2027-01-25,Fenmoor,Bedding plants,619,2702.56
+4,2027-01-25,Fenmoor,Perennials,266,2158.68
+4,2027-01-25,Fenmoor,Shrubs,115,2344.97
+4,2027-01-25,Fenmoor,Trees,21,1048.93
+4,2027-01-25,Fenmoor,Roses,71,1117.64
+4,2027-01-25,Fenmoor,Fruit bushes,52,621.28
+4,2027-01-25,Fenmoor,Houseplants,184,2738.79
+4,2027-01-25,Fenmoor,Seeds,395,964.76
+4,2027-01-25,Fenmoor,Bulbs,230,927.38
+4,2027-01-25,Fenmoor,Vegetable plants,305,1100.68
+4,2027-01-25,Fenmoor,Peat-free compost,177,1449.51
+4,2027-01-25,Fenmoor,Specialist compost,66,625.99
+4,2027-01-25,Fenmoor,Bark and mulch,99,715.30
+4,2027-01-25,Fenmoor,Feed and fertiliser,168,1241.25
+4,2027-01-25,Fenmoor,Pest and disease control,77,763.66
+4,2027-01-25,Fenmoor,Hand tools,97,1343.70
+4,2027-01-25,Fenmoor,Power tools,10,856.34
+4,2027-01-25,Fenmoor,Garden furniture,7,1859.86
+4,2027-01-25,Fenmoor,Barbecues and heating,7,1008.22
+4,2027-01-25,Fenmoor,Pots and planters,70,1358.35
+4,2027-01-25,Fenmoor,Watering,66,773.36
+4,2027-01-25,Fenmoor,Wild bird care,199,1346.10
+4,2027-01-25,Fenmoor,Pet supplies,138,1597.40
+4,2027-01-25,Fenmoor,Aquatics,30,646.61
+4,2027-01-25,Fenmoor,Gifts and home,164,2243.42
+4,2027-01-25,Fenmoor,Clothing and footwear,26,789.09
+4,2027-01-25,Fenmoor,Café,540,3436.22
+4,2027-01-25,Fenmoor,Books and stationery,36,355.64
+4,2027-01-25,Greyhaven,Bedding plants,700,2955.07
+4,2027-01-25,Greyhaven,Perennials,292,2475.61
+4,2027-01-25,Greyhaven,Shrubs,125,2671.90
+4,2027-01-25,Greyhaven,Trees,21,1092.70
+4,2027-01-25,Greyhaven,Roses,87,1416.38
+4,2027-01-25,Greyhaven,Fruit bushes,58,827.04
+4,2027-01-25,Greyhaven,Houseplants,165,2717.55
+4,2027-01-25,Greyhaven,Seeds,503,1130.25
+4,2027-01-25,Greyhaven,Bulbs,283,1235.46
+4,2027-01-25,Greyhaven,Vegetable plants,476,1521.76
+4,2027-01-25,Greyhaven,Peat-free compost,255,2038.30
+4,2027-01-25,Greyhaven,Specialist compost,79,747.35
+4,2027-01-25,Greyhaven,Bark and mulch,121,842.09
+4,2027-01-25,Greyhaven,Feed and fertiliser,201,1490.35
+4,2027-01-25,Greyhaven,Pest and disease control,102,1014.50
+4,2027-01-25,Greyhaven,Hand tools,109,1490.25
+4,2027-01-25,Greyhaven,Power tools,14,1300.11
+4,2027-01-25,Greyhaven,Garden furniture,9,2445.94
+4,2027-01-25,Greyhaven,Barbecues and heating,6,988.29
+4,2027-01-25,Greyhaven,Pots and planters,79,1541.14
+4,2027-01-25,Greyhaven,Watering,94,1183.83
+4,2027-01-25,Greyhaven,Wild bird care,214,1379.34
+4,2027-01-25,Greyhaven,Pet supplies,146,1577.43
+4,2027-01-25,Greyhaven,Aquatics,38,834.10
+4,2027-01-25,Greyhaven,Gifts and home,193,2656.67
+4,2027-01-25,Greyhaven,Clothing and footwear,34,965.16
+4,2027-01-25,Greyhaven,Café,517,3187.20
+4,2027-01-25,Greyhaven,Books and stationery,39,340.58
+4,2027-01-25,Hollin,Bedding plants,466,2091.61
+4,2027-01-25,Hollin,Perennials,191,1627.51
+4,2027-01-25,Hollin,Shrubs,96,1768.28
+4,2027-01-25,Hollin,Trees,16,872.84
+4,2027-01-25,Hollin,Roses,64,1044.97
+4,2027-01-25,Hollin,Fruit bushes,61,734.93
+4,2027-01-25,Hollin,Houseplants,145,2434.74
+4,2027-01-25,Hollin,Seeds,347,873.72
+4,2027-01-25,Hollin,Bulbs,240,954.63
+4,2027-01-25,Hollin,Vegetable plants,279,932.73
+4,2027-01-25,Hollin,Peat-free compost,183,1429.45
+4,2027-01-25,Hollin,Specialist compost,69,600.69
+4,2027-01-25,Hollin,Bark and mulch,84,645.83
+4,2027-01-25,Hollin,Feed and fertiliser,154,1155.24
+4,2027-01-25,Hollin,Pest and disease control,72,743.94
+4,2027-01-25,Hollin,Hand tools,71,990.80
+4,2027-01-25,Hollin,Power tools,12,1044.89
+4,2027-01-25,Hollin,Garden furniture,9,2163.24
+4,2027-01-25,Hollin,Barbecues and heating,6,939.26
+4,2027-01-25,Hollin,Pots and planters,66,1362.84
+4,2027-01-25,Hollin,Watering,60,804.92
+4,2027-01-25,Hollin,Wild bird care,172,1092.31
+4,2027-01-25,Hollin,Pet supplies,107,1152.42
+4,2027-01-25,Hollin,Aquatics,43,788.65
+4,2027-01-25,Hollin,Gifts and home,175,2142.71
+4,2027-01-25,Hollin,Clothing and footwear,27,830.04
+4,2027-01-25,Hollin,Café,477,3387.27
+4,2027-01-25,Hollin,Books and stationery,33,296.73
+5,2027-02-01,Ashby,Bedding plants,576,2508.13
+5,2027-02-01,Ashby,Perennials,234,2267.40
+5,2027-02-01,Ashby,Shrubs,122,2670.24
+5,2027-02-01,Ashby,Trees,27,1380.48
+5,2027-02-01,Ashby,Roses,134,1814.66
+5,2027-02-01,Ashby,Fruit bushes,65,925.34
+5,2027-02-01,Ashby,Houseplants,227,3416.43
+5,2027-02-01,Ashby,Seeds,556,1486.46
+5,2027-02-01,Ashby,Bulbs,405,1531.47
+5,2027-02-01,Ashby,Vegetable plants,511,1662.05
+5,2027-02-01,Ashby,Peat-free compost,366,2641.83
+5,2027-02-01,Ashby,Specialist compost,93,810.43
+5,2027-02-01,Ashby,Bark and mulch,162,1130.93
+5,2027-02-01,Ashby,Feed and fertiliser,243,1766.92
+5,2027-02-01,Ashby,Pest and disease control,121,1211.09
+5,2027-02-01,Ashby,Hand tools,125,1763.56
+5,2027-02-01,Ashby,Power tools,13,1244.89
+5,2027-02-01,Ashby,Garden furniture,11,2700.90
+5,2027-02-01,Ashby,Barbecues and heating,10,1432.27
+5,2027-02-01,Ashby,Pots and planters,96,1839.02
+5,2027-02-01,Ashby,Watering,91,1251.82
+5,2027-02-01,Ashby,Wild bird care,250,1920.15
+5,2027-02-01,Ashby,Pet supplies,158,1887.37
+5,2027-02-01,Ashby,Aquatics,59,1130.53
+5,2027-02-01,Ashby,Gifts and home,202,2593.83
+5,2027-02-01,Ashby,Clothing and footwear,49,1493.54
+5,2027-02-01,Ashby,Café,552,3732.80
+5,2027-02-01,Ashby,Books and stationery,50,452.26
+5,2027-02-01,Brookfold,Bedding plants,520,2212.26
+5,2027-02-01,Brookfold,Perennials,257,2200.28
+5,2027-02-01,Brookfold,Shrubs,112,2103.64
+5,2027-02-01,Brookfold,Trees,23,1236.15
+5,2027-02-01,Brookfold,Roses,95,1306.11
+5,2027-02-01,Brookfold,Fruit bushes,75,895.03
+5,2027-02-01,Brookfold,Houseplants,131,2065.23
+5,2027-02-01,Brookfold,Seeds,498,1271.73
+5,2027-02-01,Brookfold,Bulbs,260,1072.04
+5,2027-02-01,Brookfold,Vegetable plants,337,1181.85
+5,2027-02-01,Brookfold,Peat-free compost,289,2188.96
+5,2027-02-01,Brookfold,Specialist compost,66,566.75
+5,2027-02-01,Brookfold,Bark and mulch,130,959.90
+5,2027-02-01,Brookfold,Feed and fertiliser,148,1247.77
+5,2027-02-01,Brookfold,Pest and disease control,76,760.29
+5,2027-02-01,Brookfold,Hand tools,85,1355.24
+5,2027-02-01,Brookfold,Power tools,13,1134.95
+5,2027-02-01,Brookfold,Garden furniture,12,2742.74
+5,2027-02-01,Brookfold,Barbecues and heating,7,1024.26
+5,2027-02-01,Brookfold,Pots and planters,78,1666.37
+5,2027-02-01,Brookfold,Watering,87,1117.23
+5,2027-02-01,Brookfold,Wild bird care,167,1250.07
+5,2027-02-01,Brookfold,Pet supplies,126,1487.78
+5,2027-02-01,Brookfold,Aquatics,35,703.62
+5,2027-02-01,Brookfold,Gifts and home,167,2294.32
+5,2027-02-01,Brookfold,Clothing and footwear,36,1186.84
+5,2027-02-01,Brookfold,Café,588,3751.92
+5,2027-02-01,Brookfold,Books and stationery,48,471.94
+5,2027-02-01,Castlemere,Bedding plants,853,3924.62
+5,2027-02-01,Castlemere,Perennials,327,2665.00
+5,2027-02-01,Castlemere,Shrubs,204,3768.25
+5,2027-02-01,Castlemere,Trees,32,1656.94
+5,2027-02-01,Castlemere,Roses,112,1809.68
+5,2027-02-01,Castlemere,Fruit bushes,99,1301.46
+5,2027-02-01,Castlemere,Houseplants,209,3362.94
+5,2027-02-01,Castlemere,Seeds,792,2024.06
+5,2027-02-01,Castlemere,Bulbs,425,1626.02
+5,2027-02-01,Castlemere,Vegetable plants,441,1497.18
+5,2027-02-01,Castlemere,Peat-free compost,306,2230.24
+5,2027-02-01,Castlemere,Specialist compost,119,1057.28
+5,2027-02-01,Castlemere,Bark and mulch,156,1152.51
+5,2027-02-01,Castlemere,Feed and fertiliser,245,1842.51
+5,2027-02-01,Castlemere,Pest and disease control,131,1397.65
+5,2027-02-01,Castlemere,Hand tools,94,1545.18
+5,2027-02-01,Castlemere,Power tools,18,1669.16
+5,2027-02-01,Castlemere,Garden furniture,12,2959.96
+5,2027-02-01,Castlemere,Barbecues and heating,11,1772.00
+5,2027-02-01,Castlemere,Pots and planters,117,2388.62
+5,2027-02-01,Castlemere,Watering,105,1380.37
+5,2027-02-01,Castlemere,Wild bird care,296,2141.03
+5,2027-02-01,Castlemere,Pet supplies,257,2715.29
+5,2027-02-01,Castlemere,Aquatics,62,1330.18
+5,2027-02-01,Castlemere,Gifts and home,236,3258.05
+5,2027-02-01,Castlemere,Clothing and footwear,55,1633.28
+5,2027-02-01,Castlemere,Café,741,4670.01
+5,2027-02-01,Castlemere,Books and stationery,59,563.29
+5,2027-02-01,Dunhill,Bedding plants,416,1985.97
+5,2027-02-01,Dunhill,Perennials,236,2109.70
+5,2027-02-01,Dunhill,Shrubs,116,2092.43
+5,2027-02-01,Dunhill,Trees,17,881.57
+5,2027-02-01,Dunhill,Roses,82,1187.71
+5,2027-02-01,Dunhill,Fruit bushes,63,785.06
+5,2027-02-01,Dunhill,Houseplants,124,2128.03
+5,2027-02-01,Dunhill,Seeds,487,1196.34
+5,2027-02-01,Dunhill,Bulbs,229,919.64
+5,2027-02-01,Dunhill,Vegetable plants,304,958.18
+5,2027-02-01,Dunhill,Peat-free compost,164,1361.66
+5,2027-02-01,Dunhill,Specialist compost,64,568.73
+5,2027-02-01,Dunhill,Bark and mulch,101,699.74
+5,2027-02-01,Dunhill,Feed and fertiliser,123,956.81
+5,2027-02-01,Dunhill,Pest and disease control,79,818.64
+5,2027-02-01,Dunhill,Hand tools,60,965.83
+5,2027-02-01,Dunhill,Power tools,12,1029.98
+5,2027-02-01,Dunhill,Garden furniture,9,2354.99
+5,2027-02-01,Dunhill,Barbecues and heating,5,758.43
+5,2027-02-01,Dunhill,Pots and planters,63,1227.73
+5,2027-02-01,Dunhill,Watering,58,807.06
+5,2027-02-01,Dunhill,Wild bird care,152,1149.44
+5,2027-02-01,Dunhill,Pet supplies,128,1541.92
+5,2027-02-01,Dunhill,Aquatics,37,689.77
+5,2027-02-01,Dunhill,Gifts and home,140,1711.92
+5,2027-02-01,Dunhill,Clothing and footwear,24,765.61
+5,2027-02-01,Dunhill,Café,328,2330.03
+5,2027-02-01,Dunhill,Books and stationery,30,279.94
+5,2027-02-01,Eastwick,Bedding plants,587,2709.32
+5,2027-02-01,Eastwick,Perennials,226,2177.69
+5,2027-02-01,Eastwick,Shrubs,155,2789.79
+5,2027-02-01,Eastwick,Trees,24,1255.43
+5,2027-02-01,Eastwick,Roses,92,1288.89
+5,2027-02-01,Eastwick,Fruit bushes,80,1087.62
+5,2027-02-01,Eastwick,Houseplants,177,2848.74
+5,2027-02-01,Eastwick,Seeds,449,1187.36
+5,2027-02-01,Eastwick,Bulbs,410,1667.81
+5,2027-02-01,Eastwick,Vegetable plants,397,1364.37
+5,2027-02-01,Eastwick,Peat-free compost,284,2221.71
+5,2027-02-01,Eastwick,Specialist compost,72,695.61
+5,2027-02-01,Eastwick,Bark and mulch,130,953.13
+5,2027-02-01,Eastwick,Feed and fertiliser,185,1561.38
+5,2027-02-01,Eastwick,Pest and disease control,101,955.29
+5,2027-02-01,Eastwick,Hand tools,85,1368.38
+5,2027-02-01,Eastwick,Power tools,17,1410.30
+5,2027-02-01,Eastwick,Garden furniture,11,2506.11
+5,2027-02-01,Eastwick,Barbecues and heating,7,999.95
+5,2027-02-01,Eastwick,Pots and planters,98,2136.64
+5,2027-02-01,Eastwick,Watering,107,1348.36
+5,2027-02-01,Eastwick,Wild bird care,225,1435.93
+5,2027-02-01,Eastwick,Pet supplies,188,1939.05
+5,2027-02-01,Eastwick,Aquatics,42,880.96
+5,2027-02-01,Eastwick,Gifts and home,264,3385.97
+5,2027-02-01,Eastwick,Clothing and footwear,34,964.07
+5,2027-02-01,Eastwick,Café,553,3946.80
+5,2027-02-01,Eastwick,Books and stationery,52,506.77
+5,2027-02-01,Fenmoor,Bedding plants,508,2266.14
+5,2027-02-01,Fenmoor,Perennials,229,1862.78
+5,2027-02-01,Fenmoor,Shrubs,111,2370.03
+5,2027-02-01,Fenmoor,Trees,23,1110.91
+5,2027-02-01,Fenmoor,Roses,76,1203.79
+5,2027-02-01,Fenmoor,Fruit bushes,56,741.77
+5,2027-02-01,Fenmoor,Houseplants,126,2191.26
+5,2027-02-01,Fenmoor,Seeds,527,1307.95
+5,2027-02-01,Fenmoor,Bulbs,352,1429.02
+5,2027-02-01,Fenmoor,Vegetable plants,364,1290.28
+5,2027-02-01,Fenmoor,Peat-free compost,273,2047.48
+5,2027-02-01,Fenmoor,Specialist compost,59,493.52
+5,2027-02-01,Fenmoor,Bark and mulch,121,926.42
+5,2027-02-01,Fenmoor,Feed and fertiliser,129,1020.06
+5,2027-02-01,Fenmoor,Pest and disease control,82,782.63
+5,2027-02-01,Fenmoor,Hand tools,91,1247.02
+5,2027-02-01,Fenmoor,Power tools,14,1140.71
+5,2027-02-01,Fenmoor,Garden furniture,9,2466.61
+5,2027-02-01,Fenmoor,Barbecues and heating,6,864.60
+5,2027-02-01,Fenmoor,Pots and planters,76,1500.79
+5,2027-02-01,Fenmoor,Watering,82,1095.72
+5,2027-02-01,Fenmoor,Wild bird care,183,1244.38
+5,2027-02-01,Fenmoor,Pet supplies,152,1794.84
+5,2027-02-01,Fenmoor,Aquatics,38,703.00
+5,2027-02-01,Fenmoor,Gifts and home,199,2758.50
+5,2027-02-01,Fenmoor,Clothing and footwear,32,954.91
+5,2027-02-01,Fenmoor,Café,493,3427.90
+5,2027-02-01,Fenmoor,Books and stationery,37,325.87
+5,2027-02-01,Greyhaven,Bedding plants,651,2803.47
+5,2027-02-01,Greyhaven,Perennials,192,1848.48
+5,2027-02-01,Greyhaven,Shrubs,99,2048.31
+5,2027-02-01,Greyhaven,Trees,25,1301.23
+5,2027-02-01,Greyhaven,Roses,80,1304.75
+5,2027-02-01,Greyhaven,Fruit bushes,61,745.53
+5,2027-02-01,Greyhaven,Houseplants,184,2850.07
+5,2027-02-01,Greyhaven,Seeds,566,1542.19
+5,2027-02-01,Greyhaven,Bulbs,278,1105.08
+5,2027-02-01,Greyhaven,Vegetable plants,503,1605.52
+5,2027-02-01,Greyhaven,Peat-free compost,199,1677.41
+5,2027-02-01,Greyhaven,Specialist compost,93,800.55
+5,2027-02-01,Greyhaven,Bark and mulch,111,779.96
+5,2027-02-01,Greyhaven,Feed and fertiliser,196,1479.62
+5,2027-02-01,Greyhaven,Pest and disease control,83,858.91
+5,2027-02-01,Greyhaven,Hand tools,98,1602.07
+5,2027-02-01,Greyhaven,Power tools,10,974.27
+5,2027-02-01,Greyhaven,Garden furniture,11,2766.86
+5,2027-02-01,Greyhaven,Barbecues and heating,7,956.65
+5,2027-02-01,Greyhaven,Pots and planters,83,1632.94
+5,2027-02-01,Greyhaven,Watering,100,1365.43
+5,2027-02-01,Greyhaven,Wild bird care,212,1357.94
+5,2027-02-01,Greyhaven,Pet supplies,172,2016.04
+5,2027-02-01,Greyhaven,Aquatics,36,723.90
+5,2027-02-01,Greyhaven,Gifts and home,187,2327.32
+5,2027-02-01,Greyhaven,Clothing and footwear,33,988.67
+5,2027-02-01,Greyhaven,Café,564,3771.68
+5,2027-02-01,Greyhaven,Books and stationery,40,369.37
+5,2027-02-01,Hollin,Bedding plants,497,2170.25
+5,2027-02-01,Hollin,Perennials,219,2026.08
+5,2027-02-01,Hollin,Shrubs,82,1759.72
+5,2027-02-01,Hollin,Trees,26,1183.56
+5,2027-02-01,Hollin,Roses,65,1010.07
+5,2027-02-01,Hollin,Fruit bushes,59,811.35
+5,2027-02-01,Hollin,Houseplants,130,1994.90
+5,2027-02-01,Hollin,Seeds,434,1036.79
+5,2027-02-01,Hollin,Bulbs,342,1361.31
+5,2027-02-01,Hollin,Vegetable plants,285,1066.32
+5,2027-02-01,Hollin,Peat-free compost,198,1696.58
+5,2027-02-01,Hollin,Specialist compost,68,652.35
+5,2027-02-01,Hollin,Bark and mulch,128,836.94
+5,2027-02-01,Hollin,Feed and fertiliser,152,1123.99
+5,2027-02-01,Hollin,Pest and disease control,67,708.79
+5,2027-02-01,Hollin,Hand tools,67,920.90
+5,2027-02-01,Hollin,Power tools,9,755.98
+5,2027-02-01,Hollin,Garden furniture,10,2667.86
+5,2027-02-01,Hollin,Barbecues and heating,6,824.54
+5,2027-02-01,Hollin,Pots and planters,83,1688.00
+5,2027-02-01,Hollin,Watering,75,995.81
+5,2027-02-01,Hollin,Wild bird care,209,1444.75
+5,2027-02-01,Hollin,Pet supplies,127,1301.74
+5,2027-02-01,Hollin,Aquatics,42,853.07
+5,2027-02-01,Hollin,Gifts and home,192,2715.45
+5,2027-02-01,Hollin,Clothing and footwear,26,793.44
+5,2027-02-01,Hollin,Café,484,3333.28
+5,2027-02-01,Hollin,Books and stationery,40,346.70
+6,2027-02-08,Ashby,Bedding plants,735,3619.67
+6,2027-02-08,Ashby,Perennials,238,2338.66
+6,2027-02-08,Ashby,Shrubs,143,2639.69
+6,2027-02-08,Ashby,Trees,31,1598.98
+6,2027-02-08,Ashby,Roses,130,1887.16
+6,2027-02-08,Ashby,Fruit bushes,76,937.71
+6,2027-02-08,Ashby,Houseplants,189,2858.44
+6,2027-02-08,Ashby,Seeds,643,1463.58
+6,2027-02-08,Ashby,Bulbs,413,1791.68
+6,2027-02-08,Ashby,Vegetable plants,464,1739.38
+6,2027-02-08,Ashby,Peat-free compost,342,2579.83
+6,2027-02-08,Ashby,Specialist compost,83,764.44
+6,2027-02-08,Ashby,Bark and mulch,143,923.70
+6,2027-02-08,Ashby,Feed and fertiliser,207,1773.29
+6,2027-02-08,Ashby,Pest and disease control,98,930.33
+6,2027-02-08,Ashby,Hand tools,105,1487.11
+6,2027-02-08,Ashby,Power tools,14,1339.75
+6,2027-02-08,Ashby,Garden furniture,13,3085.13
+6,2027-02-08,Ashby,Barbecues and heating,10,1473.25
+6,2027-02-08,Ashby,Pots and planters,89,1857.57
+6,2027-02-08,Ashby,Watering,110,1509.72
+6,2027-02-08,Ashby,Wild bird care,228,1681.21
+6,2027-02-08,Ashby,Pet supplies,199,2380.12
+6,2027-02-08,Ashby,Aquatics,53,1138.20
+6,2027-02-08,Ashby,Gifts and home,234,3186.05
+6,2027-02-08,Ashby,Clothing and footwear,43,1168.93
+6,2027-02-08,Ashby,Café,696,4832.70
+6,2027-02-08,Ashby,Books and stationery,50,440.51
+6,2027-02-08,Brookfold,Bedding plants,660,3197.56
+6,2027-02-08,Brookfold,Perennials,217,1865.05
+6,2027-02-08,Brookfold,Shrubs,114,2183.38
+6,2027-02-08,Brookfold,Trees,29,1335.30
+6,2027-02-08,Brookfold,Roses,78,1220.04
+6,2027-02-08,Brookfold,Fruit bushes,72,975.63
+6,2027-02-08,Brookfold,Houseplants,154,2515.68
+6,2027-02-08,Brookfold,Seeds,583,1592.89
+6,2027-02-08,Brookfold,Bulbs,317,1138.75
+6,2027-02-08,Brookfold,Vegetable plants,479,1523.34
+6,2027-02-08,Brookfold,Peat-free compost,188,1636.01
+6,2027-02-08,Brookfold,Specialist compost,71,649.10
+6,2027-02-08,Brookfold,Bark and mulch,131,974.37
+6,2027-02-08,Brookfold,Feed and fertiliser,134,1099.57
+6,2027-02-08,Brookfold,Pest and disease control,102,976.02
+6,2027-02-08,Brookfold,Hand tools,77,1211.75
+6,2027-02-08,Brookfold,Power tools,12,1064.56
+6,2027-02-08,Brookfold,Garden furniture,9,2374.75
+6,2027-02-08,Brookfold,Barbecues and heating,7,1091.22
+6,2027-02-08,Brookfold,Pots and planters,78,1604.90
+6,2027-02-08,Brookfold,Watering,92,1303.82
+6,2027-02-08,Brookfold,Wild bird care,191,1412.70
+6,2027-02-08,Brookfold,Pet supplies,132,1537.41
+6,2027-02-08,Brookfold,Aquatics,49,959.49
+6,2027-02-08,Brookfold,Gifts and home,218,2576.37
+6,2027-02-08,Brookfold,Clothing and footwear,44,1316.92
+6,2027-02-08,Brookfold,Café,668,4078.75
+6,2027-02-08,Brookfold,Books and stationery,43,410.50
+6,2027-02-08,Castlemere,Bedding plants,1102,4499.33
+6,2027-02-08,Castlemere,Perennials,395,3446.16
+6,2027-02-08,Castlemere,Shrubs,211,4006.33
+6,2027-02-08,Castlemere,Trees,33,1636.21
+6,2027-02-08,Castlemere,Roses,115,1608.64
+6,2027-02-08,Castlemere,Fruit bushes,115,1370.26
+6,2027-02-08,Castlemere,Houseplants,224,3791.01
+6,2027-02-08,Castlemere,Seeds,681,1797.75
+6,2027-02-08,Castlemere,Bulbs,488,2065.79
+6,2027-02-08,Castlemere,Vegetable plants,617,2156.06
+6,2027-02-08,Castlemere,Peat-free compost,454,3399.53
+6,2027-02-08,Castlemere,Specialist compost,92,768.10
+6,2027-02-08,Castlemere,Bark and mulch,136,1033.34
+6,2027-02-08,Castlemere,Feed and fertiliser,253,1955.41
+6,2027-02-08,Castlemere,Pest and disease control,133,1349.84
+6,2027-02-08,Castlemere,Hand tools,129,1830.17
+6,2027-02-08,Castlemere,Power tools,19,1666.07
+6,2027-02-08,Castlemere,Garden furniture,13,3528.96
+6,2027-02-08,Castlemere,Barbecues and heating,10,1455.80
+6,2027-02-08,Castlemere,Pots and planters,153,2756.43
+6,2027-02-08,Castlemere,Watering,116,1635.24
+6,2027-02-08,Castlemere,Wild bird care,336,2456.07
+6,2027-02-08,Castlemere,Pet supplies,277,2864.44
+6,2027-02-08,Castlemere,Aquatics,71,1295.14
+6,2027-02-08,Castlemere,Gifts and home,297,4163.47
+6,2027-02-08,Castlemere,Clothing and footwear,53,1652.91
+6,2027-02-08,Castlemere,Café,1003,5941.98
+6,2027-02-08,Castlemere,Books and stationery,66,553.87
+6,2027-02-08,Dunhill,Bedding plants,601,2483.67
+6,2027-02-08,Dunhill,Perennials,185,1632.03
+6,2027-02-08,Dunhill,Shrubs,128,2347.93
+6,2027-02-08,Dunhill,Trees,19,884.57
+6,2027-02-08,Dunhill,Roses,78,1193.81
+6,2027-02-08,Dunhill,Fruit bushes,60,852.51
+6,2027-02-08,Dunhill,Houseplants,151,2636.44
+6,2027-02-08,Dunhill,Seeds,525,1276.42
+6,2027-02-08,Dunhill,Bulbs,243,989.24
+6,2027-02-08,Dunhill,Vegetable plants,339,1170.29
+6,2027-02-08,Dunhill,Peat-free compost,238,1817.38
+6,2027-02-08,Dunhill,Specialist compost,50,466.32
+6,2027-02-08,Dunhill,Bark and mulch,87,601.52
+6,2027-02-08,Dunhill,Feed and fertiliser,133,959.09
+6,2027-02-08,Dunhill,Pest and disease control,69,683.26
+6,2027-02-08,Dunhill,Hand tools,82,1318.11
+6,2027-02-08,Dunhill,Power tools,13,1102.48
+6,2027-02-08,Dunhill,Garden furniture,10,2577.39
+6,2027-02-08,Dunhill,Barbecues and heating,6,943.16
+6,2027-02-08,Dunhill,Pots and planters,81,1755.62
+6,2027-02-08,Dunhill,Watering,65,882.11
+6,2027-02-08,Dunhill,Wild bird care,198,1341.95
+6,2027-02-08,Dunhill,Pet supplies,127,1281.64
+6,2027-02-08,Dunhill,Aquatics,35,683.14
+6,2027-02-08,Dunhill,Gifts and home,211,2536.00
+6,2027-02-08,Dunhill,Clothing and footwear,30,881.70
+6,2027-02-08,Dunhill,Café,498,3306.44
+6,2027-02-08,Dunhill,Books and stationery,40,343.47
+6,2027-02-08,Eastwick,Bedding plants,561,2691.25
+6,2027-02-08,Eastwick,Perennials,221,2154.60
+6,2027-02-08,Eastwick,Shrubs,127,2653.71
+6,2027-02-08,Eastwick,Trees,27,1387.90
+6,2027-02-08,Eastwick,Roses,94,1268.42
+6,2027-02-08,Eastwick,Fruit bushes,62,855.69
+6,2027-02-08,Eastwick,Houseplants,181,2808.69
+6,2027-02-08,Eastwick,Seeds,779,1804.61
+6,2027-02-08,Eastwick,Bulbs,346,1418.41
+6,2027-02-08,Eastwick,Vegetable plants,433,1489.02
+6,2027-02-08,Eastwick,Peat-free compost,282,2197.53
+6,2027-02-08,Eastwick,Specialist compost,76,748.85
+6,2027-02-08,Eastwick,Bark and mulch,168,1114.15
+6,2027-02-08,Eastwick,Feed and fertiliser,191,1436.94
+6,2027-02-08,Eastwick,Pest and disease control,86,881.16
+6,2027-02-08,Eastwick,Hand tools,90,1241.31
+6,2027-02-08,Eastwick,Power tools,14,1178.20
+6,2027-02-08,Eastwick,Garden furniture,15,3411.38
+6,2027-02-08,Eastwick,Barbecues and heating,7,1123.22
+6,2027-02-08,Eastwick,Pots and planters,89,1649.43
+6,2027-02-08,Eastwick,Watering,112,1508.36
+6,2027-02-08,Eastwick,Wild bird care,238,1693.64
+6,2027-02-08,Eastwick,Pet supplies,197,2131.43
+6,2027-02-08,Eastwick,Aquatics,56,1028.21
+6,2027-02-08,Eastwick,Gifts and home,280,3312.41
+6,2027-02-08,Eastwick,Clothing and footwear,49,1413.30
+6,2027-02-08,Eastwick,Café,559,3456.12
+6,2027-02-08,Eastwick,Books and stationery,60,567.01
+6,2027-02-08,Fenmoor,Bedding plants,691,3029.98
+6,2027-02-08,Fenmoor,Perennials,262,2274.84
+6,2027-02-08,Fenmoor,Shrubs,128,2591.55
+6,2027-02-08,Fenmoor,Trees,27,1481.35
+6,2027-02-08,Fenmoor,Roses,95,1400.64
+6,2027-02-08,Fenmoor,Fruit bushes,58,817.99
+6,2027-02-08,Fenmoor,Houseplants,176,2999.21
+6,2027-02-08,Fenmoor,Seeds,587,1375.86
+6,2027-02-08,Fenmoor,Bulbs,333,1440.46
+6,2027-02-08,Fenmoor,Vegetable plants,381,1327.53
+6,2027-02-08,Fenmoor,Peat-free compost,209,1735.25
+6,2027-02-08,Fenmoor,Specialist compost,71,635.88
+6,2027-02-08,Fenmoor,Bark and mulch,108,698.56
+6,2027-02-08,Fenmoor,Feed and fertiliser,178,1310.21
+6,2027-02-08,Fenmoor,Pest and disease control,92,967.31
+6,2027-02-08,Fenmoor,Hand tools,87,1257.20
+6,2027-02-08,Fenmoor,Power tools,10,967.21
+6,2027-02-08,Fenmoor,Garden furniture,12,2772.19
+6,2027-02-08,Fenmoor,Barbecues and heating,8,1162.88
+6,2027-02-08,Fenmoor,Pots and planters,77,1638.45
+6,2027-02-08,Fenmoor,Watering,88,1248.60
+6,2027-02-08,Fenmoor,Wild bird care,225,1551.05
+6,2027-02-08,Fenmoor,Pet supplies,189,2032.28
+6,2027-02-08,Fenmoor,Aquatics,54,1006.79
+6,2027-02-08,Fenmoor,Gifts and home,172,2414.42
+6,2027-02-08,Fenmoor,Clothing and footwear,36,1132.90
+6,2027-02-08,Fenmoor,Café,551,3486.87
+6,2027-02-08,Fenmoor,Books and stationery,46,439.37
+6,2027-02-08,Greyhaven,Bedding plants,580,2832.78
+6,2027-02-08,Greyhaven,Perennials,232,2181.89
+6,2027-02-08,Greyhaven,Shrubs,148,2865.94
+6,2027-02-08,Greyhaven,Trees,21,1130.07
+6,2027-02-08,Greyhaven,Roses,93,1399.68
+6,2027-02-08,Greyhaven,Fruit bushes,65,885.89
+6,2027-02-08,Greyhaven,Houseplants,161,2486.15
+6,2027-02-08,Greyhaven,Seeds,570,1321.20
+6,2027-02-08,Greyhaven,Bulbs,369,1364.02
+6,2027-02-08,Greyhaven,Vegetable plants,352,1176.78
+6,2027-02-08,Greyhaven,Peat-free compost,251,2123.33
+6,2027-02-08,Greyhaven,Specialist compost,72,686.30
+6,2027-02-08,Greyhaven,Bark and mulch,118,787.06
+6,2027-02-08,Greyhaven,Feed and fertiliser,200,1441.41
+6,2027-02-08,Greyhaven,Pest and disease control,77,839.81
+6,2027-02-08,Greyhaven,Hand tools,100,1353.61
+6,2027-02-08,Greyhaven,Power tools,15,1273.99
+6,2027-02-08,Greyhaven,Garden furniture,12,3039.06
+6,2027-02-08,Greyhaven,Barbecues and heating,7,1053.07
+6,2027-02-08,Greyhaven,Pots and planters,90,1642.51
+6,2027-02-08,Greyhaven,Watering,72,988.44
+6,2027-02-08,Greyhaven,Wild bird care,259,1834.21
+6,2027-02-08,Greyhaven,Pet supplies,139,1641.84
+6,2027-02-08,Greyhaven,Aquatics,60,1140.41
+6,2027-02-08,Greyhaven,Gifts and home,188,2482.04
+6,2027-02-08,Greyhaven,Clothing and footwear,34,1040.06
+6,2027-02-08,Greyhaven,Café,639,3744.00
+6,2027-02-08,Greyhaven,Books and stationery,61,533.41
+6,2027-02-08,Hollin,Bedding plants,504,2367.20
+6,2027-02-08,Hollin,Perennials,221,2052.96
+6,2027-02-08,Hollin,Shrubs,95,1832.42
+6,2027-02-08,Hollin,Trees,21,1105.82
+6,2027-02-08,Hollin,Roses,87,1185.32
+6,2027-02-08,Hollin,Fruit bushes,74,871.51
+6,2027-02-08,Hollin,Houseplants,143,2389.89
+6,2027-02-08,Hollin,Seeds,497,1322.13
+6,2027-02-08,Hollin,Bulbs,254,1033.36
+6,2027-02-08,Hollin,Vegetable plants,288,1083.26
+6,2027-02-08,Hollin,Peat-free compost,232,1820.16
+6,2027-02-08,Hollin,Specialist compost,68,575.48
+6,2027-02-08,Hollin,Bark and mulch,128,830.67
+6,2027-02-08,Hollin,Feed and fertiliser,178,1365.22
+6,2027-02-08,Hollin,Pest and disease control,71,693.16
+6,2027-02-08,Hollin,Hand tools,91,1411.13
+6,2027-02-08,Hollin,Power tools,14,1227.93
+6,2027-02-08,Hollin,Garden furniture,11,2686.47
+6,2027-02-08,Hollin,Barbecues and heating,6,960.66
+6,2027-02-08,Hollin,Pots and planters,70,1360.33
+6,2027-02-08,Hollin,Watering,93,1156.62
+6,2027-02-08,Hollin,Wild bird care,164,1255.50
+6,2027-02-08,Hollin,Pet supplies,150,1671.40
+6,2027-02-08,Hollin,Aquatics,39,798.17
+6,2027-02-08,Hollin,Gifts and home,168,2148.42
+6,2027-02-08,Hollin,Clothing and footwear,30,913.55
+6,2027-02-08,Hollin,Café,562,3324.77
+6,2027-02-08,Hollin,Books and stationery,42,369.31
+7,2027-02-15,Ashby,Bedding plants,644,3092.13
+7,2027-02-15,Ashby,Perennials,265,2602.81
+7,2027-02-15,Ashby,Shrubs,133,2769.33
+7,2027-02-15,Ashby,Trees,32,1519.92
+7,2027-02-15,Ashby,Roses,115,1734.22
+7,2027-02-15,Ashby,Fruit bushes,73,946.38
+7,2027-02-15,Ashby,Houseplants,196,3244.80
+7,2027-02-15,Ashby,Seeds,618,1657.04
+7,2027-02-15,Ashby,Bulbs,397,1728.88
+7,2027-02-15,Ashby,Vegetable plants,475,1739.58
+7,2027-02-15,Ashby,Peat-free compost,346,2823.34
+7,2027-02-15,Ashby,Specialist compost,82,716.36
+7,2027-02-15,Ashby,Bark and mulch,207,1323.63
+7,2027-02-15,Ashby,Feed and fertiliser,208,1694.45
+7,2027-02-15,Ashby,Pest and disease control,93,991.98
+7,2027-02-15,Ashby,Hand tools,92,1468.44
+7,2027-02-15,Ashby,Power tools,18,1671.50
+7,2027-02-15,Ashby,Garden furniture,15,3666.14
+7,2027-02-15,Ashby,Barbecues and heating,11,1531.87
+7,2027-02-15,Ashby,Pots and planters,138,2652.55
+7,2027-02-15,Ashby,Watering,90,1247.87
+7,2027-02-15,Ashby,Wild bird care,314,2186.51
+7,2027-02-15,Ashby,Pet supplies,245,2654.31
+7,2027-02-15,Ashby,Aquatics,58,1046.63
+7,2027-02-15,Ashby,Gifts and home,280,3794.48
+7,2027-02-15,Ashby,Clothing and footwear,61,1711.86
+7,2027-02-15,Ashby,Café,764,5226.41
+7,2027-02-15,Ashby,Books and stationery,61,596.69
+7,2027-02-15,Brookfold,Bedding plants,512,2470.28
+7,2027-02-15,Brookfold,Perennials,333,2774.43
+7,2027-02-15,Brookfold,Shrubs,166,3098.02
+7,2027-02-15,Brookfold,Trees,31,1660.11
+7,2027-02-15,Brookfold,Roses,112,1568.18
+7,2027-02-15,Brookfold,Fruit bushes,69,930.03
+7,2027-02-15,Brookfold,Houseplants,235,3475.48
+7,2027-02-15,Brookfold,Seeds,547,1491.07
+7,2027-02-15,Brookfold,Bulbs,333,1321.40
+7,2027-02-15,Brookfold,Vegetable plants,490,1543.77
+7,2027-02-15,Brookfold,Peat-free compost,266,2105.79
+7,2027-02-15,Brookfold,Specialist compost,101,824.89
+7,2027-02-15,Brookfold,Bark and mulch,119,858.33
+7,2027-02-15,Brookfold,Feed and fertiliser,156,1242.68
+7,2027-02-15,Brookfold,Pest and disease control,109,1113.27
+7,2027-02-15,Brookfold,Hand tools,107,1572.22
+7,2027-02-15,Brookfold,Power tools,12,1154.35
+7,2027-02-15,Brookfold,Garden furniture,12,2724.72
+7,2027-02-15,Brookfold,Barbecues and heating,9,1432.85
+7,2027-02-15,Brookfold,Pots and planters,107,2169.47
+7,2027-02-15,Brookfold,Watering,76,974.45
+7,2027-02-15,Brookfold,Wild bird care,268,2030.53
+7,2027-02-15,Brookfold,Pet supplies,159,1659.32
+7,2027-02-15,Brookfold,Aquatics,36,789.27
+7,2027-02-15,Brookfold,Gifts and home,229,2970.23
+7,2027-02-15,Brookfold,Clothing and footwear,37,1120.83
+7,2027-02-15,Brookfold,Café,525,3422.54
+7,2027-02-15,Brookfold,Books and stationery,43,403.69
+7,2027-02-15,Castlemere,Bedding plants,738,3484.28
+7,2027-02-15,Castlemere,Perennials,324,2831.33
+7,2027-02-15,Castlemere,Shrubs,180,3348.31
+7,2027-02-15,Castlemere,Trees,48,2245.14
+7,2027-02-15,Castlemere,Roses,110,1719.91
+7,2027-02-15,Castlemere,Fruit bushes,114,1578.56
+7,2027-02-15,Castlemere,Houseplants,318,4612.33
+7,2027-02-15,Castlemere,Seeds,758,2070.53
+7,2027-02-15,Castlemere,Bulbs,547,2297.14
+7,2027-02-15,Castlemere,Vegetable plants,604,2204.61
+7,2027-02-15,Castlemere,Peat-free compost,373,2988.94
+7,2027-02-15,Castlemere,Specialist compost,104,871.93
+7,2027-02-15,Castlemere,Bark and mulch,223,1460.67
+7,2027-02-15,Castlemere,Feed and fertiliser,308,2342.40
+7,2027-02-15,Castlemere,Pest and disease control,121,1152.34
+7,2027-02-15,Castlemere,Hand tools,120,1909.33
+7,2027-02-15,Castlemere,Power tools,18,1606.77
+7,2027-02-15,Castlemere,Garden furniture,15,3928.58
+7,2027-02-15,Castlemere,Barbecues and heating,11,1699.09
+7,2027-02-15,Castlemere,Pots and planters,138,2666.07
+7,2027-02-15,Castlemere,Watering,125,1683.92
+7,2027-02-15,Castlemere,Wild bird care,313,2132.74
+7,2027-02-15,Castlemere,Pet supplies,310,3171.76
+7,2027-02-15,Castlemere,Aquatics,68,1468.32
+7,2027-02-15,Castlemere,Gifts and home,393,4931.76
+7,2027-02-15,Castlemere,Clothing and footwear,62,1834.95
+7,2027-02-15,Castlemere,Café,916,6395.96
+7,2027-02-15,Castlemere,Books and stationery,76,704.24
+7,2027-02-15,Dunhill,Bedding plants,624,2607.97
+7,2027-02-15,Dunhill,Perennials,208,1850.92
+7,2027-02-15,Dunhill,Shrubs,119,2405.89
+7,2027-02-15,Dunhill,Trees,24,1232.00
+7,2027-02-15,Dunhill,Roses,99,1436.27
+7,2027-02-15,Dunhill,Fruit bushes,71,918.26
+7,2027-02-15,Dunhill,Houseplants,146,2231.32
+7,2027-02-15,Dunhill,Seeds,374,964.43
+7,2027-02-15,Dunhill,Bulbs,310,1215.97
+7,2027-02-15,Dunhill,Vegetable plants,427,1403.81
+7,2027-02-15,Dunhill,Peat-free compost,255,2063.14
+7,2027-02-15,Dunhill,Specialist compost,72,617.78
+7,2027-02-15,Dunhill,Bark and mulch,143,946.01
+7,2027-02-15,Dunhill,Feed and fertiliser,140,1134.95
+7,2027-02-15,Dunhill,Pest and disease control,83,785.40
+7,2027-02-15,Dunhill,Hand tools,88,1253.50
+7,2027-02-15,Dunhill,Power tools,11,1009.37
+7,2027-02-15,Dunhill,Garden furniture,8,1937.91
+7,2027-02-15,Dunhill,Barbecues and heating,7,1048.15
+7,2027-02-15,Dunhill,Pots and planters,83,1652.48
+7,2027-02-15,Dunhill,Watering,72,933.25
+7,2027-02-15,Dunhill,Wild bird care,211,1520.92
+7,2027-02-15,Dunhill,Pet supplies,110,1296.77
+7,2027-02-15,Dunhill,Aquatics,38,687.61
+7,2027-02-15,Dunhill,Gifts and home,243,2851.05
+7,2027-02-15,Dunhill,Clothing and footwear,32,1042.85
+7,2027-02-15,Dunhill,Café,427,2964.08
+7,2027-02-15,Dunhill,Books and stationery,53,432.11
+7,2027-02-15,Eastwick,Bedding plants,766,3748.18
+7,2027-02-15,Eastwick,Perennials,306,2935.48
+7,2027-02-15,Eastwick,Shrubs,124,2427.49
+7,2027-02-15,Eastwick,Trees,29,1446.53
+7,2027-02-15,Eastwick,Roses,117,1784.26
+7,2027-02-15,Eastwick,Fruit bushes,78,1103.28
+7,2027-02-15,Eastwick,Houseplants,184,2747.93
+7,2027-02-15,Eastwick,Seeds,526,1423.32
+7,2027-02-15,Eastwick,Bulbs,448,1742.38
+7,2027-02-15,Eastwick,Vegetable plants,504,1615.94
+7,2027-02-15,Eastwick,Peat-free compost,348,2536.84
+7,2027-02-15,Eastwick,Specialist compost,101,899.05
+7,2027-02-15,Eastwick,Bark and mulch,194,1244.67
+7,2027-02-15,Eastwick,Feed and fertiliser,238,1775.30
+7,2027-02-15,Eastwick,Pest and disease control,112,1093.69
+7,2027-02-15,Eastwick,Hand tools,111,1700.30
+7,2027-02-15,Eastwick,Power tools,16,1518.76
+7,2027-02-15,Eastwick,Garden furniture,14,3815.00
+7,2027-02-15,Eastwick,Barbecues and heating,8,1260.90
+7,2027-02-15,Eastwick,Pots and planters,111,2421.42
+7,2027-02-15,Eastwick,Watering,122,1615.15
+7,2027-02-15,Eastwick,Wild bird care,266,1972.44
+7,2027-02-15,Eastwick,Pet supplies,238,2518.70
+7,2027-02-15,Eastwick,Aquatics,57,1210.72
+7,2027-02-15,Eastwick,Gifts and home,213,2866.10
+7,2027-02-15,Eastwick,Clothing and footwear,43,1334.24
+7,2027-02-15,Eastwick,Café,736,5011.10
+7,2027-02-15,Eastwick,Books and stationery,47,451.10
+7,2027-02-15,Fenmoor,Bedding plants,511,2418.26
+7,2027-02-15,Fenmoor,Perennials,308,2570.01
+7,2027-02-15,Fenmoor,Shrubs,99,2071.52
+7,2027-02-15,Fenmoor,Trees,25,1198.96
+7,2027-02-15,Fenmoor,Roses,83,1154.71
+7,2027-02-15,Fenmoor,Fruit bushes,72,944.85
+7,2027-02-15,Fenmoor,Houseplants,159,2618.76
+7,2027-02-15,Fenmoor,Seeds,418,1133.71
+7,2027-02-15,Fenmoor,Bulbs,361,1410.01
+7,2027-02-15,Fenmoor,Vegetable plants,474,1624.14
+7,2027-02-15,Fenmoor,Peat-free compost,220,1766.14
+7,2027-02-15,Fenmoor,Specialist compost,81,685.87
+7,2027-02-15,Fenmoor,Bark and mulch,117,796.32
+7,2027-02-15,Fenmoor,Feed and fertiliser,208,1524.55
+7,2027-02-15,Fenmoor,Pest and disease control,95,937.70
+7,2027-02-15,Fenmoor,Hand tools,106,1611.13
+7,2027-02-15,Fenmoor,Power tools,14,1218.46
+7,2027-02-15,Fenmoor,Garden furniture,12,3173.09
+7,2027-02-15,Fenmoor,Barbecues and heating,8,1188.56
+7,2027-02-15,Fenmoor,Pots and planters,81,1672.34
+7,2027-02-15,Fenmoor,Watering,81,990.49
+7,2027-02-15,Fenmoor,Wild bird care,281,1883.17
+7,2027-02-15,Fenmoor,Pet supplies,192,2076.91
+7,2027-02-15,Fenmoor,Aquatics,35,741.14
+7,2027-02-15,Fenmoor,Gifts and home,212,2582.65
+7,2027-02-15,Fenmoor,Clothing and footwear,29,935.26
+7,2027-02-15,Fenmoor,Café,521,3724.67
+7,2027-02-15,Fenmoor,Books and stationery,45,420.29
+7,2027-02-15,Greyhaven,Bedding plants,657,3001.46
+7,2027-02-15,Greyhaven,Perennials,277,2508.70
+7,2027-02-15,Greyhaven,Shrubs,143,3120.46
+7,2027-02-15,Greyhaven,Trees,36,1676.06
+7,2027-02-15,Greyhaven,Roses,104,1542.91
+7,2027-02-15,Greyhaven,Fruit bushes,61,841.46
+7,2027-02-15,Greyhaven,Houseplants,177,3108.06
+7,2027-02-15,Greyhaven,Seeds,602,1626.66
+7,2027-02-15,Greyhaven,Bulbs,444,1686.13
+7,2027-02-15,Greyhaven,Vegetable plants,531,1703.86
+7,2027-02-15,Greyhaven,Peat-free compost,320,2350.44
+7,2027-02-15,Greyhaven,Specialist compost,79,737.20
+7,2027-02-15,Greyhaven,Bark and mulch,151,1128.90
+7,2027-02-15,Greyhaven,Feed and fertiliser,215,1559.13
+7,2027-02-15,Greyhaven,Pest and disease control,114,1179.93
+7,2027-02-15,Greyhaven,Hand tools,131,1825.13
+7,2027-02-15,Greyhaven,Power tools,12,1080.01
+7,2027-02-15,Greyhaven,Garden furniture,14,3589.24
+7,2027-02-15,Greyhaven,Barbecues and heating,9,1380.80
+7,2027-02-15,Greyhaven,Pots and planters,96,2052.15
+7,2027-02-15,Greyhaven,Watering,84,1088.00
+7,2027-02-15,Greyhaven,Wild bird care,222,1608.36
+7,2027-02-15,Greyhaven,Pet supplies,244,2433.00
+7,2027-02-15,Greyhaven,Aquatics,45,925.22
+7,2027-02-15,Greyhaven,Gifts and home,243,3219.27
+7,2027-02-15,Greyhaven,Clothing and footwear,51,1495.83
+7,2027-02-15,Greyhaven,Café,483,3330.02
+7,2027-02-15,Greyhaven,Books and stationery,61,543.77
+7,2027-02-15,Hollin,Bedding plants,672,2757.63
+7,2027-02-15,Hollin,Perennials,204,1898.27
+7,2027-02-15,Hollin,Shrubs,133,2452.07
+7,2027-02-15,Hollin,Trees,23,1237.61
+7,2027-02-15,Hollin,Roses,90,1298.93
+7,2027-02-15,Hollin,Fruit bushes,61,859.26
+7,2027-02-15,Hollin,Houseplants,157,2488.21
+7,2027-02-15,Hollin,Seeds,523,1352.19
+7,2027-02-15,Hollin,Bulbs,310,1146.98
+7,2027-02-15,Hollin,Vegetable plants,377,1336.70
+7,2027-02-15,Hollin,Peat-free compost,240,1819.88
+7,2027-02-15,Hollin,Specialist compost,71,598.74
+7,2027-02-15,Hollin,Bark and mulch,124,816.19
+7,2027-02-15,Hollin,Feed and fertiliser,170,1471.67
+7,2027-02-15,Hollin,Pest and disease control,87,805.34
+7,2027-02-15,Hollin,Hand tools,75,1095.06
+7,2027-02-15,Hollin,Power tools,14,1164.88
+7,2027-02-15,Hollin,Garden furniture,9,2441.37
+7,2027-02-15,Hollin,Barbecues and heating,7,1034.06
+7,2027-02-15,Hollin,Pots and planters,85,1677.76
+7,2027-02-15,Hollin,Watering,70,875.71
+7,2027-02-15,Hollin,Wild bird care,234,1704.65
+7,2027-02-15,Hollin,Pet supplies,169,1873.18
+7,2027-02-15,Hollin,Aquatics,37,801.87
+7,2027-02-15,Hollin,Gifts and home,235,2958.92
+7,2027-02-15,Hollin,Clothing and footwear,34,981.80
+7,2027-02-15,Hollin,Café,569,3572.84
+7,2027-02-15,Hollin,Books and stationery,44,376.71
+8,2027-02-22,Ashby,Bedding plants,801,3392.09
+8,2027-02-22,Ashby,Perennials,355,2916.32
+8,2027-02-22,Ashby,Shrubs,165,3408.01
+8,2027-02-22,Ashby,Trees,38,1817.04
+8,2027-02-22,Ashby,Roses,138,1993.99
+8,2027-02-22,Ashby,Fruit bushes,110,1409.38
+8,2027-02-22,Ashby,Houseplants,246,3997.05
+8,2027-02-22,Ashby,Seeds,943,2176.86
+8,2027-02-22,Ashby,Bulbs,374,1514.98
+8,2027-02-22,Ashby,Vegetable plants,644,2064.32
+8,2027-02-22,Ashby,Peat-free compost,410,3189.96
+8,2027-02-22,Ashby,Specialist compost,98,967.04
+8,2027-02-22,Ashby,Bark and mulch,183,1367.33
+8,2027-02-22,Ashby,Feed and fertiliser,215,1658.31
+8,2027-02-22,Ashby,Pest and disease control,160,1462.87
+8,2027-02-22,Ashby,Hand tools,114,1681.01
+8,2027-02-22,Ashby,Power tools,19,1688.28
+8,2027-02-22,Ashby,Garden furniture,17,4100.98
+8,2027-02-22,Ashby,Barbecues and heating,12,1696.44
+8,2027-02-22,Ashby,Pots and planters,144,2915.98
+8,2027-02-22,Ashby,Watering,107,1326.57
+8,2027-02-22,Ashby,Wild bird care,297,1948.14
+8,2027-02-22,Ashby,Pet supplies,301,3012.69
+8,2027-02-22,Ashby,Aquatics,70,1309.42
+8,2027-02-22,Ashby,Gifts and home,348,4469.95
+8,2027-02-22,Ashby,Clothing and footwear,50,1562.97
+8,2027-02-22,Ashby,Café,827,5225.32
+8,2027-02-22,Ashby,Books and stationery,74,688.47
+8,2027-02-22,Brookfold,Bedding plants,929,3772.11
+8,2027-02-22,Brookfold,Perennials,348,2861.44
+8,2027-02-22,Brookfold,Shrubs,112,2422.70
+8,2027-02-22,Brookfold,Trees,27,1451.07
+8,2027-02-22,Brookfold,Roses,115,1630.22
+8,2027-02-22,Brookfold,Fruit bushes,72,883.02
+8,2027-02-22,Brookfold,Houseplants,232,3691.42
+8,2027-02-22,Brookfold,Seeds,713,1652.63
+8,2027-02-22,Brookfold,Bulbs,419,1523.25
+8,2027-02-22,Brookfold,Vegetable plants,493,1826.16
+8,2027-02-22,Brookfold,Peat-free compost,283,2437.60
+8,2027-02-22,Brookfold,Specialist compost,98,945.71
+8,2027-02-22,Brookfold,Bark and mulch,130,976.19
+8,2027-02-22,Brookfold,Feed and fertiliser,199,1616.46
+8,2027-02-22,Brookfold,Pest and disease control,136,1281.29
+8,2027-02-22,Brookfold,Hand tools,103,1651.70
+8,2027-02-22,Brookfold,Power tools,12,1101.13
+8,2027-02-22,Brookfold,Garden furniture,11,2931.93
+8,2027-02-22,Brookfold,Barbecues and heating,8,1170.13
+8,2027-02-22,Brookfold,Pots and planters,95,1839.20
+8,2027-02-22,Brookfold,Watering,104,1321.86
+8,2027-02-22,Brookfold,Wild bird care,271,1862.15
+8,2027-02-22,Brookfold,Pet supplies,194,2149.47
+8,2027-02-22,Brookfold,Aquatics,49,1023.54
+8,2027-02-22,Brookfold,Gifts and home,297,3694.79
+8,2027-02-22,Brookfold,Clothing and footwear,36,1115.56
+8,2027-02-22,Brookfold,Café,698,4820.43
+8,2027-02-22,Brookfold,Books and stationery,61,592.99
+8,2027-02-22,Castlemere,Bedding plants,1145,4894.21
+8,2027-02-22,Castlemere,Perennials,351,3399.26
+8,2027-02-22,Castlemere,Shrubs,251,4801.15
+8,2027-02-22,Castlemere,Trees,43,2149.85
+8,2027-02-22,Castlemere,Roses,135,1922.98
+8,2027-02-22,Castlemere,Fruit bushes,141,1660.30
+8,2027-02-22,Castlemere,Houseplants,277,4872.13
+8,2027-02-22,Castlemere,Seeds,1138,2626.41
+8,2027-02-22,Castlemere,Bulbs,541,2163.82
+8,2027-02-22,Castlemere,Vegetable plants,596,2102.34
+8,2027-02-22,Castlemere,Peat-free compost,430,3342.63
+8,2027-02-22,Castlemere,Specialist compost,116,1110.24
+8,2027-02-22,Castlemere,Bark and mulch,200,1273.25
+8,2027-02-22,Castlemere,Feed and fertiliser,237,1968.34
+8,2027-02-22,Castlemere,Pest and disease control,119,1222.60
+8,2027-02-22,Castlemere,Hand tools,190,2621.39
+8,2027-02-22,Castlemere,Power tools,18,1709.90
+8,2027-02-22,Castlemere,Garden furniture,16,3752.97
+8,2027-02-22,Castlemere,Barbecues and heating,15,2191.38
+8,2027-02-22,Castlemere,Pots and planters,136,2975.58
+8,2027-02-22,Castlemere,Watering,146,1966.88
+8,2027-02-22,Castlemere,Wild bird care,354,2356.68
+8,2027-02-22,Castlemere,Pet supplies,247,2690.15
+8,2027-02-22,Castlemere,Aquatics,70,1269.52
+8,2027-02-22,Castlemere,Gifts and home,329,3998.59
+8,2027-02-22,Castlemere,Clothing and footwear,57,1709.51
+8,2027-02-22,Castlemere,Café,1120,7077.61
+8,2027-02-22,Castlemere,Books and stationery,93,832.60
+8,2027-02-22,Dunhill,Bedding plants,579,2365.19
+8,2027-02-22,Dunhill,Perennials,250,2471.94
+8,2027-02-22,Dunhill,Shrubs,98,2000.34
+8,2027-02-22,Dunhill,Trees,29,1546.99
+8,2027-02-22,Dunhill,Roses,89,1270.27
+8,2027-02-22,Dunhill,Fruit bushes,71,993.98
+8,2027-02-22,Dunhill,Houseplants,154,2374.52
+8,2027-02-22,Dunhill,Seeds,480,1192.61
+8,2027-02-22,Dunhill,Bulbs,307,1205.55
+8,2027-02-22,Dunhill,Vegetable plants,420,1348.70
+8,2027-02-22,Dunhill,Peat-free compost,239,1896.18
+8,2027-02-22,Dunhill,Specialist compost,81,671.29
+8,2027-02-22,Dunhill,Bark and mulch,124,913.44
+8,2027-02-22,Dunhill,Feed and fertiliser,140,1065.35
+8,2027-02-22,Dunhill,Pest and disease control,81,782.63
+8,2027-02-22,Dunhill,Hand tools,87,1224.11
+8,2027-02-22,Dunhill,Power tools,14,1306.67
+8,2027-02-22,Dunhill,Garden furniture,10,2721.50
+8,2027-02-22,Dunhill,Barbecues and heating,9,1215.97
+8,2027-02-22,Dunhill,Pots and planters,96,1865.30
+8,2027-02-22,Dunhill,Watering,101,1327.83
+8,2027-02-22,Dunhill,Wild bird care,214,1588.91
+8,2027-02-22,Dunhill,Pet supplies,185,1973.39
+8,2027-02-22,Dunhill,Aquatics,44,959.25
+8,2027-02-22,Dunhill,Gifts and home,260,3064.11
+8,2027-02-22,Dunhill,Clothing and footwear,32,955.96
+8,2027-02-22,Dunhill,Café,685,4220.99
+8,2027-02-22,Dunhill,Books and stationery,43,415.14
+8,2027-02-22,Eastwick,Bedding plants,859,4228.92
+8,2027-02-22,Eastwick,Perennials,424,3498.15
+8,2027-02-22,Eastwick,Shrubs,193,3616.78
+8,2027-02-22,Eastwick,Trees,40,2005.27
+8,2027-02-22,Eastwick,Roses,123,1722.45
+8,2027-02-22,Eastwick,Fruit bushes,92,1211.86
+8,2027-02-22,Eastwick,Houseplants,166,2886.26
+8,2027-02-22,Eastwick,Seeds,652,1522.05
+8,2027-02-22,Eastwick,Bulbs,480,1853.00
+8,2027-02-22,Eastwick,Vegetable plants,404,1519.30
+8,2027-02-22,Eastwick,Peat-free compost,385,2920.11
+8,2027-02-22,Eastwick,Specialist compost,78,723.36
+8,2027-02-22,Eastwick,Bark and mulch,215,1401.82
+8,2027-02-22,Eastwick,Feed and fertiliser,242,2066.63
+8,2027-02-22,Eastwick,Pest and disease control,130,1382.10
+8,2027-02-22,Eastwick,Hand tools,99,1485.56
+8,2027-02-22,Eastwick,Power tools,15,1477.48
+8,2027-02-22,Eastwick,Garden furniture,14,3732.22
+8,2027-02-22,Eastwick,Barbecues and heating,10,1506.85
+8,2027-02-22,Eastwick,Pots and planters,130,2353.41
+8,2027-02-22,Eastwick,Watering,110,1419.69
+8,2027-02-22,Eastwick,Wild bird care,259,1885.29
+8,2027-02-22,Eastwick,Pet supplies,284,2817.83
+8,2027-02-22,Eastwick,Aquatics,63,1292.89
+8,2027-02-22,Eastwick,Gifts and home,262,3349.61
+8,2027-02-22,Eastwick,Clothing and footwear,51,1645.78
+8,2027-02-22,Eastwick,Café,762,4854.46
+8,2027-02-22,Eastwick,Books and stationery,60,581.36
+8,2027-02-22,Fenmoor,Bedding plants,549,2702.62
+8,2027-02-22,Fenmoor,Perennials,214,2045.38
+8,2027-02-22,Fenmoor,Shrubs,109,2374.14
+8,2027-02-22,Fenmoor,Trees,38,1725.06
+8,2027-02-22,Fenmoor,Roses,100,1381.28
+8,2027-02-22,Fenmoor,Fruit bushes,82,1101.35
+8,2027-02-22,Fenmoor,Houseplants,196,3276.87
+8,2027-02-22,Fenmoor,Seeds,667,1675.99
+8,2027-02-22,Fenmoor,Bulbs,367,1445.95
+8,2027-02-22,Fenmoor,Vegetable plants,333,1238.99
+8,2027-02-22,Fenmoor,Peat-free compost,222,1814.98
+8,2027-02-22,Fenmoor,Specialist compost,83,757.43
+8,2027-02-22,Fenmoor,Bark and mulch,134,1003.77
+8,2027-02-22,Fenmoor,Feed and fertiliser,146,1237.43
+8,2027-02-22,Fenmoor,Pest and disease control,84,905.36
+8,2027-02-22,Fenmoor,Hand tools,110,1610.68
+8,2027-02-22,Fenmoor,Power tools,15,1443.74
+8,2027-02-22,Fenmoor,Garden furniture,10,2675.71
+8,2027-02-22,Fenmoor,Barbecues and heating,7,1086.65
+8,2027-02-22,Fenmoor,Pots and planters,82,1690.42
+8,2027-02-22,Fenmoor,Watering,106,1402.09
+8,2027-02-22,Fenmoor,Wild bird care,291,2062.55
+8,2027-02-22,Fenmoor,Pet supplies,162,1899.72
+8,2027-02-22,Fenmoor,Aquatics,66,1215.45
+8,2027-02-22,Fenmoor,Gifts and home,191,2639.94
+8,2027-02-22,Fenmoor,Clothing and footwear,42,1198.49
+8,2027-02-22,Fenmoor,Café,632,4216.46
+8,2027-02-22,Fenmoor,Books and stationery,61,532.44
+8,2027-02-22,Greyhaven,Bedding plants,939,3961.60
+8,2027-02-22,Greyhaven,Perennials,336,3286.91
+8,2027-02-22,Greyhaven,Shrubs,142,2792.47
+8,2027-02-22,Greyhaven,Trees,28,1532.28
+8,2027-02-22,Greyhaven,Roses,124,1788.67
+8,2027-02-22,Greyhaven,Fruit bushes,92,1207.67
+8,2027-02-22,Greyhaven,Houseplants,199,3373.16
+8,2027-02-22,Greyhaven,Seeds,720,1758.84
+8,2027-02-22,Greyhaven,Bulbs,469,1689.76
+8,2027-02-22,Greyhaven,Vegetable plants,439,1533.58
+8,2027-02-22,Greyhaven,Peat-free compost,338,2500.16
+8,2027-02-22,Greyhaven,Specialist compost,97,798.75
+8,2027-02-22,Greyhaven,Bark and mulch,187,1277.11
+8,2027-02-22,Greyhaven,Feed and fertiliser,244,1890.85
+8,2027-02-22,Greyhaven,Pest and disease control,113,1073.05
+8,2027-02-22,Greyhaven,Hand tools,106,1558.16
+8,2027-02-22,Greyhaven,Power tools,15,1456.33
+8,2027-02-22,Greyhaven,Garden furniture,11,2982.54
+8,2027-02-22,Greyhaven,Barbecues and heating,11,1615.77
+8,2027-02-22,Greyhaven,Pots and planters,103,2059.97
+8,2027-02-22,Greyhaven,Watering,134,1589.47
+8,2027-02-22,Greyhaven,Wild bird care,291,1936.92
+8,2027-02-22,Greyhaven,Pet supplies,216,2238.05
+8,2027-02-22,Greyhaven,Aquatics,62,1218.23
+8,2027-02-22,Greyhaven,Gifts and home,241,2821.23
+8,2027-02-22,Greyhaven,Clothing and footwear,53,1652.08
+8,2027-02-22,Greyhaven,Café,880,5309.16
+8,2027-02-22,Greyhaven,Books and stationery,78,641.04
+8,2027-02-22,Hollin,Bedding plants,623,2590.89
+8,2027-02-22,Hollin,Perennials,296,2595.04
+8,2027-02-22,Hollin,Shrubs,153,2945.01
+8,2027-02-22,Hollin,Trees,26,1266.24
+8,2027-02-22,Hollin,Roses,84,1182.90
+8,2027-02-22,Hollin,Fruit bushes,80,970.21
+8,2027-02-22,Hollin,Houseplants,142,2489.41
+8,2027-02-22,Hollin,Seeds,542,1308.81
+8,2027-02-22,Hollin,Bulbs,406,1460.25
+8,2027-02-22,Hollin,Vegetable plants,392,1499.64
+8,2027-02-22,Hollin,Peat-free compost,213,1861.25
+8,2027-02-22,Hollin,Specialist compost,66,643.52
+8,2027-02-22,Hollin,Bark and mulch,130,953.69
+8,2027-02-22,Hollin,Feed and fertiliser,152,1249.00
+8,2027-02-22,Hollin,Pest and disease control,87,909.42
+8,2027-02-22,Hollin,Hand tools,83,1268.37
+8,2027-02-22,Hollin,Power tools,13,1114.31
+8,2027-02-22,Hollin,Garden furniture,10,2545.15
+8,2027-02-22,Hollin,Barbecues and heating,8,1209.65
+8,2027-02-22,Hollin,Pots and planters,80,1755.50
+8,2027-02-22,Hollin,Watering,85,1109.83
+8,2027-02-22,Hollin,Wild bird care,224,1427.16
+8,2027-02-22,Hollin,Pet supplies,176,1879.82
+8,2027-02-22,Hollin,Aquatics,39,755.66
+8,2027-02-22,Hollin,Gifts and home,185,2397.35
+8,2027-02-22,Hollin,Clothing and footwear,37,1210.54
+8,2027-02-22,Hollin,Café,464,3030.89
+8,2027-02-22,Hollin,Books and stationery,60,562.05
+9,2027-03-01,Ashby,Bedding plants,1137,5260.55
+9,2027-03-01,Ashby,Perennials,420,3559.31
+9,2027-03-01,Ashby,Shrubs,226,4632.75
+9,2027-03-01,Ashby,Trees,48,2351.72
+9,2027-03-01,Ashby,Roses,149,2245.91
+9,2027-03-01,Ashby,Fruit bushes,118,1515.59
+9,2027-03-01,Ashby,Houseplants,293,4875.91
+9,2027-03-01,Ashby,Seeds,735,2011.88
+9,2027-03-01,Ashby,Bulbs,543,2354.04
+9,2027-03-01,Ashby,Vegetable plants,599,2114.82
+9,2027-03-01,Ashby,Peat-free compost,455,3685.83
+9,2027-03-01,Ashby,Specialist compost,121,1107.54
+9,2027-03-01,Ashby,Bark and mulch,251,1607.69
+9,2027-03-01,Ashby,Feed and fertiliser,213,1784.87
+9,2027-03-01,Ashby,Pest and disease control,160,1554.38
+9,2027-03-01,Ashby,Hand tools,174,2478.65
+9,2027-03-01,Ashby,Power tools,20,1811.56
+9,2027-03-01,Ashby,Garden furniture,21,5187.47
+9,2027-03-01,Ashby,Barbecues and heating,13,1863.14
+9,2027-03-01,Ashby,Pots and planters,157,2973.74
+9,2027-03-01,Ashby,Watering,122,1697.08
+9,2027-03-01,Ashby,Wild bird care,312,2287.17
+9,2027-03-01,Ashby,Pet supplies,257,2586.40
+9,2027-03-01,Ashby,Aquatics,76,1646.46
+9,2027-03-01,Ashby,Gifts and home,325,4520.68
+9,2027-03-01,Ashby,Clothing and footwear,52,1646.59
+9,2027-03-01,Ashby,Café,1018,6942.00
+9,2027-03-01,Ashby,Books and stationery,87,772.63
+9,2027-03-01,Brookfold,Bedding plants,968,4190.53
+9,2027-03-01,Brookfold,Perennials,258,2503.07
+9,2027-03-01,Brookfold,Shrubs,165,3065.68
+9,2027-03-01,Brookfold,Trees,43,2182.42
+9,2027-03-01,Brookfold,Roses,159,2170.08
+9,2027-03-01,Brookfold,Fruit bushes,113,1336.96
+9,2027-03-01,Brookfold,Houseplants,225,3857.64
+9,2027-03-01,Brookfold,Seeds,934,2186.92
+9,2027-03-01,Brookfold,Bulbs,515,1881.66
+9,2027-03-01,Brookfold,Vegetable plants,516,1775.01
+9,2027-03-01,Brookfold,Peat-free compost,401,2963.65
+9,2027-03-01,Brookfold,Specialist compost,92,765.37
+9,2027-03-01,Brookfold,Bark and mulch,198,1349.94
+9,2027-03-01,Brookfold,Feed and fertiliser,233,1677.08
+9,2027-03-01,Brookfold,Pest and disease control,100,1079.82
+9,2027-03-01,Brookfold,Hand tools,117,1790.01
+9,2027-03-01,Brookfold,Power tools,19,1780.41
+9,2027-03-01,Brookfold,Garden furniture,17,4446.51
+9,2027-03-01,Brookfold,Barbecues and heating,9,1444.47
+9,2027-03-01,Brookfold,Pots and planters,98,2108.50
+9,2027-03-01,Brookfold,Watering,130,1569.43
+9,2027-03-01,Brookfold,Wild bird care,296,2176.53
+9,2027-03-01,Brookfold,Pet supplies,212,2500.06
+9,2027-03-01,Brookfold,Aquatics,52,1013.23
+9,2027-03-01,Brookfold,Gifts and home,279,3387.07
+9,2027-03-01,Brookfold,Clothing and footwear,68,1848.86
+9,2027-03-01,Brookfold,Café,631,4445.03
+9,2027-03-01,Brookfold,Books and stationery,84,709.94
+9,2027-03-01,Castlemere,Bedding plants,1240,5541.91
+9,2027-03-01,Castlemere,Perennials,552,5238.80
+9,2027-03-01,Castlemere,Shrubs,262,4777.86
+9,2027-03-01,Castlemere,Trees,56,3017.59
+9,2027-03-01,Castlemere,Roses,176,2407.48
+9,2027-03-01,Castlemere,Fruit bushes,138,1967.95
+9,2027-03-01,Castlemere,Houseplants,332,5568.35
+9,2027-03-01,Castlemere,Seeds,987,2425.23
+9,2027-03-01,Castlemere,Bulbs,604,2376.52
+9,2027-03-01,Castlemere,Vegetable plants,707,2636.00
+9,2027-03-01,Castlemere,Peat-free compost,502,4182.37
+9,2027-03-01,Castlemere,Specialist compost,146,1432.41
+9,2027-03-01,Castlemere,Bark and mulch,269,1786.78
+9,2027-03-01,Castlemere,Feed and fertiliser,325,2748.20
+9,2027-03-01,Castlemere,Pest and disease control,196,1765.33
+9,2027-03-01,Castlemere,Hand tools,195,2740.45
+9,2027-03-01,Castlemere,Power tools,25,2040.02
+9,2027-03-01,Castlemere,Garden furniture,20,4820.90
+9,2027-03-01,Castlemere,Barbecues and heating,14,2177.53
+9,2027-03-01,Castlemere,Pots and planters,186,3652.62
+9,2027-03-01,Castlemere,Watering,159,2093.24
+9,2027-03-01,Castlemere,Wild bird care,472,3328.44
+9,2027-03-01,Castlemere,Pet supplies,320,3254.40
+9,2027-03-01,Castlemere,Aquatics,86,1870.17
+9,2027-03-01,Castlemere,Gifts and home,405,4801.34
+9,2027-03-01,Castlemere,Clothing and footwear,64,1876.69
+9,2027-03-01,Castlemere,Café,1025,6932.07
+9,2027-03-01,Castlemere,Books and stationery,109,1027.36
+9,2027-03-01,Dunhill,Bedding plants,828,3399.38
+9,2027-03-01,Dunhill,Perennials,336,3048.48
+9,2027-03-01,Dunhill,Shrubs,128,2489.86
+9,2027-03-01,Dunhill,Trees,30,1577.43
+9,2027-03-01,Dunhill,Roses,122,1754.44
+9,2027-03-01,Dunhill,Fruit bushes,83,973.86
+9,2027-03-01,Dunhill,Houseplants,184,2677.91
+9,2027-03-01,Dunhill,Seeds,603,1568.80
+9,2027-03-01,Dunhill,Bulbs,417,1497.50
+9,2027-03-01,Dunhill,Vegetable plants,380,1294.67
+9,2027-03-01,Dunhill,Peat-free compost,262,1941.56
+9,2027-03-01,Dunhill,Specialist compost,75,688.57
+9,2027-03-01,Dunhill,Bark and mulch,142,1047.49
+9,2027-03-01,Dunhill,Feed and fertiliser,201,1709.81
+9,2027-03-01,Dunhill,Pest and disease control,86,943.35
+9,2027-03-01,Dunhill,Hand tools,120,1750.41
+9,2027-03-01,Dunhill,Power tools,14,1311.30
+9,2027-03-01,Dunhill,Garden furniture,16,3742.33
+9,2027-03-01,Dunhill,Barbecues and heating,7,1115.37
+9,2027-03-01,Dunhill,Pots and planters,103,1897.54
+9,2027-03-01,Dunhill,Watering,89,1148.36
+9,2027-03-01,Dunhill,Wild bird care,276,1929.85
+9,2027-03-01,Dunhill,Pet supplies,199,2287.00
+9,2027-03-01,Dunhill,Aquatics,51,1015.89
+9,2027-03-01,Dunhill,Gifts and home,241,3089.52
+9,2027-03-01,Dunhill,Clothing and footwear,39,1252.03
+9,2027-03-01,Dunhill,Café,677,4185.00
+9,2027-03-01,Dunhill,Books and stationery,56,508.98
+9,2027-03-01,Eastwick,Bedding plants,912,4462.25
+9,2027-03-01,Eastwick,Perennials,390,3550.85
+9,2027-03-01,Eastwick,Shrubs,210,4286.32
+9,2027-03-01,Eastwick,Trees,45,2141.97
+9,2027-03-01,Eastwick,Roses,144,2055.91
+9,2027-03-01,Eastwick,Fruit bushes,103,1457.58
+9,2027-03-01,Eastwick,Houseplants,224,3498.01
+9,2027-03-01,Eastwick,Seeds,883,2223.30
+9,2027-03-01,Eastwick,Bulbs,578,2476.72
+9,2027-03-01,Eastwick,Vegetable plants,520,1809.51
+9,2027-03-01,Eastwick,Peat-free compost,508,3674.43
+9,2027-03-01,Eastwick,Specialist compost,97,847.12
+9,2027-03-01,Eastwick,Bark and mulch,234,1628.35
+9,2027-03-01,Eastwick,Feed and fertiliser,220,1770.75
+9,2027-03-01,Eastwick,Pest and disease control,163,1601.52
+9,2027-03-01,Eastwick,Hand tools,160,2295.73
+9,2027-03-01,Eastwick,Power tools,21,1883.15
+9,2027-03-01,Eastwick,Garden furniture,17,4018.58
+9,2027-03-01,Eastwick,Barbecues and heating,13,1847.27
+9,2027-03-01,Eastwick,Pots and planters,183,3300.28
+9,2027-03-01,Eastwick,Watering,154,1867.70
+9,2027-03-01,Eastwick,Wild bird care,285,2015.47
+9,2027-03-01,Eastwick,Pet supplies,202,2303.06
+9,2027-03-01,Eastwick,Aquatics,68,1289.09
+9,2027-03-01,Eastwick,Gifts and home,310,4187.66
+9,2027-03-01,Eastwick,Clothing and footwear,56,1719.24
+9,2027-03-01,Eastwick,Café,1000,6206.14
+9,2027-03-01,Eastwick,Books and stationery,66,641.01
+9,2027-03-01,Fenmoor,Bedding plants,802,3497.67
+9,2027-03-01,Fenmoor,Perennials,382,3497.84
+9,2027-03-01,Fenmoor,Shrubs,145,2808.88
+9,2027-03-01,Fenmoor,Trees,38,1808.32
+9,2027-03-01,Fenmoor,Roses,116,1808.38
+9,2027-03-01,Fenmoor,Fruit bushes,84,1119.83
+9,2027-03-01,Fenmoor,Houseplants,208,3299.55
+9,2027-03-01,Fenmoor,Seeds,759,1806.85
+9,2027-03-01,Fenmoor,Bulbs,366,1510.62
+9,2027-03-01,Fenmoor,Vegetable plants,582,2074.96
+9,2027-03-01,Fenmoor,Peat-free compost,287,2442.59
+9,2027-03-01,Fenmoor,Specialist compost,105,958.87
+9,2027-03-01,Fenmoor,Bark and mulch,207,1327.99
+9,2027-03-01,Fenmoor,Feed and fertiliser,225,1976.67
+9,2027-03-01,Fenmoor,Pest and disease control,126,1268.48
+9,2027-03-01,Fenmoor,Hand tools,111,1721.70
+9,2027-03-01,Fenmoor,Power tools,20,1712.44
+9,2027-03-01,Fenmoor,Garden furniture,13,3173.66
+9,2027-03-01,Fenmoor,Barbecues and heating,9,1304.06
+9,2027-03-01,Fenmoor,Pots and planters,98,1903.96
+9,2027-03-01,Fenmoor,Watering,99,1184.74
+9,2027-03-01,Fenmoor,Wild bird care,375,2377.98
+9,2027-03-01,Fenmoor,Pet supplies,240,2386.70
+9,2027-03-01,Fenmoor,Aquatics,63,1269.76
+9,2027-03-01,Fenmoor,Gifts and home,256,3405.07
+9,2027-03-01,Fenmoor,Clothing and footwear,50,1636.48
+9,2027-03-01,Fenmoor,Café,600,3911.63
+9,2027-03-01,Fenmoor,Books and stationery,69,573.10
+9,2027-03-01,Greyhaven,Bedding plants,1072,4672.38
+9,2027-03-01,Greyhaven,Perennials,424,3935.74
+9,2027-03-01,Greyhaven,Shrubs,221,4128.59
+9,2027-03-01,Greyhaven,Trees,34,1606.12
+9,2027-03-01,Greyhaven,Roses,123,2007.51
+9,2027-03-01,Greyhaven,Fruit bushes,102,1416.43
+9,2027-03-01,Greyhaven,Houseplants,253,4435.26
+9,2027-03-01,Greyhaven,Seeds,670,1611.92
+9,2027-03-01,Greyhaven,Bulbs,541,2371.52
+9,2027-03-01,Greyhaven,Vegetable plants,462,1707.62
+9,2027-03-01,Greyhaven,Peat-free compost,363,2765.18
+9,2027-03-01,Greyhaven,Specialist compost,108,956.37
+9,2027-03-01,Greyhaven,Bark and mulch,204,1377.37
+9,2027-03-01,Greyhaven,Feed and fertiliser,200,1597.91
+9,2027-03-01,Greyhaven,Pest and disease control,145,1407.28
+9,2027-03-01,Greyhaven,Hand tools,106,1734.54
+9,2027-03-01,Greyhaven,Power tools,16,1434.40
+9,2027-03-01,Greyhaven,Garden furniture,16,4041.74
+9,2027-03-01,Greyhaven,Barbecues and heating,11,1628.26
+9,2027-03-01,Greyhaven,Pots and planters,116,2461.12
+9,2027-03-01,Greyhaven,Watering,109,1405.04
+9,2027-03-01,Greyhaven,Wild bird care,282,2047.03
+9,2027-03-01,Greyhaven,Pet supplies,230,2488.22
+9,2027-03-01,Greyhaven,Aquatics,73,1327.93
+9,2027-03-01,Greyhaven,Gifts and home,360,4380.35
+9,2027-03-01,Greyhaven,Clothing and footwear,59,1633.00
+9,2027-03-01,Greyhaven,Café,754,5111.50
+9,2027-03-01,Greyhaven,Books and stationery,90,737.84
+9,2027-03-01,Hollin,Bedding plants,693,3081.99
+9,2027-03-01,Hollin,Perennials,270,2445.72
+9,2027-03-01,Hollin,Shrubs,177,3460.52
+9,2027-03-01,Hollin,Trees,38,1739.91
+9,2027-03-01,Hollin,Roses,110,1787.08
+9,2027-03-01,Hollin,Fruit bushes,79,1039.98
+9,2027-03-01,Hollin,Houseplants,241,3536.96
+9,2027-03-01,Hollin,Seeds,689,1870.92
+9,2027-03-01,Hollin,Bulbs,384,1393.96
+9,2027-03-01,Hollin,Vegetable plants,520,1702.70
+9,2027-03-01,Hollin,Peat-free compost,381,2750.64
+9,2027-03-01,Hollin,Specialist compost,78,726.17
+9,2027-03-01,Hollin,Bark and mulch,131,933.41
+9,2027-03-01,Hollin,Feed and fertiliser,215,1579.61
+9,2027-03-01,Hollin,Pest and disease control,93,903.60
+9,2027-03-01,Hollin,Hand tools,100,1462.84
+9,2027-03-01,Hollin,Power tools,16,1537.23
+9,2027-03-01,Hollin,Garden furniture,17,3903.56
+9,2027-03-01,Hollin,Barbecues and heating,8,1261.19
+9,2027-03-01,Hollin,Pots and planters,113,2382.64
+9,2027-03-01,Hollin,Watering,140,1640.73
+9,2027-03-01,Hollin,Wild bird care,243,1572.82
+9,2027-03-01,Hollin,Pet supplies,251,2498.99
+9,2027-03-01,Hollin,Aquatics,51,946.76
+9,2027-03-01,Hollin,Gifts and home,215,2975.76
+9,2027-03-01,Hollin,Clothing and footwear,34,1088.44
+9,2027-03-01,Hollin,Café,568,3547.17
+9,2027-03-01,Hollin,Books and stationery,74,644.93
+10,2027-03-08,Ashby,Bedding plants,1280,5892.48
+10,2027-03-08,Ashby,Perennials,538,4764.20
+10,2027-03-08,Ashby,Shrubs,224,4813.64
+10,2027-03-08,Ashby,Trees,43,2234.34
+10,2027-03-08,Ashby,Roses,126,2076.11
+10,2027-03-08,Ashby,Fruit bushes,112,1594.47
+10,2027-03-08,Ashby,Houseplants,289,4369.26
+10,2027-03-08,Ashby,Seeds,1040,2557.82
+10,2027-03-08,Ashby,Bulbs,584,2464.74
+10,2027-03-08,Ashby,Vegetable plants,788,2761.71
+10,2027-03-08,Ashby,Peat-free compost,462,3440.55
+10,2027-03-08,Ashby,Specialist compost,143,1365.10
+10,2027-03-08,Ashby,Bark and mulch,245,1780.00
+10,2027-03-08,Ashby,Feed and fertiliser,314,2319.72
+10,2027-03-08,Ashby,Pest and disease control,207,1980.25
+10,2027-03-08,Ashby,Hand tools,177,2486.10
+10,2027-03-08,Ashby,Power tools,23,2238.16
+10,2027-03-08,Ashby,Garden furniture,26,5854.89
+10,2027-03-08,Ashby,Barbecues and heating,15,2215.60
+10,2027-03-08,Ashby,Pots and planters,144,2874.29
+10,2027-03-08,Ashby,Watering,153,2059.16
+10,2027-03-08,Ashby,Wild bird care,472,3320.28
+10,2027-03-08,Ashby,Pet supplies,276,2753.47
+10,2027-03-08,Ashby,Aquatics,108,1966.88
+10,2027-03-08,Ashby,Gifts and home,484,5668.34
+10,2027-03-08,Ashby,Clothing and footwear,82,2213.64
+10,2027-03-08,Ashby,Café,969,6402.86
+10,2027-03-08,Ashby,Books and stationery,75,685.32
+10,2027-03-08,Brookfold,Bedding plants,821,3517.81
+10,2027-03-08,Brookfold,Perennials,303,2947.38
+10,2027-03-08,Brookfold,Shrubs,191,3823.68
+10,2027-03-08,Brookfold,Trees,44,2254.30
+10,2027-03-08,Brookfold,Roses,142,2183.63
+10,2027-03-08,Brookfold,Fruit bushes,105,1401.18
+10,2027-03-08,Brookfold,Houseplants,292,4799.41
+10,2027-03-08,Brookfold,Seeds,1040,2484.27
+10,2027-03-08,Brookfold,Bulbs,587,2398.23
+10,2027-03-08,Brookfold,Vegetable plants,564,1784.79
+10,2027-03-08,Brookfold,Peat-free compost,378,3173.97
+10,2027-03-08,Brookfold,Specialist compost,123,1135.68
+10,2027-03-08,Brookfold,Bark and mulch,202,1365.42
+10,2027-03-08,Brookfold,Feed and fertiliser,299,2175.39
+10,2027-03-08,Brookfold,Pest and disease control,138,1510.24
+10,2027-03-08,Brookfold,Hand tools,185,2546.18
+10,2027-03-08,Brookfold,Power tools,20,1801.13
+10,2027-03-08,Brookfold,Garden furniture,17,4061.06
+10,2027-03-08,Brookfold,Barbecues and heating,11,1771.65
+10,2027-03-08,Brookfold,Pots and planters,133,2532.83
+10,2027-03-08,Brookfold,Watering,120,1549.31
+10,2027-03-08,Brookfold,Wild bird care,408,2614.37
+10,2027-03-08,Brookfold,Pet supplies,264,2963.77
+10,2027-03-08,Brookfold,Aquatics,92,1664.15
+10,2027-03-08,Brookfold,Gifts and home,331,4205.10
+10,2027-03-08,Brookfold,Clothing and footwear,61,1740.43
+10,2027-03-08,Brookfold,Café,852,5858.49
+10,2027-03-08,Brookfold,Books and stationery,78,678.62
+10,2027-03-08,Castlemere,Bedding plants,1324,5982.96
+10,2027-03-08,Castlemere,Perennials,437,4065.55
+10,2027-03-08,Castlemere,Shrubs,210,4557.92
+10,2027-03-08,Castlemere,Trees,56,2975.63
+10,2027-03-08,Castlemere,Roses,187,2553.74
+10,2027-03-08,Castlemere,Fruit bushes,139,1836.12
+10,2027-03-08,Castlemere,Houseplants,456,6827.36
+10,2027-03-08,Castlemere,Seeds,1168,2937.44
+10,2027-03-08,Castlemere,Bulbs,669,2842.70
+10,2027-03-08,Castlemere,Vegetable plants,657,2450.47
+10,2027-03-08,Castlemere,Peat-free compost,578,4197.30
+10,2027-03-08,Castlemere,Specialist compost,177,1529.85
+10,2027-03-08,Castlemere,Bark and mulch,276,1971.15
+10,2027-03-08,Castlemere,Feed and fertiliser,401,3172.65
+10,2027-03-08,Castlemere,Pest and disease control,202,2135.82
+10,2027-03-08,Castlemere,Hand tools,175,2437.12
+10,2027-03-08,Castlemere,Power tools,28,2317.45
+10,2027-03-08,Castlemere,Garden furniture,22,6048.73
+10,2027-03-08,Castlemere,Barbecues and heating,18,2739.58
+10,2027-03-08,Castlemere,Pots and planters,152,3324.99
+10,2027-03-08,Castlemere,Watering,161,2146.20
+10,2027-03-08,Castlemere,Wild bird care,466,3551.95
+10,2027-03-08,Castlemere,Pet supplies,397,3950.80
+10,2027-03-08,Castlemere,Aquatics,98,1957.33
+10,2027-03-08,Castlemere,Gifts and home,581,6798.74
+10,2027-03-08,Castlemere,Clothing and footwear,91,2610.45
+10,2027-03-08,Castlemere,Café,1225,7659.62
+10,2027-03-08,Castlemere,Books and stationery,108,889.20
+10,2027-03-08,Dunhill,Bedding plants,755,3463.24
+10,2027-03-08,Dunhill,Perennials,277,2478.46
+10,2027-03-08,Dunhill,Shrubs,149,3089.53
+10,2027-03-08,Dunhill,Trees,36,1950.97
+10,2027-03-08,Dunhill,Roses,107,1526.26
+10,2027-03-08,Dunhill,Fruit bushes,75,1007.24
+10,2027-03-08,Dunhill,Houseplants,234,3889.46
+10,2027-03-08,Dunhill,Seeds,685,1706.47
+10,2027-03-08,Dunhill,Bulbs,349,1435.11
+10,2027-03-08,Dunhill,Vegetable plants,391,1449.73
+10,2027-03-08,Dunhill,Peat-free compost,291,2126.86
+10,2027-03-08,Dunhill,Specialist compost,98,903.66
+10,2027-03-08,Dunhill,Bark and mulch,163,1027.51
+10,2027-03-08,Dunhill,Feed and fertiliser,201,1481.74
+10,2027-03-08,Dunhill,Pest and disease control,127,1302.33
+10,2027-03-08,Dunhill,Hand tools,133,2040.98
+10,2027-03-08,Dunhill,Power tools,19,1645.14
+10,2027-03-08,Dunhill,Garden furniture,12,3280.84
+10,2027-03-08,Dunhill,Barbecues and heating,8,1191.49
+10,2027-03-08,Dunhill,Pots and planters,111,2173.81
+10,2027-03-08,Dunhill,Watering,140,1671.43
+10,2027-03-08,Dunhill,Wild bird care,315,2169.65
+10,2027-03-08,Dunhill,Pet supplies,240,2750.59
+10,2027-03-08,Dunhill,Aquatics,76,1393.61
+10,2027-03-08,Dunhill,Gifts and home,279,3597.85
+10,2027-03-08,Dunhill,Clothing and footwear,38,1182.54
+10,2027-03-08,Dunhill,Café,841,5305.91
+10,2027-03-08,Dunhill,Books and stationery,58,481.44
+10,2027-03-08,Eastwick,Bedding plants,818,3908.07
+10,2027-03-08,Eastwick,Perennials,488,4522.33
+10,2027-03-08,Eastwick,Shrubs,224,4748.81
+10,2027-03-08,Eastwick,Trees,54,2635.10
+10,2027-03-08,Eastwick,Roses,190,2597.70
+10,2027-03-08,Eastwick,Fruit bushes,116,1652.95
+10,2027-03-08,Eastwick,Houseplants,330,5122.28
+10,2027-03-08,Eastwick,Seeds,971,2402.53
+10,2027-03-08,Eastwick,Bulbs,649,2825.69
+10,2027-03-08,Eastwick,Vegetable plants,520,1931.35
+10,2027-03-08,Eastwick,Peat-free compost,435,3637.42
+10,2027-03-08,Eastwick,Specialist compost,169,1431.50
+10,2027-03-08,Eastwick,Bark and mulch,248,1877.45
+10,2027-03-08,Eastwick,Feed and fertiliser,334,2707.09
+10,2027-03-08,Eastwick,Pest and disease control,159,1472.79
+10,2027-03-08,Eastwick,Hand tools,157,2361.31
+10,2027-03-08,Eastwick,Power tools,20,1906.43
+10,2027-03-08,Eastwick,Garden furniture,17,3936.12
+10,2027-03-08,Eastwick,Barbecues and heating,15,2084.11
+10,2027-03-08,Eastwick,Pots and planters,194,3606.94
+10,2027-03-08,Eastwick,Watering,189,2278.90
+10,2027-03-08,Eastwick,Wild bird care,409,3032.96
+10,2027-03-08,Eastwick,Pet supplies,234,2736.67
+10,2027-03-08,Eastwick,Aquatics,75,1365.68
+10,2027-03-08,Eastwick,Gifts and home,408,5625.36
+10,2027-03-08,Eastwick,Clothing and footwear,59,1616.63
+10,2027-03-08,Eastwick,Café,1035,6069.35
+10,2027-03-08,Eastwick,Books and stationery,73,676.05
+10,2027-03-08,Fenmoor,Bedding plants,1161,4833.62
+10,2027-03-08,Fenmoor,Perennials,412,3421.84
+10,2027-03-08,Fenmoor,Shrubs,191,3639.47
+10,2027-03-08,Fenmoor,Trees,46,2130.93
+10,2027-03-08,Fenmoor,Roses,129,2117.83
+10,2027-03-08,Fenmoor,Fruit bushes,116,1606.61
+10,2027-03-08,Fenmoor,Houseplants,221,3673.32
+10,2027-03-08,Fenmoor,Seeds,782,2004.89
+10,2027-03-08,Fenmoor,Bulbs,570,2317.63
+10,2027-03-08,Fenmoor,Vegetable plants,500,1764.08
+10,2027-03-08,Fenmoor,Peat-free compost,490,3538.41
+10,2027-03-08,Fenmoor,Specialist compost,95,921.85
+10,2027-03-08,Fenmoor,Bark and mulch,168,1282.24
+10,2027-03-08,Fenmoor,Feed and fertiliser,217,1859.13
+10,2027-03-08,Fenmoor,Pest and disease control,164,1530.49
+10,2027-03-08,Fenmoor,Hand tools,161,2281.24
+10,2027-03-08,Fenmoor,Power tools,18,1548.44
+10,2027-03-08,Fenmoor,Garden furniture,16,4214.39
+10,2027-03-08,Fenmoor,Barbecues and heating,12,1717.15
+10,2027-03-08,Fenmoor,Pots and planters,159,3027.75
+10,2027-03-08,Fenmoor,Watering,166,1940.79
+10,2027-03-08,Fenmoor,Wild bird care,394,2495.83
+10,2027-03-08,Fenmoor,Pet supplies,222,2679.64
+10,2027-03-08,Fenmoor,Aquatics,55,1207.47
+10,2027-03-08,Fenmoor,Gifts and home,376,4810.39
+10,2027-03-08,Fenmoor,Clothing and footwear,57,1658.86
+10,2027-03-08,Fenmoor,Café,626,4458.91
+10,2027-03-08,Fenmoor,Books and stationery,80,647.45
+10,2027-03-08,Greyhaven,Bedding plants,1108,4674.96
+10,2027-03-08,Greyhaven,Perennials,438,4191.47
+10,2027-03-08,Greyhaven,Shrubs,269,4920.01
+10,2027-03-08,Greyhaven,Trees,51,2490.41
+10,2027-03-08,Greyhaven,Roses,144,2137.15
+10,2027-03-08,Greyhaven,Fruit bushes,110,1425.58
+10,2027-03-08,Greyhaven,Houseplants,293,4876.02
+10,2027-03-08,Greyhaven,Seeds,800,1857.38
+10,2027-03-08,Greyhaven,Bulbs,468,1903.18
+10,2027-03-08,Greyhaven,Vegetable plants,559,1922.14
+10,2027-03-08,Greyhaven,Peat-free compost,501,3803.66
+10,2027-03-08,Greyhaven,Specialist compost,123,1024.24
+10,2027-03-08,Greyhaven,Bark and mulch,202,1439.55
+10,2027-03-08,Greyhaven,Feed and fertiliser,302,2548.99
+10,2027-03-08,Greyhaven,Pest and disease control,122,1212.07
+10,2027-03-08,Greyhaven,Hand tools,179,2571.34
+10,2027-03-08,Greyhaven,Power tools,20,1875.05
+10,2027-03-08,Greyhaven,Garden furniture,15,3710.06
+10,2027-03-08,Greyhaven,Barbecues and heating,13,1805.45
+10,2027-03-08,Greyhaven,Pots and planters,172,3502.21
+10,2027-03-08,Greyhaven,Watering,132,1591.63
+10,2027-03-08,Greyhaven,Wild bird care,345,2648.86
+10,2027-03-08,Greyhaven,Pet supplies,286,3446.79
+10,2027-03-08,Greyhaven,Aquatics,82,1677.14
+10,2027-03-08,Greyhaven,Gifts and home,368,5028.70
+10,2027-03-08,Greyhaven,Clothing and footwear,52,1556.96
+10,2027-03-08,Greyhaven,Café,1039,6502.51
+10,2027-03-08,Greyhaven,Books and stationery,75,683.28
+10,2027-03-08,Hollin,Bedding plants,817,3791.03
+10,2027-03-08,Hollin,Perennials,354,3410.78
+10,2027-03-08,Hollin,Shrubs,165,3332.01
+10,2027-03-08,Hollin,Trees,39,1783.72
+10,2027-03-08,Hollin,Roses,108,1528.55
+10,2027-03-08,Hollin,Fruit bushes,86,1040.69
+10,2027-03-08,Hollin,Houseplants,246,4015.44
+10,2027-03-08,Hollin,Seeds,759,1711.91
+10,2027-03-08,Hollin,Bulbs,469,1892.75
+10,2027-03-08,Hollin,Vegetable plants,585,2111.68
+10,2027-03-08,Hollin,Peat-free compost,370,3157.81
+10,2027-03-08,Hollin,Specialist compost,85,818.80
+10,2027-03-08,Hollin,Bark and mulch,185,1359.37
+10,2027-03-08,Hollin,Feed and fertiliser,252,1814.68
+10,2027-03-08,Hollin,Pest and disease control,129,1168.40
+10,2027-03-08,Hollin,Hand tools,120,1814.08
+10,2027-03-08,Hollin,Power tools,21,1788.45
+10,2027-03-08,Hollin,Garden furniture,16,4259.57
+10,2027-03-08,Hollin,Barbecues and heating,9,1371.24
+10,2027-03-08,Hollin,Pots and planters,141,2597.26
+10,2027-03-08,Hollin,Watering,140,1877.36
+10,2027-03-08,Hollin,Wild bird care,274,2102.33
+10,2027-03-08,Hollin,Pet supplies,211,2348.89
+10,2027-03-08,Hollin,Aquatics,60,1124.32
+10,2027-03-08,Hollin,Gifts and home,227,3150.09
+10,2027-03-08,Hollin,Clothing and footwear,62,1702.98
+10,2027-03-08,Hollin,Café,829,5190.38
+10,2027-03-08,Hollin,Books and stationery,69,562.58
+11,2027-03-15,Ashby,Bedding plants,1266,5779.84
+11,2027-03-15,Ashby,Perennials,450,4098.68
+11,2027-03-15,Ashby,Shrubs,267,5224.19
+11,2027-03-15,Ashby,Trees,60,2938.28
+11,2027-03-15,Ashby,Roses,221,3298.83
+11,2027-03-15,Ashby,Fruit bushes,122,1566.45
+11,2027-03-15,Ashby,Houseplants,326,5629.35
+11,2027-03-15,Ashby,Seeds,1334,3075.41
+11,2027-03-15,Ashby,Bulbs,764,2776.73
+11,2027-03-15,Ashby,Vegetable plants,645,2335.74
+11,2027-03-15,Ashby,Peat-free compost,465,3676.18
+11,2027-03-15,Ashby,Specialist compost,147,1408.18
+11,2027-03-15,Ashby,Bark and mulch,308,2242.79
+11,2027-03-15,Ashby,Feed and fertiliser,359,2678.05
+11,2027-03-15,Ashby,Pest and disease control,171,1681.83
+11,2027-03-15,Ashby,Hand tools,183,2593.33
+11,2027-03-15,Ashby,Power tools,34,2861.81
+11,2027-03-15,Ashby,Garden furniture,29,6527.15
+11,2027-03-15,Ashby,Barbecues and heating,16,2634.67
+11,2027-03-15,Ashby,Pots and planters,147,3185.98
+11,2027-03-15,Ashby,Watering,152,2151.30
+11,2027-03-15,Ashby,Wild bird care,468,3574.69
+11,2027-03-15,Ashby,Pet supplies,424,4558.08
+11,2027-03-15,Ashby,Aquatics,88,1879.15
+11,2027-03-15,Ashby,Gifts and home,462,6547.35
+11,2027-03-15,Ashby,Clothing and footwear,86,2474.19
+11,2027-03-15,Ashby,Café,1282,7529.05
+11,2027-03-15,Ashby,Books and stationery,112,1011.37
+11,2027-03-15,Brookfold,Bedding plants,1100,5020.09
+11,2027-03-15,Brookfold,Perennials,560,4653.13
+11,2027-03-15,Brookfold,Shrubs,220,4522.33
+11,2027-03-15,Brookfold,Trees,48,2249.56
+11,2027-03-15,Brookfold,Roses,187,2839.04
+11,2027-03-15,Brookfold,Fruit bushes,121,1524.60
+11,2027-03-15,Brookfold,Houseplants,352,5417.63
+11,2027-03-15,Brookfold,Seeds,903,2347.12
+11,2027-03-15,Brookfold,Bulbs,741,2732.85
+11,2027-03-15,Brookfold,Vegetable plants,663,2192.35
+11,2027-03-15,Brookfold,Peat-free compost,503,3687.56
+11,2027-03-15,Brookfold,Specialist compost,117,1156.65
+11,2027-03-15,Brookfold,Bark and mulch,250,1670.62
+11,2027-03-15,Brookfold,Feed and fertiliser,337,2839.58
+11,2027-03-15,Brookfold,Pest and disease control,189,1931.00
+11,2027-03-15,Brookfold,Hand tools,130,2006.49
+11,2027-03-15,Brookfold,Power tools,18,1729.64
+11,2027-03-15,Brookfold,Garden furniture,22,5358.09
+11,2027-03-15,Brookfold,Barbecues and heating,13,2030.68
+11,2027-03-15,Brookfold,Pots and planters,153,3140.25
+11,2027-03-15,Brookfold,Watering,143,1913.72
+11,2027-03-15,Brookfold,Wild bird care,376,2817.22
+11,2027-03-15,Brookfold,Pet supplies,265,2862.29
+11,2027-03-15,Brookfold,Aquatics,89,1621.40
+11,2027-03-15,Brookfold,Gifts and home,436,5821.44
+11,2027-03-15,Brookfold,Clothing and footwear,67,2046.93
+11,2027-03-15,Brookfold,Café,847,5924.35
+11,2027-03-15,Brookfold,Books and stationery,104,923.49
+11,2027-03-15,Castlemere,Bedding plants,1583,7509.72
+11,2027-03-15,Castlemere,Perennials,716,6927.66
+11,2027-03-15,Castlemere,Shrubs,398,7423.44
+11,2027-03-15,Castlemere,Trees,81,3741.35
+11,2027-03-15,Castlemere,Roses,199,2858.31
+11,2027-03-15,Castlemere,Fruit bushes,188,2627.31
+11,2027-03-15,Castlemere,Houseplants,405,5830.78
+11,2027-03-15,Castlemere,Seeds,1241,3143.99
+11,2027-03-15,Castlemere,Bulbs,830,3261.25
+11,2027-03-15,Castlemere,Vegetable plants,831,2805.12
+11,2027-03-15,Castlemere,Peat-free compost,738,5434.20
+11,2027-03-15,Castlemere,Specialist compost,183,1702.16
+11,2027-03-15,Castlemere,Bark and mulch,309,2365.98
+11,2027-03-15,Castlemere,Feed and fertiliser,410,3567.42
+11,2027-03-15,Castlemere,Pest and disease control,229,2514.19
+11,2027-03-15,Castlemere,Hand tools,217,3088.46
+11,2027-03-15,Castlemere,Power tools,29,2582.76
+11,2027-03-15,Castlemere,Garden furniture,35,8235.61
+11,2027-03-15,Castlemere,Barbecues and heating,20,3125.91
+11,2027-03-15,Castlemere,Pots and planters,186,3935.66
+11,2027-03-15,Castlemere,Watering,230,2947.03
+11,2027-03-15,Castlemere,Wild bird care,486,3289.19
+11,2027-03-15,Castlemere,Pet supplies,433,4364.28
+11,2027-03-15,Castlemere,Aquatics,97,1886.99
+11,2027-03-15,Castlemere,Gifts and home,476,6335.15
+11,2027-03-15,Castlemere,Clothing and footwear,105,3321.86
+11,2027-03-15,Castlemere,Café,1261,7538.33
+11,2027-03-15,Castlemere,Books and stationery,141,1304.21
+11,2027-03-15,Dunhill,Bedding plants,862,3549.38
+11,2027-03-15,Dunhill,Perennials,400,3537.60
+11,2027-03-15,Dunhill,Shrubs,223,4012.24
+11,2027-03-15,Dunhill,Trees,45,2221.70
+11,2027-03-15,Dunhill,Roses,107,1761.33
+11,2027-03-15,Dunhill,Fruit bushes,86,1135.97
+11,2027-03-15,Dunhill,Houseplants,219,3557.24
+11,2027-03-15,Dunhill,Seeds,880,2201.06
+11,2027-03-15,Dunhill,Bulbs,446,1665.85
+11,2027-03-15,Dunhill,Vegetable plants,514,1780.53
+11,2027-03-15,Dunhill,Peat-free compost,388,3394.95
+11,2027-03-15,Dunhill,Specialist compost,117,1060.23
+11,2027-03-15,Dunhill,Bark and mulch,219,1506.36
+11,2027-03-15,Dunhill,Feed and fertiliser,235,1826.93
+11,2027-03-15,Dunhill,Pest and disease control,109,1127.78
+11,2027-03-15,Dunhill,Hand tools,136,1969.97
+11,2027-03-15,Dunhill,Power tools,21,1741.92
+11,2027-03-15,Dunhill,Garden furniture,19,4734.96
+11,2027-03-15,Dunhill,Barbecues and heating,10,1561.71
+11,2027-03-15,Dunhill,Pots and planters,167,3121.83
+11,2027-03-15,Dunhill,Watering,131,1562.90
+11,2027-03-15,Dunhill,Wild bird care,356,2510.93
+11,2027-03-15,Dunhill,Pet supplies,258,3103.21
+11,2027-03-15,Dunhill,Aquatics,78,1454.79
+11,2027-03-15,Dunhill,Gifts and home,247,3361.53
+11,2027-03-15,Dunhill,Clothing and footwear,60,1627.92
+11,2027-03-15,Dunhill,Café,796,4684.83
+11,2027-03-15,Dunhill,Books and stationery,80,764.30
+11,2027-03-15,Eastwick,Bedding plants,1058,4490.82
+11,2027-03-15,Eastwick,Perennials,560,4715.44
+11,2027-03-15,Eastwick,Shrubs,191,4116.77
+11,2027-03-15,Eastwick,Trees,46,2439.88
+11,2027-03-15,Eastwick,Roses,205,2783.51
+11,2027-03-15,Eastwick,Fruit bushes,141,1688.52
+11,2027-03-15,Eastwick,Houseplants,361,5250.28
+11,2027-03-15,Eastwick,Seeds,1157,3018.18
+11,2027-03-15,Eastwick,Bulbs,743,3114.18
+11,2027-03-15,Eastwick,Vegetable plants,845,2911.29
+11,2027-03-15,Eastwick,Peat-free compost,479,3864.07
+11,2027-03-15,Eastwick,Specialist compost,144,1181.32
+11,2027-03-15,Eastwick,Bark and mulch,220,1602.52
+11,2027-03-15,Eastwick,Feed and fertiliser,350,2807.80
+11,2027-03-15,Eastwick,Pest and disease control,160,1572.09
+11,2027-03-15,Eastwick,Hand tools,158,2354.97
+11,2027-03-15,Eastwick,Power tools,28,2425.16
+11,2027-03-15,Eastwick,Garden furniture,27,6526.32
+11,2027-03-15,Eastwick,Barbecues and heating,16,2410.68
+11,2027-03-15,Eastwick,Pots and planters,180,3559.69
+11,2027-03-15,Eastwick,Watering,169,2414.75
+11,2027-03-15,Eastwick,Wild bird care,472,3458.37
+11,2027-03-15,Eastwick,Pet supplies,395,4092.28
+11,2027-03-15,Eastwick,Aquatics,102,2014.00
+11,2027-03-15,Eastwick,Gifts and home,338,4675.20
+11,2027-03-15,Eastwick,Clothing and footwear,74,2325.14
+11,2027-03-15,Eastwick,Café,1416,8375.49
+11,2027-03-15,Eastwick,Books and stationery,122,1081.47
+11,2027-03-15,Fenmoor,Bedding plants,1083,5334.16
+11,2027-03-15,Fenmoor,Perennials,453,3740.84
+11,2027-03-15,Fenmoor,Shrubs,200,4215.48
+11,2027-03-15,Fenmoor,Trees,52,2395.38
+11,2027-03-15,Fenmoor,Roses,157,2157.06
+11,2027-03-15,Fenmoor,Fruit bushes,96,1302.11
+11,2027-03-15,Fenmoor,Houseplants,218,3783.61
+11,2027-03-15,Fenmoor,Seeds,900,2250.75
+11,2027-03-15,Fenmoor,Bulbs,643,2619.36
+11,2027-03-15,Fenmoor,Vegetable plants,700,2215.48
+11,2027-03-15,Fenmoor,Peat-free compost,418,3360.33
+11,2027-03-15,Fenmoor,Specialist compost,152,1363.49
+11,2027-03-15,Fenmoor,Bark and mulch,237,1722.34
+11,2027-03-15,Fenmoor,Feed and fertiliser,266,2042.24
+11,2027-03-15,Fenmoor,Pest and disease control,142,1463.94
+11,2027-03-15,Fenmoor,Hand tools,125,2038.00
+11,2027-03-15,Fenmoor,Power tools,23,1995.04
+11,2027-03-15,Fenmoor,Garden furniture,23,5329.50
+11,2027-03-15,Fenmoor,Barbecues and heating,13,1894.19
+11,2027-03-15,Fenmoor,Pots and planters,169,3462.46
+11,2027-03-15,Fenmoor,Watering,158,2063.29
+11,2027-03-15,Fenmoor,Wild bird care,345,2280.93
+11,2027-03-15,Fenmoor,Pet supplies,305,3303.98
+11,2027-03-15,Fenmoor,Aquatics,88,1666.33
+11,2027-03-15,Fenmoor,Gifts and home,296,4091.57
+11,2027-03-15,Fenmoor,Clothing and footwear,53,1705.35
+11,2027-03-15,Fenmoor,Café,1007,6738.36
+11,2027-03-15,Fenmoor,Books and stationery,77,640.45
+11,2027-03-15,Greyhaven,Bedding plants,1297,6204.55
+11,2027-03-15,Greyhaven,Perennials,442,3864.48
+11,2027-03-15,Greyhaven,Shrubs,214,4273.88
+11,2027-03-15,Greyhaven,Trees,56,2710.41
+11,2027-03-15,Greyhaven,Roses,176,2391.38
+11,2027-03-15,Greyhaven,Fruit bushes,145,1855.34
+11,2027-03-15,Greyhaven,Houseplants,358,6065.28
+11,2027-03-15,Greyhaven,Seeds,1129,2638.39
+11,2027-03-15,Greyhaven,Bulbs,745,2889.45
+11,2027-03-15,Greyhaven,Vegetable plants,585,2096.42
+11,2027-03-15,Greyhaven,Peat-free compost,463,3947.14
+11,2027-03-15,Greyhaven,Specialist compost,125,1155.73
+11,2027-03-15,Greyhaven,Bark and mulch,213,1632.70
+11,2027-03-15,Greyhaven,Feed and fertiliser,381,2824.54
+11,2027-03-15,Greyhaven,Pest and disease control,193,2038.51
+11,2027-03-15,Greyhaven,Hand tools,148,2098.31
+11,2027-03-15,Greyhaven,Power tools,20,1921.68
+11,2027-03-15,Greyhaven,Garden furniture,26,6090.19
+11,2027-03-15,Greyhaven,Barbecues and heating,15,2246.52
+11,2027-03-15,Greyhaven,Pots and planters,201,3908.48
+11,2027-03-15,Greyhaven,Watering,184,2589.03
+11,2027-03-15,Greyhaven,Wild bird care,450,3442.74
+11,2027-03-15,Greyhaven,Pet supplies,358,4034.40
+11,2027-03-15,Greyhaven,Aquatics,95,1842.60
+11,2027-03-15,Greyhaven,Gifts and home,324,4483.21
+11,2027-03-15,Greyhaven,Clothing and footwear,76,2322.31
+11,2027-03-15,Greyhaven,Café,1236,7855.79
+11,2027-03-15,Greyhaven,Books and stationery,119,1035.26
+11,2027-03-15,Hollin,Bedding plants,1168,4946.14
+11,2027-03-15,Hollin,Perennials,434,3664.44
+11,2027-03-15,Hollin,Shrubs,177,3768.76
+11,2027-03-15,Hollin,Trees,53,2410.74
+11,2027-03-15,Hollin,Roses,145,2112.79
+11,2027-03-15,Hollin,Fruit bushes,131,1710.74
+11,2027-03-15,Hollin,Houseplants,238,3807.40
+11,2027-03-15,Hollin,Seeds,715,1929.89
+11,2027-03-15,Hollin,Bulbs,576,2331.56
+11,2027-03-15,Hollin,Vegetable plants,655,2156.37
+11,2027-03-15,Hollin,Peat-free compost,442,3774.60
+11,2027-03-15,Hollin,Specialist compost,127,1107.84
+11,2027-03-15,Hollin,Bark and mulch,188,1297.56
+11,2027-03-15,Hollin,Feed and fertiliser,281,2253.07
+11,2027-03-15,Hollin,Pest and disease control,165,1714.04
+11,2027-03-15,Hollin,Hand tools,130,1816.35
+11,2027-03-15,Hollin,Power tools,20,1734.93
+11,2027-03-15,Hollin,Garden furniture,17,4154.94
+11,2027-03-15,Hollin,Barbecues and heating,12,1830.08
+11,2027-03-15,Hollin,Pots and planters,161,2902.57
+11,2027-03-15,Hollin,Watering,149,1851.18
+11,2027-03-15,Hollin,Wild bird care,466,3002.95
+11,2027-03-15,Hollin,Pet supplies,243,2484.73
+11,2027-03-15,Hollin,Aquatics,65,1300.20
+11,2027-03-15,Hollin,Gifts and home,280,3949.21
+11,2027-03-15,Hollin,Clothing and footwear,62,2023.36
+11,2027-03-15,Hollin,Café,658,4668.38
+11,2027-03-15,Hollin,Books and stationery,75,705.92
+11,2027-03-15,Ashby,Bedding plants,1266,5779.84
+11,2027-03-15,Ashby,Perennials,450,4098.68
+11,2027-03-15,Ashby,Shrubs,267,5224.19
+11,2027-03-15,Ashby,Trees,60,2938.28
+11,2027-03-15,Ashby,Roses,221,3298.83
+11,2027-03-15,Ashby,Fruit bushes,122,1566.45
+11,2027-03-15,Ashby,Houseplants,326,5629.35
+11,2027-03-15,Ashby,Seeds,1334,3075.41
+11,2027-03-15,Ashby,Bulbs,764,2776.73
+11,2027-03-15,Ashby,Vegetable plants,645,2335.74
+11,2027-03-15,Ashby,Peat-free compost,465,3676.18
+11,2027-03-15,Ashby,Specialist compost,147,1408.18
+11,2027-03-15,Ashby,Bark and mulch,308,2242.79
+11,2027-03-15,Ashby,Feed and fertiliser,359,2678.05
+11,2027-03-15,Ashby,Pest and disease control,171,1681.83
+11,2027-03-15,Ashby,Hand tools,183,2593.33
+11,2027-03-15,Ashby,Power tools,34,2861.81
+11,2027-03-15,Ashby,Garden furniture,29,6527.15
+11,2027-03-15,Ashby,Barbecues and heating,16,2634.67
+11,2027-03-15,Ashby,Pots and planters,147,3185.98
+11,2027-03-15,Ashby,Watering,152,2151.30
+11,2027-03-15,Ashby,Wild bird care,468,3574.69
+11,2027-03-15,Ashby,Pet supplies,424,4558.08
+11,2027-03-15,Ashby,Aquatics,88,1879.15
+11,2027-03-15,Ashby,Gifts and home,462,6547.35
+11,2027-03-15,Ashby,Clothing and footwear,86,2474.19
+11,2027-03-15,Ashby,Café,1282,7529.05
+11,2027-03-15,Ashby,Books and stationery,112,1011.37
+12,2027-03-22,Ashby,Bedding plants,1227,5307.59
+12,2027-03-22,Ashby,Perennials,506,4209.24
+12,2027-03-22,Ashby,Shrubs,303,6053.00
+12,2027-03-22,Ashby,Trees,62,3362.57
+12,2027-03-22,Ashby,Roses,233,3487.63
+12,2027-03-22,Ashby,Fruit bushes,139,1739.89
+12,2027-03-22,Ashby,Houseplants,381,5912.26
+12,2027-03-22,Ashby,Seeds,1312,3522.07
+12,2027-03-22,Ashby,Bulbs,760,3114.27
+12,2027-03-22,Ashby,Vegetable plants,939,3498.16
+12,2027-03-22,Ashby,Peat-free compost,644,4664.70
+12,2027-03-22,Ashby,Specialist compost,152,1303.40
+12,2027-03-22,Ashby,Bark and mulch,343,2377.17
+12,2027-03-22,Ashby,Feed and fertiliser,392,3384.42
+12,2027-03-22,Ashby,Pest and disease control,253,2515.35
+12,2027-03-22,Ashby,Hand tools,231,3638.37
+12,2027-03-22,Ashby,Power tools,32,2675.59
+12,2027-03-22,Ashby,Garden furniture,25,5982.51
+12,2027-03-22,Ashby,Barbecues and heating,21,3123.98
+12,2027-03-22,Ashby,Pots and planters,227,4759.41
+12,2027-03-22,Ashby,Watering,223,2977.20
+12,2027-03-22,Ashby,Wild bird care,408,3101.08
+12,2027-03-22,Ashby,Pet supplies,354,4218.87
+12,2027-03-22,Ashby,Aquatics,107,2060.95
+12,2027-03-22,Ashby,Gifts and home,557,7538.01
+12,2027-03-22,Ashby,Clothing and footwear,78,2171.22
+12,2027-03-22,Ashby,Café,1182,8206.55
+12,2027-03-22,Ashby,Books and stationery,127,1134.69
+12,2027-03-22,Brookfold,Bedding plants,1109,5413.29
+12,2027-03-22,Brookfold,Perennials,454,3837.11
+12,2027-03-22,Brookfold,Shrubs,199,4060.58
+12,2027-03-22,Brookfold,Trees,48,2429.87
+12,2027-03-22,Brookfold,Roses,165,2579.46
+12,2027-03-22,Brookfold,Fruit bushes,160,2088.57
+12,2027-03-22,Brookfold,Houseplants,371,6044.26
+12,2027-03-22,Brookfold,Seeds,1209,3204.60
+12,2027-03-22,Brookfold,Bulbs,714,2751.28
+12,2027-03-22,Brookfold,Vegetable plants,752,2405.81
+12,2027-03-22,Brookfold,Peat-free compost,565,4394.48
+12,2027-03-22,Brookfold,Specialist compost,157,1411.75
+12,2027-03-22,Brookfold,Bark and mulch,262,1799.99
+12,2027-03-22,Brookfold,Feed and fertiliser,337,2770.34
+12,2027-03-22,Brookfold,Pest and disease control,197,1830.96
+12,2027-03-22,Brookfold,Hand tools,162,2289.11
+12,2027-03-22,Brookfold,Power tools,27,2489.40
+12,2027-03-22,Brookfold,Garden furniture,19,4343.22
+12,2027-03-22,Brookfold,Barbecues and heating,13,1838.76
+12,2027-03-22,Brookfold,Pots and planters,182,3396.24
+12,2027-03-22,Brookfold,Watering,145,1925.66
+12,2027-03-22,Brookfold,Wild bird care,397,2631.00
+12,2027-03-22,Brookfold,Pet supplies,321,3515.09
+12,2027-03-22,Brookfold,Aquatics,101,1906.04
+12,2027-03-22,Brookfold,Gifts and home,394,5577.36
+12,2027-03-22,Brookfold,Clothing and footwear,55,1783.53
+12,2027-03-22,Brookfold,Café,1166,8261.47
+12,2027-03-22,Brookfold,Books and stationery,81,757.35
+12,2027-03-22,Castlemere,Bedding plants,2008,8425.28
+12,2027-03-22,Castlemere,Perennials,634,6202.63
+12,2027-03-22,Castlemere,Shrubs,314,6590.85
+12,2027-03-22,Castlemere,Trees,78,3975.66
+12,2027-03-22,Castlemere,Roses,258,3485.21
+12,2027-03-22,Castlemere,Fruit bushes,188,2347.72
+12,2027-03-22,Castlemere,Houseplants,535,8145.94
+12,2027-03-22,Castlemere,Seeds,1487,3943.35
+12,2027-03-22,Castlemere,Bulbs,762,3247.38
+12,2027-03-22,Castlemere,Vegetable plants,1267,4428.40
+12,2027-03-22,Castlemere,Peat-free compost,599,4722.26
+12,2027-03-22,Castlemere,Specialist compost,161,1567.31
+12,2027-03-22,Castlemere,Bark and mulch,324,2162.02
+12,2027-03-22,Castlemere,Feed and fertiliser,520,4087.51
+12,2027-03-22,Castlemere,Pest and disease control,258,2496.25
+12,2027-03-22,Castlemere,Hand tools,276,4182.65
+12,2027-03-22,Castlemere,Power tools,39,3354.15
+12,2027-03-22,Castlemere,Garden furniture,28,7679.08
+12,2027-03-22,Castlemere,Barbecues and heating,22,3102.17
+12,2027-03-22,Castlemere,Pots and planters,206,4279.54
+12,2027-03-22,Castlemere,Watering,222,2885.88
+12,2027-03-22,Castlemere,Wild bird care,643,4226.38
+12,2027-03-22,Castlemere,Pet supplies,427,5040.81
+12,2027-03-22,Castlemere,Aquatics,110,2029.21
+12,2027-03-22,Castlemere,Gifts and home,465,6601.81
+12,2027-03-22,Castlemere,Clothing and footwear,102,2871.12
+12,2027-03-22,Castlemere,Café,1831,11557.76
+12,2027-03-22,Castlemere,Books and stationery,128,1095.99
+12,2027-03-22,Dunhill,Bedding plants,904,3877.20
+12,2027-03-22,Dunhill,Perennials,451,4331.50
+12,2027-03-22,Dunhill,Shrubs,234,4429.21
+12,2027-03-22,Dunhill,Trees,39,1938.87
+12,2027-03-22,Dunhill,Roses,128,1906.02
+12,2027-03-22,Dunhill,Fruit bushes,110,1407.92
+12,2027-03-22,Dunhill,Houseplants,299,4855.61
+12,2027-03-22,Dunhill,Seeds,898,2161.58
+12,2027-03-22,Dunhill,Bulbs,591,2404.54
+12,2027-03-22,Dunhill,Vegetable plants,579,1976.84
+12,2027-03-22,Dunhill,Peat-free compost,385,3270.34
+12,2027-03-22,Dunhill,Specialist compost,91,891.35
+12,2027-03-22,Dunhill,Bark and mulch,177,1195.11
+12,2027-03-22,Dunhill,Feed and fertiliser,257,1863.76
+12,2027-03-22,Dunhill,Pest and disease control,109,1184.50
+12,2027-03-22,Dunhill,Hand tools,120,1946.01
+12,2027-03-22,Dunhill,Power tools,18,1701.18
+12,2027-03-22,Dunhill,Garden furniture,22,5177.03
+12,2027-03-22,Dunhill,Barbecues and heating,11,1511.27
+12,2027-03-22,Dunhill,Pots and planters,177,3284.31
+12,2027-03-22,Dunhill,Watering,148,1920.37
+12,2027-03-22,Dunhill,Wild bird care,328,2442.60
+12,2027-03-22,Dunhill,Pet supplies,290,3334.77
+12,2027-03-22,Dunhill,Aquatics,69,1476.07
+12,2027-03-22,Dunhill,Gifts and home,398,5276.94
+12,2027-03-22,Dunhill,Clothing and footwear,59,1840.58
+12,2027-03-22,Dunhill,Café,813,5343.22
+12,2027-03-22,Dunhill,Books and stationery,82,691.59
+12,2027-03-22,Eastwick,Bedding plants,1309,5461.63
+12,2027-03-22,Eastwick,Perennials,611,5125.22
+12,2027-03-22,Eastwick,Shrubs,276,5046.91
+12,2027-03-22,Eastwick,Trees,63,3059.71
+12,2027-03-22,Eastwick,Roses,235,3537.83
+12,2027-03-22,Eastwick,Fruit bushes,163,2016.58
+12,2027-03-22,Eastwick,Houseplants,444,6591.60
+12,2027-03-22,Eastwick,Seeds,1378,3522.17
+12,2027-03-22,Eastwick,Bulbs,789,2986.03
+12,2027-03-22,Eastwick,Vegetable plants,952,3040.69
+12,2027-03-22,Eastwick,Peat-free compost,444,3764.18
+12,2027-03-22,Eastwick,Specialist compost,144,1328.84
+12,2027-03-22,Eastwick,Bark and mulch,244,1613.73
+12,2027-03-22,Eastwick,Feed and fertiliser,399,3381.16
+12,2027-03-22,Eastwick,Pest and disease control,186,1840.22
+12,2027-03-22,Eastwick,Hand tools,204,3165.86
+12,2027-03-22,Eastwick,Power tools,30,2454.13
+12,2027-03-22,Eastwick,Garden furniture,25,6461.56
+12,2027-03-22,Eastwick,Barbecues and heating,16,2461.27
+12,2027-03-22,Eastwick,Pots and planters,178,3426.38
+12,2027-03-22,Eastwick,Watering,224,2744.30
+12,2027-03-22,Eastwick,Wild bird care,657,4138.04
+12,2027-03-22,Eastwick,Pet supplies,303,3228.19
+12,2027-03-22,Eastwick,Aquatics,126,2359.57
+12,2027-03-22,Eastwick,Gifts and home,445,6195.67
+12,2027-03-22,Eastwick,Clothing and footwear,96,2892.77
+12,2027-03-22,Eastwick,Café,1506,9474.58
+12,2027-03-22,Eastwick,Books and stationery,133,1157.24
+12,2027-03-22,Fenmoor,Bedding plants,1256,5591.34
+12,2027-03-22,Fenmoor,Perennials,493,4499.76
+12,2027-03-22,Fenmoor,Shrubs,276,5404.48
+12,2027-03-22,Fenmoor,Trees,55,2944.27
+12,2027-03-22,Fenmoor,Roses,173,2834.03
+12,2027-03-22,Fenmoor,Fruit bushes,129,1814.95
+12,2027-03-22,Fenmoor,Houseplants,293,4686.25
+12,2027-03-22,Fenmoor,Seeds,992,2644.81
+12,2027-03-22,Fenmoor,Bulbs,620,2287.20
+12,2027-03-22,Fenmoor,Vegetable plants,791,2760.06
+12,2027-03-22,Fenmoor,Peat-free compost,452,3369.40
+12,2027-03-22,Fenmoor,Specialist compost,138,1208.32
+12,2027-03-22,Fenmoor,Bark and mulch,240,1615.86
+12,2027-03-22,Fenmoor,Feed and fertiliser,276,2086.89
+12,2027-03-22,Fenmoor,Pest and disease control,161,1738.76
+12,2027-03-22,Fenmoor,Hand tools,190,2666.16
+12,2027-03-22,Fenmoor,Power tools,19,1737.85
+12,2027-03-22,Fenmoor,Garden furniture,17,4317.99
+12,2027-03-22,Fenmoor,Barbecues and heating,15,2132.29
+12,2027-03-22,Fenmoor,Pots and planters,176,3789.30
+12,2027-03-22,Fenmoor,Watering,156,1867.66
+12,2027-03-22,Fenmoor,Wild bird care,432,2866.27
+12,2027-03-22,Fenmoor,Pet supplies,254,2854.38
+12,2027-03-22,Fenmoor,Aquatics,101,1831.15
+12,2027-03-22,Fenmoor,Gifts and home,451,5888.22
+12,2027-03-22,Fenmoor,Clothing and footwear,81,2491.38
+12,2027-03-22,Fenmoor,Café,808,5486.51
+12,2027-03-22,Fenmoor,Books and stationery,84,821.06
+12,2027-03-22,Greyhaven,Bedding plants,1095,5302.93
+12,2027-03-22,Greyhaven,Perennials,415,3856.92
+12,2027-03-22,Greyhaven,Shrubs,311,5837.24
+12,2027-03-22,Greyhaven,Trees,53,2514.63
+12,2027-03-22,Greyhaven,Roses,220,3201.16
+12,2027-03-22,Greyhaven,Fruit bushes,120,1542.75
+12,2027-03-22,Greyhaven,Houseplants,334,5691.50
+12,2027-03-22,Greyhaven,Seeds,1237,3217.94
+12,2027-03-22,Greyhaven,Bulbs,626,2541.45
+12,2027-03-22,Greyhaven,Vegetable plants,754,2613.77
+12,2027-03-22,Greyhaven,Peat-free compost,606,5027.32
+12,2027-03-22,Greyhaven,Specialist compost,140,1378.29
+12,2027-03-22,Greyhaven,Bark and mulch,254,1874.84
+12,2027-03-22,Greyhaven,Feed and fertiliser,384,3347.69
+12,2027-03-22,Greyhaven,Pest and disease control,203,2091.99
+12,2027-03-22,Greyhaven,Hand tools,183,2936.37
+12,2027-03-22,Greyhaven,Power tools,25,2234.64
+12,2027-03-22,Greyhaven,Garden furniture,22,5357.93
+12,2027-03-22,Greyhaven,Barbecues and heating,16,2552.29
+12,2027-03-22,Greyhaven,Pots and planters,196,4293.67
+12,2027-03-22,Greyhaven,Watering,198,2433.35
+12,2027-03-22,Greyhaven,Wild bird care,463,3364.03
+12,2027-03-22,Greyhaven,Pet supplies,381,4317.05
+12,2027-03-22,Greyhaven,Aquatics,90,1782.88
+12,2027-03-22,Greyhaven,Gifts and home,373,4543.84
+12,2027-03-22,Greyhaven,Clothing and footwear,81,2434.37
+12,2027-03-22,Greyhaven,Café,1086,7639.86
+12,2027-03-22,Greyhaven,Books and stationery,91,788.49
+12,2027-03-22,Hollin,Bedding plants,801,3906.52
+12,2027-03-22,Hollin,Perennials,499,4644.84
+12,2027-03-22,Hollin,Shrubs,254,4638.77
+12,2027-03-22,Hollin,Trees,49,2272.02
+12,2027-03-22,Hollin,Roses,187,2643.10
+12,2027-03-22,Hollin,Fruit bushes,102,1324.31
+12,2027-03-22,Hollin,Houseplants,339,5403.12
+12,2027-03-22,Hollin,Seeds,794,2018.19
+12,2027-03-22,Hollin,Bulbs,514,2103.10
+12,2027-03-22,Hollin,Vegetable plants,756,2522.48
+12,2027-03-22,Hollin,Peat-free compost,417,3204.35
+12,2027-03-22,Hollin,Specialist compost,139,1170.68
+12,2027-03-22,Hollin,Bark and mulch,216,1627.59
+12,2027-03-22,Hollin,Feed and fertiliser,358,2603.12
+12,2027-03-22,Hollin,Pest and disease control,144,1577.56
+12,2027-03-22,Hollin,Hand tools,175,2570.25
+12,2027-03-22,Hollin,Power tools,20,1624.89
+12,2027-03-22,Hollin,Garden furniture,19,4421.96
+12,2027-03-22,Hollin,Barbecues and heating,11,1804.25
+12,2027-03-22,Hollin,Pots and planters,119,2572.11
+12,2027-03-22,Hollin,Watering,178,2342.27
+12,2027-03-22,Hollin,Wild bird care,407,2560.50
+12,2027-03-22,Hollin,Pet supplies,263,2809.93
+12,2027-03-22,Hollin,Aquatics,79,1560.26
+12,2027-03-22,Hollin,Gifts and home,448,5661.81
+12,2027-03-22,Hollin,Clothing and footwear,62,2040.25
+12,2027-03-22,Hollin,Café,1023,5994.70
+12,2027-03-22,Hollin,Books and stationery,99,916.31
+13,2027-03-29,Ashby,Bedding plants,1989,8455.62
+13,2027-03-29,Ashby,Perennials,648,5571.86
+13,2027-03-29,Ashby,Shrubs,267,5676.76
+13,2027-03-29,Ashby,Trees,73,3517.25
+13,2027-03-29,Ashby,Roses,240,3823.82
+13,2027-03-29,Ashby,Fruit bushes,173,2347.31
+13,2027-03-29,Ashby,Houseplants,529,7631.87
+13,2027-03-29,Ashby,Seeds,1310,3514.58
+13,2027-03-29,Ashby,Bulbs,799,3505.66
+13,2027-03-29,Ashby,Vegetable plants,1010,3768.57
+13,2027-03-29,Ashby,Peat-free compost,740,6038.41
+13,2027-03-29,Ashby,Specialist compost,170,1530.54
+13,2027-03-29,Ashby,Bark and mulch,361,2284.83
+13,2027-03-29,Ashby,Feed and fertiliser,376,3284.48
+13,2027-03-29,Ashby,Pest and disease control,313,2827.15
+13,2027-03-29,Ashby,Hand tools,250,3498.76
+13,2027-03-29,Ashby,Power tools,32,3115.70
+13,2027-03-29,Ashby,Garden furniture,28,6620.09
+13,2027-03-29,Ashby,Barbecues and heating,18,2886.40
+13,2027-03-29,Ashby,Pots and planters,227,4705.96
+13,2027-03-29,Ashby,Watering,212,2947.92
+13,2027-03-29,Ashby,Wild bird care,538,3490.27
+13,2027-03-29,Ashby,Pet supplies,446,4810.67
+13,2027-03-29,Ashby,Aquatics,130,2764.53
+13,2027-03-29,Ashby,Gifts and home,469,5935.87
+13,2027-03-29,Ashby,Clothing and footwear,124,3468.20
+13,2027-03-29,Ashby,Café,1384,9400.62
+13,2027-03-29,Ashby,Books and stationery,108,1046.88
+13,2027-03-29,Brookfold,Bedding plants,1332,6020.58
+13,2027-03-29,Brookfold,Perennials,594,4947.86
+13,2027-03-29,Brookfold,Shrubs,289,5728.72
+13,2027-03-29,Brookfold,Trees,70,3223.44
+13,2027-03-29,Brookfold,Roses,213,3361.42
+13,2027-03-29,Brookfold,Fruit bushes,122,1734.96
+13,2027-03-29,Brookfold,Houseplants,317,5382.58
+13,2027-03-29,Brookfold,Seeds,1361,3152.52
+13,2027-03-29,Brookfold,Bulbs,677,2760.62
+13,2027-03-29,Brookfold,Vegetable plants,944,3456.68
+13,2027-03-29,Brookfold,Peat-free compost,576,4209.61
+13,2027-03-29,Brookfold,Specialist compost,188,1578.15
+13,2027-03-29,Brookfold,Bark and mulch,278,1806.90
+13,2027-03-29,Brookfold,Feed and fertiliser,428,3480.50
+13,2027-03-29,Brookfold,Pest and disease control,211,1936.19
+13,2027-03-29,Brookfold,Hand tools,244,3376.59
+13,2027-03-29,Brookfold,Power tools,35,2951.63
+13,2027-03-29,Brookfold,Garden furniture,26,5954.28
+13,2027-03-29,Brookfold,Barbecues and heating,19,2968.44
+13,2027-03-29,Brookfold,Pots and planters,224,4198.75
+13,2027-03-29,Brookfold,Watering,230,2924.42
+13,2027-03-29,Brookfold,Wild bird care,431,3029.07
+13,2027-03-29,Brookfold,Pet supplies,385,4302.74
+13,2027-03-29,Brookfold,Aquatics,84,1708.55
+13,2027-03-29,Brookfold,Gifts and home,489,5983.93
+13,2027-03-29,Brookfold,Clothing and footwear,80,2261.10
+13,2027-03-29,Brookfold,Café,1088,7624.06
+13,2027-03-29,Brookfold,Books and stationery,104,987.31
+13,2027-03-29,Castlemere,Bedding plants,2127,10171.09
+13,2027-03-29,Castlemere,Perennials,755,6600.34
+13,2027-03-29,Castlemere,Shrubs,449,9138.15
+13,2027-03-29,Castlemere,Trees,83,3953.24
+13,2027-03-29,Castlemere,Roses,302,4918.93
+13,2027-03-29,Castlemere,Fruit bushes,274,3338.02
+13,2027-03-29,Castlemere,Houseplants,578,8624.90
+13,2027-03-29,Castlemere,Seeds,1875,4481.96
+13,2027-03-29,Castlemere,Bulbs,1073,4610.14
+13,2027-03-29,Castlemere,Vegetable plants,1362,4287.29
+13,2027-03-29,Castlemere,Peat-free compost,909,7328.68
+13,2027-03-29,Castlemere,Specialist compost,287,2436.02
+13,2027-03-29,Castlemere,Bark and mulch,419,2947.03
+13,2027-03-29,Castlemere,Feed and fertiliser,687,5098.46
+13,2027-03-29,Castlemere,Pest and disease control,277,2722.31
+13,2027-03-29,Castlemere,Hand tools,331,4548.97
+13,2027-03-29,Castlemere,Power tools,36,3525.19
+13,2027-03-29,Castlemere,Garden furniture,37,9835.83
+13,2027-03-29,Castlemere,Barbecues and heating,23,3467.53
+13,2027-03-29,Castlemere,Pots and planters,291,5307.98
+13,2027-03-29,Castlemere,Watering,243,3471.57
+13,2027-03-29,Castlemere,Wild bird care,724,4973.53
+13,2027-03-29,Castlemere,Pet supplies,605,6831.03
+13,2027-03-29,Castlemere,Aquatics,160,3110.42
+13,2027-03-29,Castlemere,Gifts and home,803,9608.13
+13,2027-03-29,Castlemere,Clothing and footwear,117,3514.85
+13,2027-03-29,Castlemere,Café,1868,11282.03
+13,2027-03-29,Castlemere,Books and stationery,177,1723.13
+13,2027-03-29,Dunhill,Bedding plants,1219,4974.06
+13,2027-03-29,Dunhill,Perennials,429,3896.15
+13,2027-03-29,Dunhill,Shrubs,244,5288.98
+13,2027-03-29,Dunhill,Trees,56,2998.23
+13,2027-03-29,Dunhill,Roses,149,2396.25
+13,2027-03-29,Dunhill,Fruit bushes,147,1880.41
+13,2027-03-29,Dunhill,Houseplants,318,5558.05
+13,2027-03-29,Dunhill,Seeds,1240,3001.17
+13,2027-03-29,Dunhill,Bulbs,507,2107.91
+13,2027-03-29,Dunhill,Vegetable plants,898,2909.27
+13,2027-03-29,Dunhill,Peat-free compost,506,4073.64
+13,2027-03-29,Dunhill,Specialist compost,172,1495.68
+13,2027-03-29,Dunhill,Bark and mulch,200,1439.14
+13,2027-03-29,Dunhill,Feed and fertiliser,387,3040.59
+13,2027-03-29,Dunhill,Pest and disease control,150,1629.15
+13,2027-03-29,Dunhill,Hand tools,172,2399.13
+13,2027-03-29,Dunhill,Power tools,25,2067.13
+13,2027-03-29,Dunhill,Garden furniture,27,6166.86
+13,2027-03-29,Dunhill,Barbecues and heating,17,2465.78
+13,2027-03-29,Dunhill,Pots and planters,147,2901.59
+13,2027-03-29,Dunhill,Watering,126,1728.57
+13,2027-03-29,Dunhill,Wild bird care,427,3220.37
+13,2027-03-29,Dunhill,Pet supplies,237,2835.40
+13,2027-03-29,Dunhill,Aquatics,85,1820.27
+13,2027-03-29,Dunhill,Gifts and home,367,5227.34
+13,2027-03-29,Dunhill,Clothing and footwear,67,1884.16
+13,2027-03-29,Dunhill,Café,979,6577.94
+13,2027-03-29,Dunhill,Books and stationery,103,934.16
+13,2027-03-29,Eastwick,Bedding plants,1492,6759.64
+13,2027-03-29,Eastwick,Perennials,666,5708.44
+13,2027-03-29,Eastwick,Shrubs,286,5489.05
+13,2027-03-29,Eastwick,Trees,67,3128.44
+13,2027-03-29,Eastwick,Roses,212,3065.02
+13,2027-03-29,Eastwick,Fruit bushes,140,1905.09
+13,2027-03-29,Eastwick,Houseplants,380,6095.14
+13,2027-03-29,Eastwick,Seeds,1654,4108.84
+13,2027-03-29,Eastwick,Bulbs,994,3747.93
+13,2027-03-29,Eastwick,Vegetable plants,842,2933.05
+13,2027-03-29,Eastwick,Peat-free compost,555,4842.13
+13,2027-03-29,Eastwick,Specialist compost,160,1413.83
+13,2027-03-29,Eastwick,Bark and mulch,367,2499.32
+13,2027-03-29,Eastwick,Feed and fertiliser,455,3844.11
+13,2027-03-29,Eastwick,Pest and disease control,229,2145.17
+13,2027-03-29,Eastwick,Hand tools,211,2936.57
+13,2027-03-29,Eastwick,Power tools,29,2801.28
+13,2027-03-29,Eastwick,Garden furniture,24,6004.19
+13,2027-03-29,Eastwick,Barbecues and heating,19,2769.09
+13,2027-03-29,Eastwick,Pots and planters,242,5216.71
+13,2027-03-29,Eastwick,Watering,271,3392.13
+13,2027-03-29,Eastwick,Wild bird care,470,3568.21
+13,2027-03-29,Eastwick,Pet supplies,349,3924.70
+13,2027-03-29,Eastwick,Aquatics,117,2507.58
+13,2027-03-29,Eastwick,Gifts and home,568,6896.53
+13,2027-03-29,Eastwick,Clothing and footwear,122,3311.90
+13,2027-03-29,Eastwick,Café,1388,9570.77
+13,2027-03-29,Eastwick,Books and stationery,124,1187.40
+13,2027-03-29,Fenmoor,Bedding plants,1068,5049.74
+13,2027-03-29,Fenmoor,Perennials,453,4307.99
+13,2027-03-29,Fenmoor,Shrubs,305,6141.86
+13,2027-03-29,Fenmoor,Trees,50,2385.66
+13,2027-03-29,Fenmoor,Roses,234,3192.04
+13,2027-03-29,Fenmoor,Fruit bushes,163,2008.38
+13,2027-03-29,Fenmoor,Houseplants,429,6996.49
+13,2027-03-29,Fenmoor,Seeds,1046,2545.82
+13,2027-03-29,Fenmoor,Bulbs,739,3203.02
+13,2027-03-29,Fenmoor,Vegetable plants,872,3015.18
+13,2027-03-29,Fenmoor,Peat-free compost,587,4780.19
+13,2027-03-29,Fenmoor,Specialist compost,175,1706.83
+13,2027-03-29,Fenmoor,Bark and mulch,300,2243.29
+13,2027-03-29,Fenmoor,Feed and fertiliser,364,3175.34
+13,2027-03-29,Fenmoor,Pest and disease control,178,1694.19
+13,2027-03-29,Fenmoor,Hand tools,194,2984.44
+13,2027-03-29,Fenmoor,Power tools,23,2028.48
+13,2027-03-29,Fenmoor,Garden furniture,23,5376.77
+13,2027-03-29,Fenmoor,Barbecues and heating,13,2085.86
+13,2027-03-29,Fenmoor,Pots and planters,204,4425.06
+13,2027-03-29,Fenmoor,Watering,159,2217.36
+13,2027-03-29,Fenmoor,Wild bird care,519,3414.70
+13,2027-03-29,Fenmoor,Pet supplies,307,3574.58
+13,2027-03-29,Fenmoor,Aquatics,118,2231.24
+13,2027-03-29,Fenmoor,Gifts and home,446,5870.97
+13,2027-03-29,Fenmoor,Clothing and footwear,89,2557.29
+13,2027-03-29,Fenmoor,Café,1198,7281.01
+13,2027-03-29,Fenmoor,Books and stationery,114,1022.29
+13,2027-03-29,Greyhaven,Bedding plants,1259,6041.77
+13,2027-03-29,Greyhaven,Perennials,489,4499.33
+13,2027-03-29,Greyhaven,Shrubs,318,6634.22
+13,2027-03-29,Greyhaven,Trees,68,3710.75
+13,2027-03-29,Greyhaven,Roses,206,3318.52
+13,2027-03-29,Greyhaven,Fruit bushes,139,1965.47
+13,2027-03-29,Greyhaven,Houseplants,400,5946.96
+13,2027-03-29,Greyhaven,Seeds,1412,3254.18
+13,2027-03-29,Greyhaven,Bulbs,898,3570.74
+13,2027-03-29,Greyhaven,Vegetable plants,717,2661.79
+13,2027-03-29,Greyhaven,Peat-free compost,528,4503.92
+13,2027-03-29,Greyhaven,Specialist compost,205,1941.15
+13,2027-03-29,Greyhaven,Bark and mulch,359,2425.89
+13,2027-03-29,Greyhaven,Feed and fertiliser,417,3025.81
+13,2027-03-29,Greyhaven,Pest and disease control,248,2332.58
+13,2027-03-29,Greyhaven,Hand tools,175,2735.01
+13,2027-03-29,Greyhaven,Power tools,33,2792.08
+13,2027-03-29,Greyhaven,Garden furniture,24,6212.99
+13,2027-03-29,Greyhaven,Barbecues and heating,20,3233.01
+13,2027-03-29,Greyhaven,Pots and planters,218,3978.12
+13,2027-03-29,Greyhaven,Watering,262,3137.80
+13,2027-03-29,Greyhaven,Wild bird care,469,3324.47
+13,2027-03-29,Greyhaven,Pet supplies,391,4220.77
+13,2027-03-29,Greyhaven,Aquatics,87,1895.04
+13,2027-03-29,Greyhaven,Gifts and home,520,6386.16
+13,2027-03-29,Greyhaven,Clothing and footwear,103,3210.18
+13,2027-03-29,Greyhaven,Café,1507,9943.33
+13,2027-03-29,Greyhaven,Books and stationery,125,1231.21
+13,2027-03-29,Hollin,Bedding plants,1112,4593.48
+13,2027-03-29,Hollin,Perennials,419,3738.71
+13,2027-03-29,Hollin,Shrubs,224,4543.79
+13,2027-03-29,Hollin,Trees,63,2869.83
+13,2027-03-29,Hollin,Roses,160,2226.23
+13,2027-03-29,Hollin,Fruit bushes,150,1960.30
+13,2027-03-29,Hollin,Houseplants,382,6585.16
+13,2027-03-29,Hollin,Seeds,892,2389.49
+13,2027-03-29,Hollin,Bulbs,815,2995.95
+13,2027-03-29,Hollin,Vegetable plants,751,2752.76
+13,2027-03-29,Hollin,Peat-free compost,658,4892.98
+13,2027-03-29,Hollin,Specialist compost,153,1511.26
+13,2027-03-29,Hollin,Bark and mulch,214,1579.17
+13,2027-03-29,Hollin,Feed and fertiliser,312,2679.04
+13,2027-03-29,Hollin,Pest and disease control,235,2135.31
+13,2027-03-29,Hollin,Hand tools,196,2655.42
+13,2027-03-29,Hollin,Power tools,25,2374.40
+13,2027-03-29,Hollin,Garden furniture,27,6136.62
+13,2027-03-29,Hollin,Barbecues and heating,17,2482.08
+13,2027-03-29,Hollin,Pots and planters,207,4305.56
+13,2027-03-29,Hollin,Watering,159,2076.21
+13,2027-03-29,Hollin,Wild bird care,497,3194.19
+13,2027-03-29,Hollin,Pet supplies,279,3222.82
+13,2027-03-29,Hollin,Aquatics,109,2156.82
+13,2027-03-29,Hollin,Gifts and home,413,5689.60
+13,2027-03-29,Hollin,Clothing and footwear,71,1946.16
+13,2027-03-29,Hollin,Café,917,6029.51
+13,2027-03-29,Hollin,Books and stationery,98,812.28
