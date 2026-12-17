@@ -12,7 +12,7 @@ data (shop facts, conversations, policies, inbox, workshop slots) lives in `ccdv
 | 1. Messages | D2 (20 %) | a chat that sends the whole conversation, reads the stop reason, lets the SDK retry what is worth retrying, and logs request ids and cost | ready |
 | 2. Prompting | D6 (15 %), D4 (10 %) | answers from the shop policies in tags, a way to say "not in our policies", code graders and a balanced test set | ready |
 | 3. Triage | D1 (17 %), D6 (15 %), D4 (10 %) | e-mail triage with structured outputs, meaning checked in code, routing in code, accuracy against labels | ready |
-| 4. Tools | D8 (10 %), D7 (8 %), D1 (17 %) | a bounded tool loop that books repairs: every tool_use answered, errors as results, identity from the session, a person approves fees | planned |
+| 4. Tools | D8 (10 %), D7 (8 %), D1 (17 %) | a bounded tool loop that books repairs: every tool_use answered, errors as results, identity from the session, a person approves fees | ready |
 | 5. Cost | D5 (12 %), D2 (20 %) | cost from every usage field, the cheapest model that passes, prompt caching, a nightly batch, streamed replies | planned |
 | 6. Claude Code | D3 (8 %), D7 (8 %) | a short CLAUDE.md, deny and allow rules, a PreToolUse hook that fails closed, a headless review in CI | planned |
 

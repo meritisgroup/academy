@@ -7,7 +7,7 @@ the CCDV-P pilot was built with (`ccdv-p/`, formation 949). This file is for the
 labs; learners read `README.md`.
 
 - **Meritis Academy formation:** 950 — "Hands-on labs — Claude Certified Developer – Foundations (CCDV-F)", draft,
-  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749, lab 2 = 1753, lab 3 = 1757.
+  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749, lab 2 = 1753, lab 3 = 1757, lab 4 = 1761.
 - **Code:** `claude-certifications/ccdv-f/`, package `larkspur`, same pins as `ccdv-p` (`anthropic` 2.22.0).
 
 ## Exam domains and weights (source: formation 877, module 1395)
@@ -267,7 +267,19 @@ ignored (booking on the session's account); `strict` on all tools; no `tool_choi
 24 h, a naive datetime, a slot id with spaces → fail closed: hold).
 
 **Live.** Ruth books a brake service at Canal Street on Sonnet 5.5 with the real tools on the fake ledger: assert
-`done` and one booking on `LC-2041`. About 2 cents.
+`done` and one booking on `LC-2041`. About 2 cents. *Checked live 17 Dec 2026, corrections:* parallel `tool_use`
+answered in two user messages is **not** a 400 (the API merges consecutive user messages; the docs say it teaches
+Claude to stop calling tools in parallel), so the lab teaches one message from the docs; answering only the first
+`tool_use` and text before the results are the 400s. With the account in the system prompt, Sonnet 5.5 refused to
+book on another account (2 of 2), so the situation's identity leak is rebuilt as Hugo's prototype asking for the
+account number in the chat: then it passed the typed `LC-2041` (1 of 1). No 23-turn loop was seen: on a bare `Error`
+result Sonnet retried once and gave up (3 calls); the situation says only that nothing bounds the loop. The 24-hour
+rule is inclusive ("24 hours or less" costs the fee: exactly 24 h holds). Story dates are 2027 in the data
+(`2027-03-15` is a Monday); slots and bookings are in `data/workshop-slots.json` (76 slots, 8 bookings). As written:
+`run_tool` in the starter is Hugo's naive version (not a stub), so step 1 can pass before step 2; `Policy.check` is the
+stub. Tests: 54 new (starter 116 passed / 53 failed, solution 169), every rule killed by a mutant (28 mutants).
+Measured: Ruth's booking 3 calls, $0.013; Ruth cancelling `B-1001` → `pending_approval`; Kofi booking Ruth's e-bike
+→ no booking. Live spend writing the lab: about $0.12.
 
 **Exam.** Tool definitions (names, descriptions, strict), the tool_use / tool_result contract, parallel tool use,
 `is_error`, tool_choice limits on recent models, identity and approval outside the model, bounded loops, when a
