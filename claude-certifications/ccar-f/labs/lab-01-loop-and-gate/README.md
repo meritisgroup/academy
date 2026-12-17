@@ -2,7 +2,7 @@
 
 **Exam domain:** D1 Agentic Architecture & Orchestration (27 %) — *drive an agentic loop from `stop_reason`*,
 *enforce prerequisites and policies with code rather than prompts, and make guards fail safe*.
-**Time:** about 3 h, the ADR included. **API cost:** about 2 cents for the live test; about 5 cents
+**Time:** about 4 h, the ADR included. **API cost:** about 2 cents for the live test; about 5 cents
 more if you also run three other requests (optional). The self-check tests are offline and free.
 
 ## The situation

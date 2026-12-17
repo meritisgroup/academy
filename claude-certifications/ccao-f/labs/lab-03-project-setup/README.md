@@ -2,7 +2,7 @@
 
 **Exam domains:** D5 Configuration and Knowledge Management (12 %) and D3 Product and Model
 Selection (12 %).
-**Time:** about 2 h 30. **Cost:** free on the claude.ai Free plan: projects (5 at most on
+**Time:** about 3 h 30. **Cost:** free on the claude.ai Free plan: projects (5 at most on
 Free), skills (with code execution on) and incognito chats are all on Free. Sharing the project
 with the helpdesk needs a **Team** or Enterprise plan: you decide it on paper, you do not do it.
 

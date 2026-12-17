@@ -2,7 +2,7 @@
 
 **Exam domain:** D2 Production Integration, Reliability, and Knowledge Grounding (20 %) —
 *Reliability Engineering for Claude Services*.
-**Time:** about 1 h 30. **API cost:** under $0.10 (the self-check tests are offline).
+**Time:** about 2 h. **API cost:** under $0.10 (the self-check tests are offline).
 
 ## The situation
 

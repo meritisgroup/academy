@@ -2,7 +2,7 @@
 
 **Exam domains:** D1 Agentic Architecture & Orchestration (27 %) — *pick the subagents a question needs, brief
 them completely, run independent ones in parallel*; D5 Context Management & Reliability (15 %) — *recover locally,
-report what cannot be recovered with its context, keep each claim with its source*. **Time:** about 3 h, the ADR included. **API cost:** under 1 cent for the live test; about 1 cent per question with the check script
+report what cannot be recovered with its context, keep each claim with its source*. **Time:** about 4 h, the ADR included. **API cost:** under 1 cent for the live test; about 1 cent per question with the check script
 on Sonnet 5.5, 3 cents for the full board report. The self-check tests are offline and free.
 
 ## The situation

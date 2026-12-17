@@ -2,7 +2,7 @@
 
 **Exam domains:** D3 Claude Code (8 %): CLAUDE.md, settings scopes, permission rules, hooks, headless runs in CI;
 D7 Security and Safety (8 %): least privilege for an agent, a guard that fails closed, a secret kept out of reach.
-**Time:** about 3 h. **API cost:** nothing for the self-check (offline); the live check, one CI review on
+**Time:** about 3 h 30. **API cost:** nothing for the self-check (offline); the live check, one CI review on
 Haiku 5.5 through Claude Code, about 1 cent. You need Claude Code installed (`claude --version`) for the live check
 only; it uses the same `ANTHROPIC_API_KEY`. Install it from the official page (https://code.claude.com/docs/en/setup):
 `irm https://claude.ai/install.ps1 | iex` in PowerShell, `curl -fsSL https://claude.ai/install.sh | bash` on macOS, Linux

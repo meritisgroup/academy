@@ -1,7 +1,7 @@
 # Lab 5 — A decision about a person gets a reviewer who can change it
 
 **Exam domain:** D6 Governance, Risk, and Responsible Use (15 %).
-**Time:** about 2 h 30. **Cost:** free on the claude.ai Free plan: every step is a chat with
+**Time:** about 3 h 30. **Cost:** free on the claude.ai Free plan: every step is a chat with
 attached files, plus reading. Nothing needs code execution. The Team settings in steps 1 and 5
 (Ravi's organisation settings, sharing with an outside agency) are **read and decided on
 paper**: you do not need a Team plan or Owner rights.

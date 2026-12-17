@@ -2,7 +2,7 @@
 
 **Exam domains:** D5 Model Selection and Optimization (12 %) — model choice from measurements, prompt caching, cost
 from the usage fields; D2 Applications and Integration (20 %) — the Batches API, streaming and its mid-stream errors.
-**Time:** about 2 h 30. **API cost:** about 1 cent for the live check (the self-check tests are offline and
+**Time:** about 3 h. **API cost:** about 1 cent for the live check (the self-check tests are offline and
 free); every optional live command below together, about 5 cents.
 
 ## The situation

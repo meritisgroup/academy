@@ -7,7 +7,7 @@ repairs desk when it must. You are the architect on a design engagement: each la
 with a small spike in Python whose tests encode the decision, and recorded in a short ADR (architecture decision
 record) that you check against a rubric.
 
-Each lab takes about 3 h to 4 h, its ADR included: about 20 h 30 in all. Its `starter/` is the previous lab's
+Each lab takes about 4 h to 5 h 30, its ADR included: about 27 h 30 in all. Its `starter/` is the previous lab's
 `solution/`. Shared data lives in `ccar-f/data/`, not in each `starter/`.
 
 | Lab | Exam domains | You build | Status |

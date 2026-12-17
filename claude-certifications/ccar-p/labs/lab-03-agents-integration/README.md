@@ -2,7 +2,7 @@
 
 **Exam domains:** D3 Integration (21 %), with D1 Solution Design and Architecture (18 %) for the
 orchestrator-workers pattern.
-**Time:** about 3 h 30, the ADR included. **API cost:** the self-check is offline and free; the
+**Time:** about 4 h, the ADR included. **API cost:** the self-check is offline and free; the
 optional live check costs about $0.0005 (one plan and one worker on Haiku 5.5, measured 17 Dec 2026); the full
 live investigation about $0.002.
 

@@ -1,7 +1,7 @@
 # Lab 5 — Evaluation: no change ships without a paired comparison against every criterion agreed in advance
 
 **Exam domain:** D4 Evaluation, Testing, and Optimization (17 %).
-**Time:** about 3 h 30, the ADR and the memo included. **API cost:** the self-check is
+**Time:** about 4 h, the ADR and the memo included. **API cost:** the self-check is
 offline and free; the optional live check, the narrative judge on three narratives with Haiku 5.5, costs about
 $0.0004 (measured 17 Dec 2026).
 

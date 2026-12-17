@@ -2,7 +2,7 @@
 
 **Exam domain:** D7 Runtime Guardrails and Production Security (11 %) — *layered runtime guardrails*,
 *threat defense and adversarial testing*, *identity, secrets and audit*.
-**Time:** about 2 h 30. **API cost:** about 2 cents for the live test; about $0.12 if you also run the
+**Time:** about 3 h. **API cost:** about 2 cents for the live test; about $0.12 if you also run the
 whole red-team suite against the real model (`--live`, optional).
 
 ## The situation

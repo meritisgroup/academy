@@ -1,7 +1,7 @@
 # Lab 4 — Capacity: size for the limit that binds first, and let what can wait go to a batch
 
 **Exam domain:** D3 Integration (21 %).
-**Time:** about 3 h, the ADR included. **API cost:** the self-check is offline and free; the
+**Time:** about 3 h 30, the ADR included. **API cost:** the self-check is offline and free; the
 optional live check, a 2-request Message Batch on Haiku 5.5, cost $0.00008 at the batch price and ended in about
 2 minutes (measured 17 Dec 2026; count 1 to 5 minutes, up to 24 hours on a busy day).
 

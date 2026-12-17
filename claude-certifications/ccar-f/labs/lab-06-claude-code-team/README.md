@@ -2,7 +2,7 @@
 
 **Exam domain:** D3 Claude Code Configuration & Workflows (20 %) — *put each instruction where it belongs (user or
 project CLAUDE.md, path rules, skills, settings, hooks), and run Claude Code in CI without a person at the
-keyboard*. **Time:** about 4 h, the ADR included. **Cost:** about 1 cent for the live test, on Haiku
+keyboard*. **Time:** about 5 h 30, the ADR included. **Cost:** about 1 cent for the live test, on Haiku
 5.5. The self-check tests are offline and free. **Needs:** [Claude Code](https://code.claude.com/docs/en/setup)
 2.1.295 or later for the live parts (checked with 2.1.351).
 

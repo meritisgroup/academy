@@ -2,7 +2,7 @@
 
 **Exam domain:** D2 Tool Design & MCP Integration (18 %) — *design tool interfaces with clear descriptions and
 boundaries, return structured errors, scope tools per agent, and configure MCP servers without secrets*.
-**Time:** about 4 h, the ADR included. **API cost:** less than 1 cent for the live test; about 5 cents more for
+**Time:** about 5 h 30, the ADR included. **API cost:** less than 1 cent for the live test; about 5 cents more for
 the full tool-choice measurement and 5 to 10 cents for the optional assistant runs. The self-check tests are
 offline and free.
 

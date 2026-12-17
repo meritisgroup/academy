@@ -2,7 +2,7 @@
 
 **Exam domain:** D6 Cost and Latency Optimization at Scale (8 %), and the *context and memory architecture*
 skill of D1 (17 %).
-**Time:** about 2 h 30. **API cost:** about 2 cents for the live test; about $0.21 if you also run the live
+**Time:** about 3 h. **API cost:** about 2 cents for the live test; about $0.21 if you also run the live
 comparison of configurations (`economics --live`, optional), and under $0.001 for the nightly batch.
 
 ## The situation

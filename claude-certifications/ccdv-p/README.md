@@ -5,7 +5,7 @@ the customer support agent of *Fernbrook Logistics*, a fictional freight company
 tickets, looks up the customer account, searches a knowledge base and replies. You receive a
 version that works on a good day; each lab takes it one step closer to production.
 
-Each lab takes about 1 h 30 to 2 h 30, lab 8 about 4 h: about 19 h 30 in all. Its `starter/` is the previous
+Each lab takes about 2 h to 3 h, lab 8 about 5 h: about 24 h in all. Its `starter/` is the previous
 lab's `solution/`. Shared data (tickets, customers, knowledge base, traces, red-team cases, fleet backlog) lives in
 `ccdv-p/data/`, not in each `starter/`.
 

@@ -2,7 +2,7 @@
 
 **Exam domains:** D7 Troubleshooting and Optimization (10 %), also D5 Configuration and
 Knowledge Management (12 %).
-**Time:** about 2 h. **Cost:** free on the claude.ai Free plan: a project (lab 3's) and
+**Time:** about 3 h. **Cost:** free on the claude.ai Free plan: a project (lab 3's) and
 your own account-wide Instructions, plus reading. The connectors, Research, the shared artifact
 and the Drive moves of the tickets are **read and decided on paper**: you do not need a paid or
 Team plan, an Owner role or any connector.

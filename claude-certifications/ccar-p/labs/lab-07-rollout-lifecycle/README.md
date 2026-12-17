@@ -2,7 +2,7 @@
 
 **Exam domains:** D7 Developer Productivity and Operational Enablement (8 %), with D6 Stakeholder Communication and
 Lifecycle Management (7 %).
-**Time:** about 5 h, the ADR and the memo included. **API cost:** the self-check is offline and
+**Time:** about 6 h, the ADR and the memo included. **API cost:** the self-check is offline and
 free; the optional live check, one headless review with Claude Code on Haiku 5.5, costs about $0.0004 (measured 17
 Dec 2026). The live check needs [Claude Code](https://code.claude.com/docs/en/setup) installed and logged in, found on
 your PATH (`claude --version` must print a version; the hook's `onFailure` needs 2.1.295 or later). The offline

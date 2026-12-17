@@ -2,7 +2,7 @@
 
 **Exam domain:** D4 Prompt Engineering & Structured Output (20 %) — *design schemas for structured output,
 write explicit criteria and few-shot examples, validate the values in code, retry with the errors, and plan batch
-processing*. **Time:** about 3 h, the ADR included. **API cost:** under 1 cent for the live test; about 1 cent
+processing*. **Time:** about 4 h, the ADR included. **API cost:** under 1 cent for the live test; about 1 cent
 more for the measurements on Haiku 5.5, under 1 cent for the optional batch of three (it usually ends within minutes but may take up to 24 hours, so submit it at the start of the lab and collect it at the end).
 The self-check tests are offline and free.
 

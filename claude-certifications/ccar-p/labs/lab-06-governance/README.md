@@ -1,7 +1,7 @@
 # Lab 6 — Governance: regulated data only goes through what its arrangement covers, and a person approves what cannot be undone
 
 **Exam domain:** D5 Governance, Safety, and Risk Management (16 %).
-**Time:** about 4 h, the ADR and the register included. **API cost:** the self-check is
+**Time:** about 5 h, the ADR and the register included. **API cost:** the self-check is
 offline and free; the optional live check, one injected abstract through the literature worker with Haiku 5.5,
 costs about $0.0005 (measured 17 Dec 2026).
 
