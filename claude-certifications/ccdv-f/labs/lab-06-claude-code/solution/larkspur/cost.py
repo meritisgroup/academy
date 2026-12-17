@@ -15,6 +15,8 @@ A model with no price is an error, never a cost of 0.
 
     choose_model: per task, the cheapest model (measured cost per case) whose score on EVERY slice is at
     least the threshold. A slice with no cases, or missing for that model, does not pass. No model: None.
+    A task with no slice at all passes nothing (None): there is nothing measured to trust. passed > total or a
+    negative count is a ValueError: the numbers are wrong, and a wrong number is not a pass.
 """
 
 from collections.abc import Mapping
@@ -39,11 +41,12 @@ def cost_of(usage: object, model: str, batch: bool = False) -> float:
     if price is None:
         raise ValueError(f"no price for model {model!r}: add it to PRICES before you use it")
     split = _field(usage, "cache_creation")
-    if split is not None:  # the write split by time to live: a 1-hour write costs 2x, not 1.25x
-        writes = (_count(split, "ephemeral_5m_input_tokens") * CACHE_WRITE_5M
-                  + _count(split, "ephemeral_1h_input_tokens") * CACHE_WRITE_1H)
-    else:
-        writes = _count(usage, "cache_creation_input_tokens") * CACHE_WRITE_5M
+    written = _count(usage, "cache_creation_input_tokens")
+    split_5m, split_1h = _count(split, "ephemeral_5m_input_tokens"), _count(split, "ephemeral_1h_input_tokens")
+    if split is not None and split_5m + split_1h >= written:  # the write split by time to live: a 1-hour write costs 2x
+        writes = split_5m * CACHE_WRITE_5M + split_1h * CACHE_WRITE_1H
+    else:  # no split, or a split that is smaller than the total (an all-zero one): never undercount the write
+        writes = (written - split_5m - split_1h) * CACHE_WRITE_5M + split_5m * CACHE_WRITE_5M + split_1h * CACHE_WRITE_1H
     total = (
         (_count(usage, "input_tokens") + writes) * price["input"]
         + _count(usage, "cache_read_input_tokens") * price["cache_read"]
@@ -60,9 +63,13 @@ def monthly_forecast(costs: list[float], per_day: int, days: int = 30) -> float:
 
 
 def _passes(slices: Mapping, required: set[str], threshold: float) -> bool:
+    if not required:
+        return False  # no slice measured: "every slice passes" would be true of nothing
     for name in required:
         passed, total = slices.get(name, (0, 0))
-        if total <= 0 or passed / total < threshold:
+        if passed < 0 or total < 0 or passed > total:
+            raise ValueError(f"slice {name!r}: {passed} passed of {total} is not a count")
+        if total == 0 or passed / total < threshold:
             return False
     return True
 

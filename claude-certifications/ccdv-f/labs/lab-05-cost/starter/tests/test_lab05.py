@@ -121,6 +121,34 @@ def test_a_model_without_a_price_is_an_error_not_a_free_call(model):
         cost_of(READ, model)
 
 
+@pytest.mark.parametrize("model, prices", [(SONNET, (2.00, 10.00, 0.10)), (HAIKU, (0.10, 0.50, 0.01)),
+                                            ("claude-opus-5-5", (4.00, 20.00, 0.20))])
+def test_every_price_of_every_model_is_used(model, prices):
+    """Input, output, cache read, and the two writes (1.25x and 2x the input price): one field at a time."""
+    price_in, price_out, price_read = prices
+    one = {"input_tokens": 0, "output_tokens": 0}
+    assert run(cost_of, {**one, "input_tokens": 1_000_000}, model) == pytest.approx(price_in)
+    assert run(cost_of, {**one, "output_tokens": 1_000_000}, model) == pytest.approx(price_out)
+    assert run(cost_of, {**one, "cache_read_input_tokens": 1_000_000}, model) == pytest.approx(price_read)
+    assert run(cost_of, {**one, "cache_creation_input_tokens": 1_000_000}, model) == pytest.approx(price_in * 1.25)
+    split = {"cache_creation_input_tokens": 1_000_000,
+             "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 1_000_000}}
+    assert run(cost_of, {**one, **split}, model) == pytest.approx(price_in * 2)
+
+
+def test_a_write_split_of_zeros_does_not_hide_the_write():
+    """The split is all zero but the total says 3,507 tokens were written: price the total, never 0."""
+    usage = {"input_tokens": 0, "output_tokens": 0, "cache_creation_input_tokens": 3507,
+             "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 0}}
+    assert run(cost_of, usage, SONNET) == pytest.approx(3507 * 2.00 * 1.25 / 1_000_000)
+
+
+def test_a_one_hour_write_in_a_batch_is_half_of_twice_the_price():
+    usage = {"input_tokens": 0, "output_tokens": 0, "cache_creation_input_tokens": 1000,
+             "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 1000}}
+    assert run(cost_of, usage, SONNET, batch=True) == pytest.approx(1000 * 2.0 * 2.00 * 0.5 / 1_000_000)
+
+
 def _ask_desk(api):
     return DeskAssistant(client=api.client(), config=Config(model=SONNET)).reply("C-01", "How much is a brake service?")
 
@@ -195,6 +223,32 @@ def test_the_cost_compared_is_per_case():
 def test_an_empty_or_missing_slice_does_not_pass(cheap_slices):
     results = {"answers": {HAIKU: run_of(cheap_slices, 0.002), SONNET: run_of({"a": [10, 10], "b": [6, 6]}, 0.020)}}
     assert run(choose_model, results, 0.9) == {"answers": SONNET}
+
+
+def test_a_task_with_no_slice_passes_nothing():
+    """"Every slice passes" is true of no slice at all: with nothing measured, nothing is chosen."""
+    results = {"answers": {HAIKU: run_of({}, 0.002), SONNET: run_of({}, 0.020)}}
+    assert run(choose_model, results, 0.8) == {"answers": None}
+    assert run(choose_model, {"answers": {}}, 0.8) == {"answers": None}
+
+
+@pytest.mark.parametrize("slices", [{"a": [12, 10]}, {"a": [-1, 10]}, {"a": [1, -10]}])
+def test_numbers_that_are_not_counts_are_an_error_not_a_pass(slices):
+    with pytest.raises(ValueError):
+        choose_model({"answers": {HAIKU: run_of(slices, 0.002)}}, 0.8)
+
+
+def test_a_run_with_no_case_is_never_the_cheapest_and_a_tie_goes_to_the_name():
+    results = {"answers": {HAIKU: run_of({"a": [10, 10]}, 0.0, cases=0), SONNET: run_of({"a": [10, 10]}, 0.020)}}
+    assert run(choose_model, results, 0.8) == {"answers": SONNET}, "cases: 0 has no cost per case, so it is last"
+    tied = {"answers": {SONNET: run_of({"a": [10, 10]}, 0.010), HAIKU: run_of({"a": [10, 10]}, 0.010)}}
+    assert run(choose_model, tied, 0.8) == {"answers": HAIKU}, "same cost per case: the name decides, not the order"
+    assert run(choose_model, {"answers": dict(reversed(list(tied["answers"].items())))}, 0.8) == {"answers": HAIKU}
+
+
+def test_a_threshold_of_zero_still_needs_a_slice_with_cases():
+    results = {"answers": {HAIKU: run_of({"a": [0, 0]}, 0.002), SONNET: run_of({"a": [0, 10]}, 0.020)}}
+    assert run(choose_model, results, 0.0) == {"answers": SONNET}
 
 
 def test_a_slice_exactly_at_the_threshold_passes_and_no_model_passing_gives_none():
@@ -321,6 +375,29 @@ def test_errored_expired_canceled_and_missing_results_are_resubmitted():
     assert report.resubmit == ["IM-02", "IM-03", "IM-05", "IM-06"]
     assert sorted(report.routed) == ["IM-01", "IM-04"]
     assert report.routed["IM-04"].triage.category == next(e for e in emails if e["id"] == "IM-04")["label"]["category"]
+
+
+def test_a_custom_id_that_comes_back_twice_is_counted_once():
+    """A second line for the same e-mail must not be routed (and billed) a second time."""
+    emails = inbox()[:3]
+    again = {"custom_id": "IM-02", "result": succeeded("IM-02", {"model": HAIKU})}
+    reports = []
+    for extra in ([], [again]):
+        nightly = make_nightly(FakeBatchAPI(succeeded, extra=extra))
+        run(nightly.submit, emails)
+        reports.append(run(nightly.collect, FakeBatchAPI.BATCH_ID, emails))
+    plain, doubled = reports
+    assert sorted(doubled.routed) == ["IM-01", "IM-02", "IM-03"] and doubled.resubmit == []
+    assert doubled.cost_usd == pytest.approx(plain.cost_usd) and doubled.cost_usd > 0
+
+
+def test_collect_without_emails_reads_the_whole_inbox():
+    api = FakeBatchAPI(succeeded)
+    nightly = make_nightly(api)
+    run(nightly.submit, inbox()[:2])
+    report = run(nightly.collect, FakeBatchAPI.BATCH_ID)
+    assert sorted(report.routed) == ["IM-01", "IM-02"]
+    assert len(report.resubmit) == len(inbox()) - 2, "the inbox is the default list: the rest looks 'missing'"
 
 
 def test_a_result_that_was_not_sent_is_ignored():

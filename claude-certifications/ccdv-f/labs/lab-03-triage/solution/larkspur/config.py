@@ -24,10 +24,10 @@ class Config:
     retry_max_tokens: int = 2048  # budget for the one regeneration of a reply cut by max_tokens
 
     # Lab 2 settings
-    answer_max_tokens: int = 1024  # a policy answer: short, but adaptive thinking shares this budget
+    answer_max_tokens: int = 1024  # a policy answer: short (if you turn thinking on, its tokens count against this budget)
 
     # Lab 3 settings
-    triage_max_tokens: int = 1024  # one small JSON object, plus whatever adaptive thinking takes
+    triage_max_tokens: int = 1024  # one small JSON object (plus the thinking tokens, if you turn thinking on)
 
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:

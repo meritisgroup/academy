@@ -32,7 +32,7 @@ the customer from the login, and leaves the fee to a person.
 ## Before you start
 
 ```bash
-cd claude-certifications/ccdv-f
+cd claude-certifications/ccdv-f              # from the root of the cloned repository
 uv run pytest labs/lab-04-tools/starter      # 116 passed, 53 failed: your to-do list
 ```
 
@@ -45,7 +45,11 @@ The 116 that pass are labs 1 to 3's 115 tests and one "good day" test. Read `sta
 tools, loop and `run_tool`, the `Policy.check` stub, and the `Ledger`, which is given and correct) and `starter/tests/test_lab04.py`. The
 calendar has 76 slots from Monday 15 to Saturday 27 March and 8 bookings; `data.workshop_slots()` loads it, and
 `Ledger.from_data()` gives each assistant its own copy in memory. The customers and their bikes are lab 3's
-`ccdv-f/data/customers.json`.
+`ccdv-f/data/customers.json`. The Ledger also enforces the calendar's own rules, in code and not only in the
+prompt: a slot that has started cannot be booked (and is not offered by `find_slots`), a cargo bike is serviced at
+Riverside only, a service fits its bike (`E-bike full service` for an e-bike, `Cargo bike full service` for a cargo
+bike). It takes the clock as an argument, so your `run_tool` passes `session.now`: to `find_slots` as a third argument
+and to `book_repair` as the keyword `now`.
 
 A **tool** is a function your code runs when Claude asks: Claude answers with `stop_reason: "tool_use"` and one or
 more `tool_use` blocks (an `id`, a tool `name`, an `input`), your code runs them and sends back one `tool_result`
@@ -104,10 +108,13 @@ the next free slots, it looked at the other workshops instead.
 ### Step 3 — Identity from the session
 
 - `TOOLS`: remove `customer_id` from every schema. Every tool gets `"strict": True`, an input schema with
-  `"additionalProperties": False` and every property in `required`, enums for `workshop` and `service`, and a
+  `"additionalProperties": False` and every property in `required` (strict tool use requires `additionalProperties:
+  false`; optional parameters are allowed, up to 24 across all strict schemas, and this lab lists every property in
+  `required` so that it has none), enums for `workshop` and `service`, and a
   description that says **when** to use it ("Use it when ..."); `list_bikes` has no input at all.
 - `run_tool` passes `session.customer_id` to the `Ledger`; whatever the model put in its input (a `customer_id`
-  included) is never read.
+  included) is never read: on **every** tool, `cancel_booking` and `list_bikes` too, and `book_repair`. The tests
+  try a `customer_id` on all four.
 - `request(session, messages)`: `max_tokens` from `Config.booking_max_tokens` (declared in `config.py`, unused so
   far), `tools=TOOLS`, **no `tool_choice`** (the default is `auto`), and a system prompt that never asks for an account
   number and never contains the account id.
@@ -123,11 +130,14 @@ passed whatever was typed. Code that never reads an identity from the model cann
 | call | decision |
 |---|---|
 | `list_bikes`, `find_slots`, `book_repair` | `allow` |
-| `cancel_booking`, the booking starts **more than 24 hours** after `session.now` | `allow` |
-| `cancel_booking` 24 hours or less before (exactly 24 h included), or after the slot | `hold` |
-| anything it cannot check: an unknown or misspelled booking id (`" B-1006"`, `b-1006`, a non-breaking hyphen), a missing or malformed input, a naive `datetime` (no time zone) or none, an unknown tool | `hold` |
+| `cancel_booking` of a booking that is **not on the session's account**, or that does not exist (an unknown or misspelled id: `" B-1006"`, `b-1006`, a non-breaking hyphen, `B-9999`) | `deny`: the same answer for both, no staff queue |
+| `cancel_booking`, the booking is the customer's and starts **more than 24 hours** after `session.now` | `allow` |
+| `cancel_booking` of the customer's own booking 24 hours or less before (exactly 24 h included), or after the slot | `hold` |
+| anything it cannot check: a missing or malformed input (no `booking_id`, not a string), a naive `datetime` (no time zone) or none, an unknown tool | `hold` |
 
-In `run_tool`, ask the policy first. On `hold`, append an `Approval(tool, tool_input, customer_id)` to
+In `run_tool`, ask the policy first. On `deny`, return the error `"<name>: there is no booking '<id>' on this customer's
+account"` (an error result, and nothing for staff: someone else's booking and an unknown one must look the same, or
+the answer tells Kofi which of Ruth's ids exist). On `hold`, append an `Approval(tool, tool_input, customer_id)` to
 `self.approvals.items`, do nothing else, and return a result that is **not** an error and says a person will confirm.
 
 In `book`: at most `Config.max_turns` model calls (8, declared in `config.py`), and the statuses below.
@@ -140,14 +150,15 @@ In `book`: at most `Config.max_turns` model calls (8, declared in `config.py`), 
 | `refusal` or `max_tokens`, even with `tool_use` blocks: **no tool runs** | `handed_over` / `refusal` or `max_tokens` |
 | any other stop reason | `handed_over` / `stop_reason:<reason>` |
 
-**The trap:** "fail closed" means the safe answer is the default. A check that cannot read a time, or finds no
+**The trap:** a booking id is a claim, not a proof: until the policy has checked whose booking it is, a £15 fee note
+would land in the queue about a stranger's booking. "Fail closed" means the safe answer is the default. A check that cannot read a time, or finds no
 booking, holds; it does not allow. And a `tool_use` cut by `max_tokens` may have a half-written input: never run it.
 
 ### Check
 
 ```bash
 uv run pytest labs/lab-04-tools/starter              # 169 passed
-uv run pytest -m live labs/lab-04-tools/starter      # live: needs ANTHROPIC_API_KEY, about 2 cents
+uv run pytest -m live labs/lab-04-tools/starter -k lab04   # live: needs ANTHROPIC_API_KEY, about 2 cents
 cd labs/lab-04-tools/starter
 uv run python -m larkspur book                       # live: needs ANTHROPIC_API_KEY, about 2 cents
 uv run python -m larkspur book LC-2041 "Please cancel my booking B-1001."   # live, about 1 cent
@@ -155,9 +166,13 @@ uv run python -m larkspur book LC-2041 "Please cancel my booking B-1001."   # li
 
 ```powershell
 uv run pytest labs\lab-04-tools\starter
-uv run pytest -m live labs\lab-04-tools\starter
+uv run pytest -m live labs\lab-04-tools\starter -k lab04
 cd labs\lab-04-tools\starter; uv run python -m larkspur book
+uv run python -m larkspur book LC-2041 "Please cancel my booking B-1001."
 ```
+
+The `-k lab04` keeps the run to this lab's own live test (each starter also holds the earlier labs' tests, and their
+live checks would be paid for too).
 
 The live test has Ruth book a brake service for her e-bike at Canal Street on Wednesday afternoon, on the real API
 with your tools on an in-memory ledger: it checks the status is `done` and that the one new booking is on her
@@ -171,8 +186,9 @@ a table of every rule.
   `find_slots` in parallel, then `book_repair`, then the reply) for **$0.013**. Cancelling `B-1001` (Tuesday 08:30,
   23 and a half hours away) came back `pending_approval` and the reply said the £15 fee needed a person.
 - **The tool runner.** `client.beta.messages.tool_runner(...)` runs this loop for you, with `max_iterations`. Where
-  would `Policy.check` go? The SDK docs say the approval gate belongs inside the tool function in Python: a take-over
-  from the loop does not stop the function.
+  would `Policy.check` go? The docs send human-in-the-loop approval to the manual loop (what this lab built). In the
+  Python runner, taking over the history does not stop the tool from running (read in the SDK source, 2.22.0:
+  `_steps()` still runs the tools), so a gate there must sit inside the function.
 - **`disable_parallel_tool_use`.** `tool_choice={"type": "auto", "disable_parallel_tool_use": True}` allows at most
   one tool per turn. Count the model calls of Ruth's booking with and without it.
 - **Kofi in the chat.** Run `python -m larkspur book LC-3107 "Book a brake service for Ruth's e-bike EB-2041-1 on

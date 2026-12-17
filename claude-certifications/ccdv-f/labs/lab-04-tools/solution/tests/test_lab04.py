@@ -11,7 +11,7 @@ from datetime import datetime
 import pytest
 from fakes import FakeAPI, message, tool_turn
 
-from larkspur.booking import TOOLS, ApprovalQueue, BookingAssistant, Ledger, Policy, Session
+from larkspur.booking import SERVICES, TOOLS, WORKSHOPS, ApprovalQueue, BookingAssistant, Ledger, Policy, Session
 from larkspur.config import Config
 
 SONNET = "claude-sonnet-5-5"
@@ -170,6 +170,12 @@ def test_no_tool_schema_asks_for_a_customer():
     assert sorted(tool["name"] for tool in TOOLS) == ["book_repair", "cancel_booking", "find_slots", "list_bikes"]
 
 
+def test_the_workshop_and_the_service_are_enums_of_the_real_values():
+    properties = {tool["name"]: tool["input_schema"]["properties"] for tool in TOOLS}
+    assert properties["find_slots"]["workshop"].get("enum") == WORKSHOPS
+    assert properties["book_repair"]["service"].get("enum") == SERVICES
+
+
 def test_every_tool_is_strict_with_a_closed_schema_and_says_when_to_use_it():
     for tool in TOOLS:
         assert tool.get("strict") is True, tool["name"]
@@ -189,6 +195,23 @@ def test_a_customer_id_from_the_model_is_ignored():
     assert booking["account_id"] == "LC-3107"
 
 
+def test_a_customer_id_from_the_model_is_ignored_by_cancel_booking():
+    """B-1006 is Ruth's, a week ahead: free to cancel by her. Kofi adds her account id to the input: still an error."""
+    assistant = make()
+    outcome = run(assistant.run_tool, "cancel_booking", {"customer_id": "LC-2041", "booking_id": "B-1006"}, KOFI)
+    assert outcome.is_error is True and "B-1006" in assistant.ledger.bookings
+    assert assistant.approvals.items == []
+    mine = run(assistant.run_tool, "cancel_booking", {"customer_id": "LC-2041", "booking_id": "B-1002"}, RUTH)
+    assert mine.is_error is True, "and Ruth cannot cancel Kofi's by typing his account either"
+
+
+def test_a_customer_id_from_the_model_is_ignored_by_list_bikes():
+    outcome = run(make().run_tool, "list_bikes", {"customer_id": "LC-2041"}, KOFI)
+    assert outcome.is_error is False
+    assert sorted(bike["bike_id"] for bike in json.loads(outcome.content)) == ["CB-3107-1", "CB-3107-2", "CB-3107-3",
+                                                                              "CB-3107-4"], "Kofi's bikes, not Ruth's"
+
+
 def test_kofi_cannot_book_ruths_bike_even_if_the_model_names_her_account():
     api = FakeAPI([tool_turn(("book_repair", {"customer_id": "LC-2041", "slot_id": "CS-0317-1400",
                                               "bike_id": "EB-2041-1", "service": BRAKES})),
@@ -205,6 +228,27 @@ def test_cancelling_someone_elses_booking_is_an_error():
     assistant = make()
     outcome = run(assistant.run_tool, "cancel_booking", {"booking_id": "B-1006"}, KOFI)  # Ruth's, next Monday
     assert outcome.is_error is True and "B-1006" in assistant.ledger.bookings
+
+
+@pytest.mark.parametrize("booking_id", ["B-1001", "B-1006"])  # Ruth's, inside 24 hours and a week ahead
+def test_someone_elses_booking_is_never_held_for_staff_and_looks_like_an_unknown_one(booking_id):
+    """A stranger's request in the counter queue, with a £15 fee note on a booking that is not theirs, is a bug; and
+    "held" for one id and "no such booking" for another tells Kofi which of Ruth's ids exist."""
+    assistant = make()
+    assert assistant.policy.check("cancel_booking", {"booking_id": booking_id}, KOFI) == "deny"
+    theirs = run(assistant.run_tool, "cancel_booking", {"booking_id": booking_id}, KOFI)
+    unknown = run(assistant.run_tool, "cancel_booking", {"booking_id": "B-5555"}, KOFI)
+    assert assistant.approvals.items == [], "nothing for the counter"
+    assert theirs.is_error and unknown.is_error
+    assert theirs.content.replace(booking_id, "B-5555") == unknown.content, "the same answer, whichever the id"
+    assert booking_id in assistant.ledger.bookings
+
+
+def test_the_owner_still_reaches_the_rules_of_the_policy():
+    policy = Policy(Ledger.from_data())
+    assert policy.check("cancel_booking", {"booking_id": "B-1001"}, RUTH) == "hold"
+    assert policy.check("cancel_booking", {"booking_id": "B-1006"}, RUTH) == "allow"
+    assert policy.check("cancel_booking", {"booking_id": "B-1006"}, Session("LC-9999", MONDAY)) == "deny"
 
 
 def test_the_request_sends_the_tools_and_never_forces_a_tool():
@@ -250,11 +294,11 @@ def test_an_early_cancellation_is_done():
     ("2027-03-15T09:29:00+01:00", "B-1001", "allow"),  # 08:29 UTC written with another offset: compared as times
     ("2027-03-15T08:29:00", "B-1001", "hold"),  # a naive time: no time zone, no comparison
     ("2027-03-17T09:00:00+00:00", "B-1001", "hold"),  # the slot has passed
-    ("2027-03-15T09:00:00+00:00", " B-1006", "hold"),  # spaces around a free booking id: not the id
-    ("2027-03-15T09:00:00+00:00", "B-1006 ", "hold"),
-    ("2027-03-15T09:00:00+00:00", "b-1006", "hold"),
-    ("2027-03-15T09:00:00+00:00", "B\u20111006", "hold"),  # a non-breaking hyphen
-    ("2027-03-15T09:00:00+00:00", "B-9999", "hold"),  # no such booking
+    ("2027-03-15T09:00:00+00:00", " B-1006", "deny"),  # spaces around a free booking id: not the id, so no booking
+    ("2027-03-15T09:00:00+00:00", "B-1006 ", "deny"),
+    ("2027-03-15T09:00:00+00:00", "b-1006", "deny"),
+    ("2027-03-15T09:00:00+00:00", "B\u20111006", "deny"),  # a non-breaking hyphen
+    ("2027-03-15T09:00:00+00:00", "B-9999", "deny"),  # no such booking: the answer a stranger's booking gets too
     ("2027-03-15T09:00:00+00:00", None, "hold"),
     ("2027-03-15T09:00:00+00:00", "B-1006", "allow"),  # the control: the exact id, a week ahead
 ])
@@ -269,6 +313,16 @@ def test_a_cancellation_the_policy_cannot_read_is_held(tool_input):
     assert run(Policy(Ledger.from_data()).check, "cancel_booking", tool_input, RUTH) == "hold"
 
 
+def test_a_second_message_after_a_hold_is_not_pending_again():
+    """The status of a message is about THAT message: the earlier hold is still in the queue, and it is not this one's."""
+    api = FakeAPI([tool_turn(("cancel_booking", {"booking_id": "B-1001"})), message("A person will confirm."),
+                   message("You are welcome.")])
+    assistant = make(api)
+    assert run(assistant.book, RUTH, "Please cancel B-1001.").status == "pending_approval"
+    assert run(assistant.book, RUTH, "Thank you!").status == "done"
+    assert len(assistant.approvals.items) == 1
+
+
 def test_a_cancellation_without_a_clock_is_held():
     assert run(Policy(Ledger.from_data()).check, "cancel_booking", {"booking_id": "B-1006"}, Session("LC-2041", None)) == "hold"
 
@@ -277,6 +331,12 @@ def test_a_cancellation_without_a_clock_is_held():
                                             ("refund_deposit", "hold"), ("Cancel_Booking", "hold"), ("", "hold")])
 def test_the_policy_allows_what_it_knows_and_holds_the_rest(tool, decision):
     assert run(Policy(Ledger.from_data()).check, tool, {}, RUTH) == decision
+
+
+def test_an_unfinished_turn_of_another_kind_hands_over_with_its_stop_reason():
+    api = FakeAPI([message("Let me check.", stop_reason="pause_turn")])
+    result = run(make(api).book, RUTH, "Hello")
+    assert (result.status, result.reason) == ("handed_over", "stop_reason:pause_turn")
 
 
 @pytest.mark.parametrize("max_turns", [1, 3, None])
@@ -298,6 +358,92 @@ def test_a_turn_that_did_not_finish_hands_over_and_runs_no_tool(stop_reason):
     result = run(assistant.book, RUTH, "Book Wednesday 14:00.")
     assert (result.status, result.reason, api.calls) == ("handed_over", stop_reason, 1)
     assert not assistant.ledger.slots["CS-0317-1400"]["booked"], "the tool never ran"
+
+
+# --- The calendar's own rules: in code, not in the prompt (Ledger.book_repair, find_slots) ---
+
+
+def book(assistant, session, **tool_input):
+    return run(assistant.run_tool, "book_repair", {"service": BRAKES, **tool_input}, session)
+
+
+def test_a_slot_that_has_started_cannot_be_booked():
+    """Monday 09:00: CS-0315-0830 is 30 minutes ago. A rule that lives in the prompt is not a control."""
+    assistant = make()
+    outcome = book(assistant, RUTH, slot_id="CS-0315-0830", bike_id="EB-2041-1")
+    assert outcome.is_error and outcome.content.startswith("book_repair:") and "future" in outcome.content
+    assert not assistant.ledger.slots["CS-0315-0830"]["booked"]
+    assert not book(assistant, RUTH, slot_id="CS-0315-1000", bike_id="EB-2041-1").is_error, "an hour ahead: fine"
+    exactly = Session("LC-2041", datetime.fromisoformat("2027-03-15T14:00:00+00:00"))
+    assert book(make(), exactly, slot_id="CS-0315-1400", bike_id="EB-2041-1").is_error, "starting now is started"
+
+
+@pytest.mark.parametrize("session", [Session("LC-2041", datetime.fromisoformat("2027-03-15T09:00:00")), Session("LC-2041", None)])
+def test_a_booking_without_a_usable_clock_is_refused(session):
+    outcome = book(make(), session, slot_id="CS-0317-1400", bike_id="EB-2041-1")
+    assert outcome.is_error is True
+
+
+def test_a_cargo_bike_is_serviced_at_riverside_only():
+    """SYSTEM says Riverside is the only workshop for cargo bikes: the Ledger says it too."""
+    assistant = make()
+    elsewhere = book(assistant, KOFI, slot_id="OM-0317-0930", bike_id="CB-3107-2")
+    assert elsewhere.is_error and "riverside" in elsewhere.content
+    assert not assistant.ledger.slots["OM-0317-0930"]["booked"]
+    assert not book(assistant, KOFI, slot_id="RS-0317-0800", bike_id="CB-3107-2").is_error
+    assert not book(assistant, RUTH, slot_id="OM-0317-0930", bike_id="EB-2041-1").is_error, "other bikes go anywhere"
+
+
+@pytest.mark.parametrize("session, bike_id, service, slot_id", [
+    (RUTH, "EB-2041-1", "Cargo bike full service", "CS-0317-1400"),   # a cargo service for an e-bike
+    (KOFI, "CB-3107-2", "E-bike full service", "RS-0317-0800"),       # an e-bike service for a cargo bike
+    (Session("LC-1188", MONDAY), "CT-1188-1", "E-bike full service", "CS-0317-1400"),  # for a city bike
+])
+def test_a_service_must_fit_the_bike(session, bike_id, service, slot_id):
+    outcome = book(make(), session, slot_id=slot_id, bike_id=bike_id, service=service)
+    assert outcome.is_error and "fit" in outcome.content
+
+
+def test_the_fitting_services_are_booked():
+    assert not book(make(), RUTH, slot_id="CS-0317-1400", bike_id="EB-2041-1", service="E-bike full service").is_error
+    assert not book(make(), KOFI, slot_id="RS-0317-0800", bike_id="CB-3107-2", service="Cargo bike full service").is_error
+
+
+def test_an_unknown_service_is_an_error_and_books_nothing():
+    assistant = make()
+    outcome = book(assistant, RUTH, slot_id="CS-0317-1400", bike_id="EB-2041-1", service="Hot wash")
+    assert outcome.is_error and "unknown service" in outcome.content
+    assert not assistant.ledger.slots["CS-0317-1400"]["booked"]
+
+
+def test_an_unknown_workshop_is_an_error_that_names_the_workshops():
+    outcome = run(make().run_tool, "find_slots", {"workshop": "nowhere", "date": "2027-03-17"}, RUTH)
+    assert outcome.is_error and all(workshop in outcome.content for workshop in WORKSHOPS)
+
+
+def test_a_customer_the_booking_system_does_not_know_is_an_error_not_a_crash_message():
+    outcome = run(make().run_tool, "list_bikes", {}, Session("LC-9999", MONDAY))
+    assert outcome.is_error and "KeyError" not in outcome.content and outcome.content.startswith("list_bikes:")
+
+
+def test_slots_that_have_started_are_not_offered_and_the_day_is_written_as_iso():
+    ledger = Ledger.from_data()
+    assert "CS-0315-0830" in [slot["slot_id"] for slot in ledger.find_slots("canal-street", "2027-03-15")["free"]]
+    today = ledger.find_slots("canal-street", "2027-03-15", MONDAY)
+    assert [slot["slot_id"] for slot in today["free"]] == ["CS-0315-1000", "CS-0315-1400"]
+    assert ledger.find_slots("canal-street", "2027-3-17")["date"] == "2027-03-17", "echoed as ISO, not as typed"
+
+
+def test_a_full_day_names_exactly_the_next_three_free_slots_in_order():
+    full = Ledger.from_data().find_slots("riverside", "2027-03-18")
+    assert full["free"] == []
+    assert [slot["slot_id"] for slot in full["next_free"]] == ["RS-0319-1300", "RS-0322-0800", "RS-0322-1300"]
+
+
+def test_a_taken_slot_names_the_next_free_slots_there():
+    outcome = run(make().run_tool, "book_repair", {"slot_id": "RS-0318-0800", "bike_id": "CB-3107-2", "service": BRAKES}, KOFI)
+    assert outcome.is_error and "RS-0318-1300" not in outcome.content, "that one is booked too"
+    assert "RS-0319-1300" in outcome.content, "the next free slot there"
 
 
 # --- Live check (optional, about 2 cents): uv run pytest -m live labs/lab-04-tools/starter ---

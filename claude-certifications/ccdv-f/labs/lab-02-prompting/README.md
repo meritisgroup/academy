@@ -28,7 +28,7 @@ Your job: write prompt v2, and prove it is better on a test set that can tell an
 ## Before you start
 
 ```bash
-cd claude-certifications/ccdv-f
+cd claude-certifications/ccdv-f                  # from the root of the cloned repository
 uv run pytest labs/lab-02-prompting/starter      # 19 passed, 34 failed: your to-do list
 ```
 
@@ -37,7 +37,7 @@ cd claude-certifications\ccdv-f
 uv run pytest labs\lab-02-prompting\starter
 ```
 
-The 19 that pass are lab 1's 18 tests and one "good day" test. Read `starter/larkspur/prompting.py` (Hugo's v1 and
+The 19 that pass are lab 1's tests (its good-day test included) and lab 2's own good-day test. Read `starter/larkspur/prompting.py` (Hugo's v1 and
 the stubs), `starter/larkspur/evals.py` and `starter/tests/test_lab02.py`. Priya's policies are in
 `ccdv-f/data/policies/` (six Markdown files, about 3,000 tokens together), the test set in
 `ccdv-f/data/golden-questions.json`. `data.policies()` and `data.golden_questions()` already load them.
@@ -104,10 +104,18 @@ check them.
 `grade(case, answer) -> Grade(passed, reason)`. A case is one entry of the golden set: `id`, `question`, `slice`,
 `must_include` (facts the answer must state) and `must_not_include` (claims it must not make).
 
-- Compare after **normalising**: case, runs of spaces, curly apostrophes, and the ways of writing a price:
-  "45 pounds", "£ 45", "GBP 45", "£45.00" and a non-breaking space all mean "£45".
-- Compare **whole numbers**: "£450", "£45.50" and "£145" do not contain the fact "£45".
-- An empty or missing answer fails, whatever the slice.
+- Compare after **normalising**: case, runs of spaces, curly apostrophes, invisible characters (a zero-width space or a
+  soft hyphen is dropped), every kind of dash (a hyphen, a non-breaking hyphen and an en dash all read as a space), and
+  the ways of writing a price: "45 pounds", "£ 45", "GBP 45", "£45.00" and a non-breaking space all mean "£45". A
+  space **between digits** is not removed: "£4 5" is not "£45".
+- Compare **whole numbers**, at both ends: "£450", "£45.50" and "£145" do not contain the fact "£45", and "12 years",
+  "190 days", "£16" or "16:00" do not contain "2 years", "90 days" or the fact "16" (a digit, a `£`, a `.` or a `,`
+  before the fact is a different number).
+- A claim of `must_not_include` is matched loosely: "refundable-style", "refundable style", "refundable\u200b-style"
+  and "REFUNDABLE_STYLE" are one claim, and "no charges" is not "no charge". A code grader only catches the wordings the
+  golden set lists, and it flags a denial like an assertion ("90 days, not a lifetime guarantee" is `invented:lifetime`):
+  read what it flags before you trust a red.
+- An empty, missing or non-text answer fails, whatever the slice. An unknown `slice` is a `ValueError`, not a pass.
 - **The trap:** exact string equality (`answer == expected`) fails every right answer worded differently; a bare
   substring test passes "£450" for "£45".
 
@@ -116,11 +124,14 @@ check them.
 | `ok` | everything below holds |
 | `should_decline` | `not_in_policies` case, and the answer does not contain `NOT_IN_POLICIES_SENTENCE` |
 | `invented:<number>` | `not_in_policies` case, the sentence is there, but the rest quotes a number or a price (`invented:£10`) |
+| `invented:<the extra text>` | `not_in_policies` case, the sentence is there, and so is anything else (`invented:yes we sell second hand bikes`): the desk routes the chat on the sentence alone, so a decline is exactly the sentence, with only spaces and closing punctuation around it. If that is too strict for your own project, loosen it on purpose, and say so |
 | `declined_wrongly` | `answerable` case answered with the decline sentence |
 | `invented:<claim>` | the answer says a claim of `must_not_include` (`invented:refundable-style`) |
 | `missing:<fact>` | the answer lacks a fact of `must_include` (`missing:£45`), the first one missing |
 
-Check in this order: the slice's decline rule, then `must_not_include`, then `must_include`.
+Check in this order: the slice's decline rule, then `must_not_include`, then `must_include`: an answer that lacks a
+fact AND says a claim is an `invented:`. The golden question `GQ-02` carries `must_not_include` too ("yes, 3 years"):
+presence of the right fact does not rule out the wrong one next to it.
 
 ### Step 4 — A balanced set
 
@@ -133,15 +144,16 @@ The golden set has 16 cases in two **slices**: 10 `answerable`, 6 `not_in_polici
 - **The trap:** a set of answerable questions only, like Hugo's, gives 10/10 to a prompt that invents. The tests run
   v1 against a fake model that invents: **10/10 on `answerable`, 0/6 on `not_in_policies`**. The slice score is the
   point, not the total.
-- `PolicyModel` sends the request with `Config.answer_max_tokens` (declared in `config.py`, unused so far) and, as in
-  lab 1, returns `""` for any `stop_reason` other than `end_turn`: a cut answer is never shown, so it is never graded
-  as an answer either.
+- `PolicyModel` (the class already in `prompting.py`, marked with a TODO) sends the request with
+  `Config.answer_max_tokens` (declared in `config.py`, unused so far) and, as in lab 1, returns `""` for any
+  `stop_reason` other than `end_turn`: a cut answer is never shown, so it is never graded as an answer either. It adds
+  up `cost_usd` over every call (two calls of 1,000 input and 200 output tokens on Sonnet 5.5 make $0.008).
 
 ### Check
 
 ```bash
 uv run pytest labs/lab-02-prompting/starter              # 53 passed
-uv run pytest -m live labs/lab-02-prompting/starter      # live: needs ANTHROPIC_API_KEY, about 2 cents
+uv run pytest -m live labs/lab-02-prompting/starter -k lab02   # live: needs ANTHROPIC_API_KEY, about 2 cents
 cd labs/lab-02-prompting/starter
 uv run python -m larkspur eval v2                        # live: needs ANTHROPIC_API_KEY, about 12 cents
 uv run python -m larkspur eval v1                        # live: needs ANTHROPIC_API_KEY, about 14 cents
@@ -149,9 +161,13 @@ uv run python -m larkspur eval v1                        # live: needs ANTHROPIC
 
 ```powershell
 uv run pytest labs\lab-02-prompting\starter
-uv run pytest -m live labs\lab-02-prompting\starter
+uv run pytest -m live labs\lab-02-prompting\starter -k lab02
 cd labs\lab-02-prompting\starter; uv run python -m larkspur eval v2
+uv run python -m larkspur eval v1
 ```
+
+The `-k lab02` keeps the run to this lab's own live test: each starter also holds the earlier labs' tests, and their
+live checks would be paid for too.
 
 The live test asks three golden questions (a price, the 3-year battery question, the student discount) and grades
 them with your `grade`. Then compare with `solution/`: `prompting.py` and `evals.py` open with a table of their

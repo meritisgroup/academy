@@ -125,23 +125,34 @@ class Ledger:
             if slot["workshop"] == workshop and not slot["booked"] and slot["start"] > after
         ]
 
-    def list_bikes(self, customer_id: str) -> list[dict]:
-        return list(data.customers()[customer_id]["bikes"])
+    @staticmethod
+    def _bikes(customer_id: str) -> list[dict]:
+        customer = data.customers().get(customer_id)
+        if customer is None:  # the session names an account the booking system does not know: not the model's to fix
+            raise ToolError("this account is not known to the booking system; tell the customer the desk will confirm by e-mail")
+        return list(customer["bikes"])
 
-    def find_slots(self, workshop: str, date: str) -> dict:
+    def list_bikes(self, customer_id: str) -> list[dict]:
+        return self._bikes(customer_id)
+
+    def find_slots(self, workshop: str, date: str, now: datetime | None = None) -> dict:
+        """Free slots of one workshop on one day; with `now`, a slot that has already started is not offered."""
         if workshop not in WORKSHOPS:
             raise ToolError(f"unknown workshop {workshop!r}; the workshops are {', '.join(WORKSHOPS)}")
         try:
             day = datetime.strptime(date, "%Y-%m-%d").date()
         except ValueError:
             raise ToolError(f"the date {date!r} is not YYYY-MM-DD; write it like 2027-03-17") from None
-        free = [slot for slot in self._free(workshop) if slot["start"][:10] == day.isoformat()]
+        floor = now.isoformat() if now is not None and now.tzinfo is not None else ""
+        free = [slot for slot in self._free(workshop, after=floor) if slot["start"][:10] == day.isoformat()]
         if free:
-            return {"workshop": workshop, "date": date, "free": free}
-        upcoming = self._free(workshop, after=day.isoformat() + "T23:59")[:3]
-        return {"workshop": workshop, "date": date, "free": [], "next_free": upcoming}
+            return {"workshop": workshop, "date": day.isoformat(), "free": free}
+        upcoming = self._free(workshop, after=max(day.isoformat() + "T23:59", floor))[:3]
+        return {"workshop": workshop, "date": day.isoformat(), "free": [], "next_free": upcoming}
 
-    def book_repair(self, customer_id: str, slot_id: str, bike_id: str, service: str) -> dict:
+    def book_repair(self, customer_id: str, slot_id: str, bike_id: str, service: str, *, now: datetime) -> dict:
+        """Books a slot. `now` is the session's clock (with a time zone): a slot that has started cannot be booked, and the
+        shop's own rules are checked here, in code: a cargo bike is serviced at riverside only, a service fits its bike."""
         slot = self.slots.get(slot_id)
         if slot is None:
             raise ToolError(f"there is no slot {slot_id!r}; call find_slots and book a slot_id it returned")
@@ -149,11 +160,19 @@ class Ledger:
             upcoming = ", ".join(free["slot_id"] for free in self._free(slot["workshop"], after=slot["start"])[:3])
             upcoming = upcoming or "none in the calendar"
             raise ToolError(f"slot {slot_id} at {slot['workshop']} is taken; the next free slots there are {upcoming}")
-        bikes = [bike["bike_id"] for bike in data.customers()[customer_id]["bikes"]]
+        owned = self._bikes(customer_id)
+        bikes = [bike["bike_id"] for bike in owned]
         if bike_id not in bikes:
             raise ToolError(f"bike {bike_id!r} is not on this customer's account; their bikes are {', '.join(bikes) or 'none'}")
         if service not in SERVICES:
             raise ToolError(f"unknown service {service!r}; the services are {', '.join(SERVICES)}")
+        if not isinstance(now, datetime) or now.tzinfo is None or datetime.fromisoformat(slot["start"]) <= now:
+            raise ToolError(f"slot {slot_id} is not in the future; call find_slots and book a later slot_id it returned")
+        kind = next(bike["type"] for bike in owned if bike["bike_id"] == bike_id)
+        if kind == "cargo bike" and slot["workshop"] != "riverside":
+            raise ToolError(f"{bike_id} is a cargo bike and only riverside services cargo bikes; call find_slots for riverside")
+        if (service == "E-bike full service" and kind != "e-bike") or (service == "Cargo bike full service" and kind != "cargo bike"):
+            raise ToolError(f"{service!r} is not for a {kind} ({bike_id}); choose a service that fits the bike")
         booking_id = f"B-{self._next_id}"
         self._next_id += 1
         slot["booked"] = True
@@ -177,10 +196,12 @@ class Policy:
         self.ledger = ledger
 
     def check(self, tool: str, tool_input: dict, session: Session) -> str:
-        # TODO step 4: "allow" for list_bikes, find_slots and book_repair. cancel_booking: "allow" only when the
-        #   booking (its exact id in self.ledger.bookings) starts MORE than FREE_CANCELLATION after session.now,
-        #   both times with a time zone. Anything else, or anything you cannot check (unknown tool, unknown or
-        #   misspelled booking id, malformed input, a naive or missing time): "hold". Fail closed.
+        # TODO step 4: "allow" for list_bikes, find_slots and book_repair. cancel_booking: first the owner: a booking
+        #   that is not in self.ledger.bookings under its exact id, or not on session.customer_id's account, is
+        #   "deny" (the same answer for both: nothing to decide, nothing for staff). Then "allow" only when the
+        #   booking starts MORE than FREE_CANCELLATION after session.now, both times with a time zone. Anything
+        #   else, or anything you cannot check (unknown tool, malformed input, a naive or missing time): "hold".
+        #   Fail closed.
         raise NotImplementedError("Policy.check: step 4")
 
 
@@ -214,9 +235,12 @@ class BookingAssistant:
         # TODO step 2: never raise. An unknown tool, an input that is not a dict or misses a field, a ToolError
         #   from the Ledger, any other exception: ToolResult("<name>: <what went wrong and what to do next>",
         #   is_error=True), no stack trace. A tool that works: ToolResult(json.dumps(output)).
-        # TODO step 3: the account is session.customer_id; never read a customer_id from tool_input.
+        # TODO step 3: the account is session.customer_id; never read a customer_id from tool_input. The clock is
+        #   session.now: find_slots takes it as a third argument, book_repair as the keyword `now` (a slot that
+        #   has started is not offered or booked; the Ledger also refuses a cargo bike outside riverside).
         # TODO step 4: ask self.policy.check first; "hold" -> append an Approval to self.approvals.items and return
-        #   a result (not an error) saying a person will confirm; nothing is done.
+        #   a result (not an error) saying a person will confirm; nothing is done. "deny" -> an error result,
+        #   "<name>: there is no booking <id!r> on this customer's account", nothing queued.
         output = getattr(self.ledger, name)(**tool_input)  # Hugo's: customer_id comes from the model's input
         return ToolResult(json.dumps(output))
 

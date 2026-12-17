@@ -29,14 +29,14 @@ class Config:
     retry_max_tokens: int = 2048  # budget for the one regeneration of a reply cut by max_tokens
 
     # Lab 2 settings
-    answer_max_tokens: int = 1024  # a policy answer: short, but adaptive thinking shares this budget
+    answer_max_tokens: int = 1024  # a policy answer: short (if you turn thinking on, its tokens count against this budget)
 
     # Lab 3 settings
-    triage_max_tokens: int = 1024  # one small JSON object, plus whatever adaptive thinking takes
+    triage_max_tokens: int = 1024  # one small JSON object (plus the thinking tokens, if you turn thinking on)
 
     # Lab 4 settings
     max_turns: int = 8  # model calls per customer message in the tool loop; then a person takes over
-    booking_max_tokens: int = 2048  # one turn of the tool loop: tool calls or the reply, plus adaptive thinking
+    booking_max_tokens: int = 2048  # one turn of the tool loop: tool calls or the reply (plus thinking, if you turn it on)
 
     # Lab 5 settings
     pass_threshold: float = 0.8  # step 2, unused so far: a model is good enough when EVERY slice scores at least this

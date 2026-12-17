@@ -30,7 +30,7 @@ Your job: one model call per e-mail that always returns the same shape, and code
 ## Before you start
 
 ```bash
-cd claude-certifications/ccdv-f
+cd claude-certifications/ccdv-f              # from the root of the cloned repository
 uv run pytest labs/lab-03-triage/starter      # 54 passed, 61 failed: your to-do list
 ```
 
@@ -140,7 +140,7 @@ wrong; a result with no label is not counted. The urgency is measured too becaus
 
 ```bash
 uv run pytest labs/lab-03-triage/starter              # 115 passed
-uv run pytest -m live labs/lab-03-triage/starter      # live: needs ANTHROPIC_API_KEY, about 1 cent
+uv run pytest -m live labs/lab-03-triage/starter -k lab03   # live: needs ANTHROPIC_API_KEY, about 1 cent
 cd labs/lab-03-triage/starter
 uv run python -m larkspur triage IM-03 IM-07 IM-12    # live: needs ANTHROPIC_API_KEY, about 1 cent
 uv run python -m larkspur triage                      # live: needs ANTHROPIC_API_KEY, about 7 cents
@@ -148,9 +148,13 @@ uv run python -m larkspur triage                      # live: needs ANTHROPIC_AP
 
 ```powershell
 uv run pytest labs\lab-03-triage\starter
-uv run pytest -m live labs\lab-03-triage\starter
+uv run pytest -m live labs\lab-03-triage\starter -k lab03
 cd labs\lab-03-triage\starter; uv run python -m larkspur triage IM-03 IM-07 IM-12
+uv run python -m larkspur triage                      # the whole inbox
 ```
+
+The `-k lab03` keeps the run to this lab's own live test (each starter also holds the earlier labs' tests, and their
+live checks would be paid for too).
 
 The live test sorts three e-mails (a repair, a rental, a billing question) and checks the category against Priya's
 label. `python -m larkspur triage` prints each e-mail's category against Priya's, its queue and its problems, then

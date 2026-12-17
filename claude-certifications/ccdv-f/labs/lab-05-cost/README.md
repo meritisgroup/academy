@@ -30,8 +30,8 @@ Odile's question: "What will a month cost, and what do we actually need to pay f
 ## Before you start
 
 ```bash
-cd claude-certifications/ccdv-f
-uv run pytest labs/lab-05-cost/starter      # 170 passed, 48 failed: your to-do list
+cd claude-certifications/ccdv-f              # from the root of the cloned repository
+uv run pytest labs/lab-05-cost/starter      # the failures are your to-do list
 ```
 
 ```powershell
@@ -39,7 +39,7 @@ cd claude-certifications\ccdv-f
 uv run pytest labs\lab-05-cost\starter
 ```
 
-The 170 that pass are labs 1 to 4's 169 tests and one "good day" test. Read `starter/larkspur/cost.py` (the stubs),
+The tests that pass already are labs 1 to 4's and one "good day" test. Read `starter/larkspur/cost.py` (the stubs),
 `config.py` (the prices: `PRICES` now has a `cache_read` price per model, with `CACHE_WRITE_5M`, `CACHE_WRITE_1H` and
 `BATCH_DISCOUNT`), Hugo's `build_cached_request` in `prompting.py`, `nightly.py` and `starter/tests/test_lab05.py`.
 The recorded model comparison is `ccdv-f/data/model-results.json` (`data.model_results()`): lab 2's golden set and
@@ -88,7 +88,7 @@ Then make every cost the package reports go through `cost_of(response.usage, res
 `cost_usd`, which `config.py` keeps for the starter only.
 
 **The trap:** `input_tokens` is the uncached remainder only. The whole prompt is `input_tokens +
-cache_creation_input_tokens + cache_read_input_tokens`. After this step, `pytest` prints 187 passed, 31 failed.
+cache_creation_input_tokens + cache_read_input_tokens`. The step 1 tests are then green (the totals depend on the version of this lab: watch the failures fall).
 
 ### Step 2 — The cheapest model that passes
 
@@ -97,7 +97,9 @@ cache_creation_input_tokens + cache_read_input_tokens`. After this step, `pytest
 lowest **measured cost per case** whose score on **every** slice is at least `threshold` (`Config.pass_threshold`,
 0.8, declared in `config.py` and unused so far). The slices to pass are all the slices measured for that task: a
 slice missing from a model's run, or with no case, does not pass. No model passes: `None`, and a person reads the
-failures.
+failures. A task with **no slice at all** passes nothing either ("every slice passes" is true of no slice, and would
+pick the cheapest model on no evidence), and `passed > total` is a `ValueError`: a wrong number is not a pass. A run
+with no case is never the cheapest, and a tie goes to the smaller model name.
 
 **The trap:** an average hides a slice. Haiku's 14 out of 16 on the golden set is 88 %; its `answerable` slice is
 8/10. And a cheaper model per token is not always cheaper per answer: compare what the runs cost.
@@ -111,7 +113,8 @@ Rewrite `build_cached_request(question, now)`:
   `"cache_control": {"type": "ephemeral"}`, then `<today>Monday 22 March 2027</today>` and the `<question>`, last;
 - one breakpoint, no top-level `cache_control`.
 
-The cached prefix (the system prompt and the policies: 3,511 tokens, `count_tokens` on Sonnet 5.5) is then the same
+The cached prefix (the system prompt and the policies: about 3,500 tokens; `count_tokens` on Sonnet 5.5 says 3,511
+for the whole request, and the first call's cache write says 3,507: the difference is the few tokens after the breakpoint) is then the same
 on every day and for every question. The tests compare the bytes of two requests up to the breakpoint.
 
 **The trap:** two things defeat Hugo's cache, and either is enough. A timestamp ahead of the breakpoint changes the
@@ -132,11 +135,12 @@ In `nightly.py`:
 | `item.result.type` | in the report |
 |---|---|
 | `succeeded` | `self.triager.read(item.result.message, batch=True)`, then `self.triager.settle(email, triage)` into `routed[email id]`; its cost into `cost_usd` |
-| `errored`, `expired`, `canceled` | the e-mail id in `resubmit` |
+| `errored`, `expired`, `canceled` | the e-mail id in `resubmit` (an `errored` with an `invalid_request_error` fails again the same way: the docs say to fix the request first, so a real pipeline reads the error type before it resends) |
 | no result at all for an e-mail | the e-mail id in `resubmit` |
-| a `custom_id` that was not sent | ignored |
+| a `custom_id` that was not sent, or one that comes back twice | ignored (the second is not routed or billed again) |
 
-`resubmit` lists the ids in the order of `emails`. `Triager.read` and `Triager.settle` are lab 3's `triage` and
+`resubmit` lists the ids in the order of `emails`. With `emails=None`, `collect` reads the **whole inbox**: any e-mail
+that was not in your batch then shows up in `resubmit`, so pass the list you submitted. `Triager.read` and `Triager.settle` are lab 3's `triage` and
 `process` split in two (given): a succeeded result is a whole `Message`, and a refusal or a cut reply in it is still
 never parsed.
 
@@ -157,7 +161,8 @@ the n-th e-mail.
 | an `error` event after HTTP 200 (raised while you iterate: an `APIStatusError` whose `status_code` is 200) | `retry_later` / `stream_error` | no text, no history |
 | an error before the stream starts (429, 529...) | lab 1's statuses: the SDK has retried it | no text, no history |
 
-What `on_text` received is a draft for the screen; the `Reply` decides whether it was an answer.
+What `on_text` received is a draft for the screen; the `Reply` decides whether it was an answer. A stream that fails
+after the 200 does not report the tokens it had already produced (they were billed, and nothing here counts them).
 
 **The trap:** an error event arrives after the HTTP 200, so the SDK's retries do not apply, and the exception is
 neither a `RateLimitError` nor an `InternalServerError`: lab 1's last branch would file an overloaded API as
@@ -166,8 +171,8 @@ neither a `RateLimitError` nor an `InternalServerError`: lab 1's last branch wou
 ### Check
 
 ```bash
-uv run pytest labs/lab-05-cost/starter              # 218 passed
-uv run pytest -m live labs/lab-05-cost/starter      # live: needs ANTHROPIC_API_KEY, about 1 cent
+uv run pytest labs/lab-05-cost/starter              # all green
+uv run pytest -m live labs/lab-05-cost/starter -k lab05   # live: needs ANTHROPIC_API_KEY, about 1 cent
 cd labs/lab-05-cost/starter
 uv run python -m larkspur models                    # offline: the recorded comparison and the choice
 uv run python -m larkspur cache                     # live: needs ANTHROPIC_API_KEY, about 1 cent
@@ -178,14 +183,18 @@ uv run python -m larkspur nightly collect <batch id>                       # fre
 
 ```powershell
 uv run pytest labs\lab-05-cost\starter
-uv run pytest -m live labs\lab-05-cost\starter
-cd labs\lab-05-cost\starter; uv run python -m larkspur cache
+uv run pytest -m live labs\lab-05-cost\starter -k lab05
+cd labs\lab-05-cost\starter
+uv run python -m larkspur models
+uv run python -m larkspur cache
+uv run python -m larkspur stream C-02
 $env:LARKSPUR_MODEL = "claude-haiku-5-5"; uv run python -m larkspur nightly submit
+uv run python -m larkspur nightly collect <batch id>
 ```
 
 The live test sends two policy questions on two different days: the second must read more than 3,000 tokens from
 the cache and cost under $0.003. `cache` prints the usage fields of the same two calls. `stream` prints the reply as
-it comes, with the time to the first text and to the end. A batch usually ends within minutes (up to 24 hours);
+it comes, with the time to the first text and to the end. A batch usually ends well under an hour (up to 24 hours);
 `collect` says `in_progress` until then. Then compare with `solution/`: each module opens with a table of its rules.
 
 ## Going further
@@ -198,6 +207,10 @@ it comes, with the time to the first text and to the end. A batch usually ends w
 - **The threshold is a decision.** At 0.9, no model passes the policy task: Haiku declined the two questions with a
   false premise (GQ-02, GQ-08), and Sonnet corrected the premise of GQ-12 instead of using the exact sentence (twice
   each, on two runs). Six cases in a slice: one miss is 17 points. Who at Larkspur should set the bar, and on what?
+- **Haiku over 100,000 tokens.** Haiku 5.5's price holds for prompts up to 100,000 tokens; above that it costs more per
+  token (pricing page). `PRICES` does not model it: fine for Larkspur's 3,500-token prompts, wrong for a long-document task.
+- **`cost_of` raises after the call was paid.** A model with no price is an error, but only once the answer is back and
+  billed: a price table is a deploy-time check, not something to discover in production.
 - **The 1-hour cache.** The chat is quiet for more than 5 minutes between customers in the evening. Measure
   `cache_creation_input_tokens` over an evening, then decide whether `"ttl": "1h"` (a write at 2×) pays.
 - **Effort.** Rerun the golden set with `Config(effort="medium")`: cost per answer and score per slice.
@@ -209,7 +222,7 @@ it comes, with the time to the first text and to the end. A batch usually ends w
 Model choice from measurements on the task, per slice, not from a benchmark; the smallest model that passes, and
 effort. Prompt caching: the prefix order (tools, system, messages), breakpoints (at most 4, one at the end of the
 stable part), automatic caching, the minimum length (512 tokens on Sonnet 5.5 and Haiku 5.5), the 5-minute and
-1-hour TTLs, what invalidates the cache (a timestamp, a changed tool, the model), the usage fields and their prices
+1-hour TTLs, what invalidates the cache (a timestamp, a changed tool definition or `tool_choice`, images, the thinking or effort settings), the usage fields and their prices
 (writes 1.25× or 2×, reads 0.1× or 0.05×), and a cache entry that only exists once the first response starts.
 Token counting before a call. The Batches API: half price, up to 24 hours, results by `custom_id` in any order,
 `errored` and `expired` results to resend. Streaming for whoever waits, and long requests; error events after HTTP
