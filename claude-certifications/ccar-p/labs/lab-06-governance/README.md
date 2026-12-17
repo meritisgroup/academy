@@ -71,12 +71,17 @@ runs without the allowlist are reported below. The second sponsor, Halvern Biolo
 ```bash
 cd claude-certifications/ccar-p
 uv sync
-uv run pytest labs/lab-06-governance/starter       # 631 passed, 194 failed: your to-do list
+uv run pytest labs/lab-06-governance/starter       # 857 passed, 235 failed: your to-do list
 ```
 
 ```powershell
 cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-06-governance/starter
 ```
+
+Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`
+(PowerShell: `.venv\Scripts\python -m pip install ...`; macOS and Linux: `.venv/bin/python`), and write
+`.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
+`-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
 
 The 631 that pass are labs 1 to 5's tests (your starting point is lab 5's solution) and one "good day" test on the
 data. Read the new shared data in `ccar-p/data/`:
@@ -237,7 +242,7 @@ Copy `starter/adr/ADR-006-governance.md` and `RISK-006-register.md` and fill the
 ### Check
 
 ```bash
-uv run pytest labs/lab-06-governance/starter                 # 825 passed
+uv run pytest labs/lab-06-governance/starter                 # 1092 passed
 uv run pytest -m live labs/lab-06-governance/starter         # live: needs ANTHROPIC_API_KEY, about $0.003 (labs 1 to 6), 1 to 5 minutes
 cd labs/lab-06-governance/starter
 uv run python -m verdanne govern                             # requests, agent, sessions, tenants, audit, risks, offline

@@ -71,12 +71,17 @@ limit Verdanne set itself.
 ```bash
 cd claude-certifications/ccar-p
 uv sync
-uv run pytest labs/lab-04-capacity/starter       # 374 passed, 117 failed: your to-do list
+uv run pytest labs/lab-04-capacity/starter       # 476 passed, 202 failed: your to-do list
 ```
 
 ```powershell
 cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-04-capacity/starter
 ```
+
+Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`
+(PowerShell: `.venv\Scripts\python -m pip install ...`; macOS and Linux: `.venv/bin/python`), and write
+`.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
+`-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
 
 The 374 that pass are labs 1 to 3's tests (your starting point is lab 3's solution) and one "good day" test on
 the data. Read the new shared data in `ccar-p/data/`:
@@ -240,7 +245,7 @@ cache hit rate 83.2 % in one workspace, 44.9 % in three.
 ### Check
 
 ```bash
-uv run pytest labs/lab-04-capacity/starter                 # 491 passed
+uv run pytest labs/lab-04-capacity/starter                 # 678 passed
 uv run pytest -m live labs/lab-04-capacity/starter         # live: needs ANTHROPIC_API_KEY, about $0.001 (labs 1 to 4), 1 to 5 minutes
 cd labs/lab-04-capacity/starter
 uv run python -m verdanne capacity                         # binding limit, routes, the week-5 join, offline

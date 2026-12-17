@@ -38,12 +38,17 @@ models refuse it.
 ```bash
 cd claude-certifications/ccar-p
 uv sync
-uv run pytest labs/lab-02-models-context/starter       # 116 passed, 85 failed: your to-do list
+uv run pytest labs/lab-02-models-context/starter       # 128 passed, 94 failed: your to-do list
 ```
 
 ```powershell
 cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-02-models-context/starter
 ```
+
+Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`
+(PowerShell: `.venv\Scripts\python -m pip install ...`; macOS and Linux: `.venv/bin/python`), and write
+`.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
+`-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
 
 The 116 that pass are lab 1's tests (your starting point is lab 1's solution) and one "good day" test on the data.
 Read the new shared data in `ccar-p/data/`:
@@ -188,7 +193,7 @@ times the triage choice. The two choices together cost $0.0048 per case instead 
 ### Check
 
 ```bash
-uv run pytest labs/lab-02-models-context/starter                   # 201 passed
+uv run pytest labs/lab-02-models-context/starter                   # 222 passed
 uv run pytest -m live labs/lab-02-models-context/starter           # live: needs ANTHROPIC_API_KEY, about $0.0004
 cd labs/lab-02-models-context/starter
 uv run python -m verdanne select                                   # choices and rejections, offline

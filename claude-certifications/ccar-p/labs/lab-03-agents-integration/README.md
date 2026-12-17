@@ -36,12 +36,17 @@ that exposes tools; its authorization uses OAuth, so the MCP client fetches URLs
 ```bash
 cd claude-certifications/ccar-p
 uv sync
-uv run pytest labs/lab-03-agents-integration/starter       # 202 passed, 171 failed: your to-do list
+uv run pytest labs/lab-03-agents-integration/starter       # 225 passed, 244 failed: your to-do list
 ```
 
 ```powershell
 cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-03-agents-integration/starter
 ```
+
+Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`
+(PowerShell: `.venv\Scripts\python -m pip install ...`; macOS and Linux: `.venv/bin/python`), and write
+`.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
+`-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
 
 The 202 that pass are labs 1 and 2's tests (your starting point is lab 2's solution) and one "good day" test on the
 data. Read the new shared data in `ccar-p/data/`:
@@ -217,7 +222,7 @@ the gateway refuses there. Score it against [`rubric.md`](rubric.md), then compa
 ### Check
 
 ```bash
-uv run pytest labs/lab-03-agents-integration/starter                 # 373 passed
+uv run pytest labs/lab-03-agents-integration/starter                 # 469 passed
 uv run pytest -m live labs/lab-03-agents-integration/starter         # live: needs ANTHROPIC_API_KEY, about $0.001 (labs 1 to 3)
 cd labs/lab-03-agents-integration/starter
 uv run python -m verdanne allowlists                                 # tools per agent, Skill or MCP, offline

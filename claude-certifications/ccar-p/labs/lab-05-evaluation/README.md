@@ -65,12 +65,17 @@ pinned dependencies have no YAML parser. And the judge runs on Haiku, but only o
 ```bash
 cd claude-certifications/ccar-p
 uv sync
-uv run pytest labs/lab-05-evaluation/starter       # 492 passed, 138 failed: your to-do list
+uv run pytest labs/lab-05-evaluation/starter       # 679 passed, 176 failed: your to-do list
 ```
 
 ```powershell
 cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-05-evaluation/starter
 ```
+
+Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`
+(PowerShell: `.venv\Scripts\python -m pip install ...`; macOS and Linux: `.venv/bin/python`), and write
+`.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
+`-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
 
 The 492 that pass are labs 1 to 4's tests (your starting point is lab 4's solution) and one "good day"
 test on the data. Read the new shared data in `ccar-p/data/`:
@@ -236,7 +241,7 @@ notice retiring on 30 June 2027, on 10 February, `retune` with 140 days left.
 ### Check
 
 ```bash
-uv run pytest labs/lab-05-evaluation/starter                 # 630 passed
+uv run pytest labs/lab-05-evaluation/starter                 # 855 passed
 uv run pytest -m live labs/lab-05-evaluation/starter         # live: needs ANTHROPIC_API_KEY, about $0.002 (labs 1 to 5), 1 to 5 minutes
 cd labs/lab-05-evaluation/starter
 uv run python -m verdanne evaluate                           # eval sets, judge agreement, paired comparison, release report, offline

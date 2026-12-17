@@ -27,13 +27,18 @@ Astrid signs.
 
 ```bash
 cd claude-certifications/ccar-p
-uv sync                                                 # no uv? see the pip line in the ccar-p README (Setup)
-uv run pytest labs/lab-01-solution-design/starter       # 1 passed, 114 failed: your to-do list
+uv sync                                                 # no uv? see "Without uv" below
+uv run pytest labs/lab-01-solution-design/starter       # 1 passed, 125 failed: your to-do list
 ```
 
 ```powershell
 cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-01-solution-design/starter
 ```
+
+Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`
+(PowerShell: `.venv\Scripts\python -m pip install ...`; macOS and Linux: `.venv/bin/python`), and write
+`.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
+`-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
 
 Read the shared data first, in `ccar-p/data/`:
 
@@ -162,7 +167,7 @@ that rules out each rejected option** (not "it is better"), the consequences, an
 ### Check
 
 ```bash
-uv run pytest labs/lab-01-solution-design/starter                  # 115 passed
+uv run pytest labs/lab-01-solution-design/starter                  # 126 passed
 uv run pytest -m live labs/lab-01-solution-design/starter          # live: needs ANTHROPIC_API_KEY, about $0.0001
 cd labs/lab-01-solution-design/starter
 uv run python -m verdanne                                          # your design table, offline
