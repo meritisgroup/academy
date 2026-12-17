@@ -9,16 +9,29 @@ each exit code does before you choose one.
 
     input                                                         exit  stderr reason
     ------------------------------------------------------------  ----  ---------------------
-    a file tool whose path, made canonical, is at or under a       2     phi_path_blocked
-    PHI root, under any spelling the README lists
+    a file tool whose path, made canonical against the event's     2     phi_path_blocked
+    `cwd`, is at or under a PHI root, under any spelling the
+    README lists
     a glob that names the root's segments, from a file tool or     2     phi_path_blocked
     a shell command
     a search from a directory between the project root and a       2     phi_path_blocked
     PHI root (`grep -r x data`)
     a shell command with such a path, or a `phi` segment           2     phi_path_blocked
-    input this hook cannot read, a shell command it cannot         2     hook_input_unreadable
-    analyse ($'...', eval, base64, \\xNN escapes)
+    a shell command with a construct it does not fully read        2     unsafe_construct
+    ($, `, {}, ;, |, &, <, >, a newline, a backslash in Bash...)
+    a shell command that is not on the allowlist (the commands     2     command_not_allowed
+    the lab needs, with options from a short list: no -R, -Recurse,
+    -c, -exec; `find`, `grep -r`, `tar`, `bash -c` are not on it)
+    a tool that is not a file tool, a shell tool or a harmless     2     tool_not_allowed
+    one: an MCP tool, REPL, LSP, NotebookRead, LS, WebFetch file://
+    input this hook cannot read, and ANY exception (a \\\\?\\ path,    2     hook_input_unreadable
+    a JSON nested too deep): the hook fails closed, exit 2, never 1
     anything else                                                  0     -
+
+This is an ALLOWLIST: a deny-list of spellings (`phi`, `data/phi`) loses to the shell, which has more ways to build a
+path than any list holds (`data/{phi,x}`, `$x`, `$(...)`, `bash -c`, `find -exec`, PowerShell string arithmetic).
+Exit 1, a crash or a timeout does not block the call unless the hook is registered with `"onFailure": "block"`
+(Claude Code 2.1.295 and later): so this file never lets an exception out.
 
 Standard library only: the file is deployed alone, to a directory only an administrator can write to.
 """
@@ -37,6 +50,7 @@ class GuardDecision:
 
 
 def canonical(raw: object, project_dir: str) -> str | None:
+    """`project_dir` is the base a relative path starts from: the event's `cwd`, not the project root."""
     raise NotImplementedError("TODO lab 7 step 2: the absolute, case-folded form of a path; None if unreadable")
 
 

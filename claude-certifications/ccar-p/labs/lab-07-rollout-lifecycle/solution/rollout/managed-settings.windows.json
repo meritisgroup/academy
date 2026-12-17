@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "deny": ["Read(//**/data/phi/**)", "Edit(//**/data/phi/**)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["C:/ProgramData/ClaudeCode/verdanne/phi_guard.py"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

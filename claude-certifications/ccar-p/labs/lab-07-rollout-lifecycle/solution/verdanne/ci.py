@@ -19,11 +19,24 @@ MCP servers in its `.mcp.json`, even in a folder you've never trusted." The fork
     `structured_output` matches the schema, checked here again              unvalidated_output:schema:<where>:<what>
     no --mcp-config entry was skipped (the exit code stays 0 when one is)   mcp_config_error:<name>:<type>
 
+Running it (`run_ci`): Claude Code is looked up with `shutil.which("claude")`, which finds `claude.exe` and the
+`claude.cmd` shim of an npm install on Windows, and is started from an argument list, never with `shell=True`. A
+`.cmd` or `.bat` shim goes through cmd.exe, so an argument holding a cmd metacharacter (`& | < > ^ % !`) or a line
+break is refused first (`ci_shim_unsafe_argument`). Every run gets an empty `CLAUDE_CONFIG_DIR`, so the learner's own
+`~/.claude` settings do not leak into it. `--bare` authenticates with `ANTHROPIC_API_KEY` (or an `apiKeyHelper` in
+`--settings`), never with a claude.ai or Console login or `CLAUDE_CODE_OAUTH_TOKEN`, and skips hooks, MCP servers and
+CLAUDE.md that are found by discovery. `--permission-mode dontAsk --allowedTools Read,Grep,Glob` still lets Claude
+run the read-only Bash commands the permissions page lists; a CI that must not run any adds `--disallowedTools Bash`.
+
 Recorded live on 17 Dec 2026 (Claude Code 2.1.351, Haiku 5.5): `data/ci-outputs.json`.
 """
 
 import json
 import math
+import os
+import shutil
+import subprocess
+import tempfile
 from dataclasses import dataclass, field
 
 from .config import Config
@@ -60,6 +73,30 @@ def ci_command(prompt: str, schema: dict, trusted_checkout: object = False, conf
     if trusted_checkout is not True:
         command[1:1] = ["--bare", "--setting-sources", "user"]  # --bare alone still applies the project's env
     return command
+
+
+SHIM_UNSAFE = set("&|<>^%!\r\n\x00")
+
+
+def claude_executable(which=shutil.which) -> str:
+    """The full path of Claude Code, as the shell would find it: `claude.exe`, or the `claude.cmd` of an npm install.
+    FileNotFoundError `claude_not_found` when it is not installed (check with `claude --version`)."""
+    found = which("claude")
+    if not found:
+        raise FileNotFoundError("claude_not_found: install Claude Code and check it with `claude --version`")
+    return found
+
+
+def run_ci(command: list[str], cwd: str, timeout: int = 300, which=shutil.which, run=subprocess.run):
+    """Run a `ci_command` list: the executable resolved, no shell, an empty CLAUDE_CONFIG_DIR."""
+    if not isinstance(command, list) or not command or command[0] != "claude":
+        raise ValueError("command_invalid: expected the list ci_command returns")
+    argv = [claude_executable(which), *command[1:]]
+    if argv[0].lower().endswith((".cmd", ".bat")) and any(SHIM_UNSAFE & set(arg) for arg in argv[1:]):
+        raise ValueError("ci_shim_unsafe_argument: a cmd shim would hand this argument to cmd.exe")
+    with tempfile.TemporaryDirectory() as config_dir:
+        env = {**os.environ, "CLAUDE_CONFIG_DIR": config_dir}
+        return run(argv, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
 
 
 def _type_ok(value: object, kind: object) -> bool:

@@ -16,9 +16,14 @@ On 19 February the review job ran `claude -p` on a contributor's fork without `-
     `structured_output` matches the schema, checked here again              unvalidated_output:schema:<where>:<what>
     no --mcp-config entry was skipped (the exit code stays 0 when one is)   mcp_config_error:<name>:<type>
 
-A real run, recorded live: `data/ci-outputs.json`.
+A real run, recorded live: `data/ci-outputs.json`. `run_ci` (given) starts it: Claude Code looked up with
+`shutil.which("claude")`, no shell, an empty CLAUDE_CONFIG_DIR.
 """
 
+import os
+import shutil
+import subprocess
+import tempfile
 from dataclasses import dataclass, field
 
 from .config import Config
@@ -39,6 +44,30 @@ class CIResult:
     reasons: list[str] = field(default_factory=list)
     cost_usd: float | None = None
     session_id: str | None = None
+
+
+SHIM_UNSAFE = set("&|<>^%!\r\n\x00")
+
+
+def claude_executable(which=shutil.which) -> str:
+    """The full path of Claude Code, as the shell would find it: `claude.exe`, or the `claude.cmd` of an npm install.
+    FileNotFoundError `claude_not_found` when it is not installed (check with `claude --version`)."""
+    found = which("claude")
+    if not found:
+        raise FileNotFoundError("claude_not_found: install Claude Code and check it with `claude --version`")
+    return found
+
+
+def run_ci(command: list[str], cwd: str, timeout: int = 300, which=shutil.which, run=subprocess.run):
+    """Run a `ci_command` list: the executable resolved, no shell, an empty CLAUDE_CONFIG_DIR."""
+    if not isinstance(command, list) or not command or command[0] != "claude":
+        raise ValueError("command_invalid: expected the list ci_command returns")
+    argv = [claude_executable(which), *command[1:]]
+    if argv[0].lower().endswith((".cmd", ".bat")) and any(SHIM_UNSAFE & set(arg) for arg in argv[1:]):
+        raise ValueError("ci_shim_unsafe_argument: a cmd shim would hand this argument to cmd.exe")
+    with tempfile.TemporaryDirectory() as config_dir:
+        env = {**os.environ, "CLAUDE_CONFIG_DIR": config_dir}
+        return run(argv, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
 
 
 def ci_command(prompt: str, schema: dict, trusted_checkout: object = False, config: Config | None = None) -> list[str]:

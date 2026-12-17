@@ -14,7 +14,8 @@ recommended replacement within the notice, after the replacement passes the six 
 release report, and you receive the results before the switch.
 
 **3.2, "deterministic answers (temperature set to 0)."** The same report can give slightly different wording from
-one run to the next, even at temperature 0, and current models no longer accept that setting. *Instead:* at each
+one run to the next, even at temperature 0, and the temperature setting itself is removed in API version 2026-10-21 (a request that sets
+it is refused). *Instead:* at each
 release we rerun the agreed evaluation set (Annex B) and report every criterion against its tolerance band.
 
 **3.3, "always cites the source documents" and 3.4, "never misses a serious case."** These describe what the model
@@ -22,9 +23,9 @@ does every time; we can measure how often, not guarantee always. *Instead:* we r
 and serious-case recall at each release, with the bound each must meet; every serious narrative is still signed by
 a Verdanne physician (2.2) and every miss on the evaluation set is reviewed by Dr. Kaya (3.5).
 
-**4.2, "No Sponsor data is retained."** Even under our HIPAA arrangement, Anthropic may keep data the law requires,
-or content its safety systems flag, for up to 2 years. *Instead:* data is retained only as the arrangement documents,
-with those two exceptions written out.
+**4.2, "No Sponsor data is retained."** Even under our HIPAA arrangement, Anthropic may keep data where the law
+requires it (the documentation states no period) and the inputs and outputs of a session its safety systems flag, for
+up to 2 years. *Instead:* data is retained only as the arrangement documents, with those two exceptions written out.
 
 **Launch checklist.** It has rate limits but no spend limit; a looping job in February ran 47 minutes before anyone
 stopped it. *Added:* a monthly spend limit on each sponsor workspace, below the organisation's, and the halt

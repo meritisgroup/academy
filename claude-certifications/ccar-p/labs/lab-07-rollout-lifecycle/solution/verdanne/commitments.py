@@ -7,13 +7,13 @@ without a spend limit. Each is a sentence the platform does not let Verdanne kee
     kind                          what the clause promises                         why Verdanne cannot keep it as written
     ----------------------------  -----------------------------------------------  ---------------------------------------
     determinism                   identical, reproducible or deterministic          not deterministic even at temperature 0
-                                  outputs; temperature 0                            (glossary); temperature removed (400)
+                                  outputs; temperature 0                            (glossary); temperature removed in 2026-10-21 (400)
     model_for_term                a named model for a term, a period or a date     a retirement date that is "not sooner
                                                                                     than", 60 days' notice (deprecations)
     absolute_behaviour            always, never, every, 100 %, guaranteed, about   a measured rate on an agreed set, and
                                   what the model produces (not what a person does)  the human review that covers the rest
-    retention_without_exceptions  nothing retained, without the exceptions         retained if required by law or flagged,
-                                                                                    up to 2 years (data retention page)
+    retention_without_exceptions  nothing retained, without the exceptions         kept where the law requires it (no period),
+                                                                                    flagged sessions up to 2 years (retention page)
     missing_spend_cap             a launch checklist without a spend limit         a looping job spends until a limit stops
                                                                                     it (labs 4 and 6)
     unreadable                    a statement of work that is not text             nothing proves the absence of the rest
@@ -34,7 +34,9 @@ from .config import Config
 REWRITES = {
     "determinism": "Verdanne reruns the agreed evaluation set at each release and reports every criterion against the "
                    "tolerance bands of Annex B. Identical wording from one run to the next is not promised: the API is "
-                   "not fully deterministic even at temperature 0, and current models no longer accept temperature.",
+                   "not fully deterministic even at temperature 0, and temperature, top_p and top_k are removed in API "
+                   "version 2026-10-21 (a request that sets one is refused with a 400, whatever the value; before "
+                   "that version Claude 4.7 and later already refused a non-default value).",
     "model_for_term": "Verdanne runs {name} ({model_id}) at launch. When Anthropic announces its retirement (at least "
                       "{notice} days' notice for a public model; the tentative date is {date}), Verdanne moves to the "
                       "recommended replacement within the notice period, after a paired evaluation against every "
@@ -42,8 +44,9 @@ REWRITES = {
     "absolute_behaviour": "Verdanne reports the rate measured on the agreed evaluation set at each release, the bound it "
                           "must meet, and the human review that covers what the measurement leaves.",
     "retention_without_exceptions": "Sponsor data is processed in Verdanne's HIPAA-ready organisation and retained only "
-                                    "as that arrangement documents, except where the law requires retention or "
-                                    "Anthropic's trust and safety systems flag content (up to 2 years).",
+                                    "as that arrangement documents, except where the law requires retention (no period is stated) or "
+                                    "Anthropic's trust and safety systems flag a session (inputs and outputs of a "
+                                    "flagged session may be kept up to 2 years).",
     "missing_spend_cap": "Add to the launch checklist: a monthly spend limit on the organisation and on each sponsor "
                          "workspace, below the organisation's cap, with the halt procedure of ADR-004.",
     "unreadable": "Lint the statement of work as text; until then, treat every commitment in it as unchecked.",

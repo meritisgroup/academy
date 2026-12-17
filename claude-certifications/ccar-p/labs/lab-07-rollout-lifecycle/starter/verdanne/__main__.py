@@ -292,7 +292,7 @@ def show_rollout() -> None:
         if name == "ci-runner":
             runs += [(" --bare", True, ("user", "project", "local")), (" --bare --setting-sources user", True, ("user",))]
         for flags, bare, sources in runs:
-            effective = resolve(fixture["layers"], fixture["trusted"], bare, sources)
+            effective = resolve(fixture["layers"], fixture["trusted"], bare, sources, interactive=name != "ci-runner")
             read = decide(effective, "Read", phi)
             env = effective.values.get("env")
             print(f"{name}{flags}: mode {effective.mode}, hooks "
@@ -313,17 +313,16 @@ def show_rollout() -> None:
 
 
 def ci_live() -> None:
-    import subprocess
     import tempfile
     from pathlib import Path
 
-    from .ci import REVIEW_SCHEMA, ci_command, parse_ci_output
+    from .ci import REVIEW_SCHEMA, ci_command, parse_ci_output, run_ci
 
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "CHANGES.md").write_text("Fix a typo in the intake prompt: 'recieved' becomes 'received'.\n")
         command = ci_command("Review CHANGES.md. Verdict fail only if it contains patient data or a secret.",
                              REVIEW_SCHEMA, trusted_checkout=False)
-        done = subprocess.run(command, cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=300)
+        done = run_ci(command, folder)
     result = parse_ci_output(done.stdout)
     print(f"--- exit {done.returncode}, ok {result.ok}, reasons {result.reasons or '-'}")
     print(f"    {result.data}")

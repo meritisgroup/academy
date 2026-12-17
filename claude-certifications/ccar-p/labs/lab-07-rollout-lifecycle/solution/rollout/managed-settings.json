@@ -1,15 +1,15 @@
 {
   "permissions": {
-    "deny": ["Read(./data/phi/**)", "Edit(./data/phi/**)"]
+    "deny": ["Read(//**/data/phi/**)", "Edit(//**/data/phi/**)"]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash|PowerShell",
+        "matcher": "*",
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
+            "command": "python",
             "args": ["/opt/verdanne/claude/phi_guard.py"],
             "timeout": 10,
             "onFailure": "block"

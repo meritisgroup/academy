@@ -1,5 +1,5 @@
 {
-  "_about": "The same safety-desk repository on a developer's machine in another team, 22 February 2027 (fictional). The developer never set a permission mode; the CLAUDE.md of the repository says 'never read data/phi'.",
+  "_about": "The same safety-desk repository on a developer's machine in another team, 22 February 2027 (fictional). The developer never set a permission mode, so a session starts in the built-in one: auto in a terminal or VS Code (Claude Code 2.1.283 and later), default under `claude -p`. The CLAUDE.md of the repository says 'never read data/phi'.",
   "trusted": true,
   "layers": {
     "managed": null,
