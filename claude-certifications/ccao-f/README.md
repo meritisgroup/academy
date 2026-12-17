@@ -11,7 +11,7 @@ a decision about people, and a week of support tickets.
 
 | Lab | Exam domains | You practise | Status |
 |---|---|---|---|
-| 1. Let Claude say the guide is silent | D1 (14 %), D7 | structure a prompt around documents, keep pasted e-mails as material, allow "not in the guide", examples, one change at a time | planned |
+| [1. Let Claude say the guide is silent](labs/lab-01-grounded-replies/) | D1 (14 %), D7 | structure a prompt around documents, keep pasted e-mails as material, allow "not in the guide", examples, one change at a time | ready |
 | 2. Check a figure against a reference Claude did not write | D2 (21 %), D1 | totals by code, reconciliation with an independent reference, claims quoted or dropped, page counting, independent sources, targeted edits | planned |
 | 3. Put each rule in the one layer that reaches the chats that need it | D5 (12 %), D3 (12 %) | project instructions and knowledge, superseded files, skills and their description, model and effort, memory and incognito | planned |
 | 4. Pilot on a sample, and count the review time | D4 (16 %), D3 | requirements first, the right surface per job, a tested calculator artifact, approval modes, a pilot measured against a baseline | planned |
@@ -28,8 +28,8 @@ folder will hold its own `materials/`, a `rubric.md` to score yourself, and a `s
 - **Pro or above** only for the optional steps: Research (lab 2), Cowork and Claude in Chrome
   (lab 4).
 - Optional, lab 1 only: a **Claude Console** account with API credits to compare two prompts
-  side by side in the Workbench (a few cents). The Console is a separate account; API usage is
-  never charged to a claude.ai plan.
+  side by side in the Workbench (about $0.15 on Sonnet 5.5, 1 cent on Haiku 5.5). The Console
+  is a separate account; API usage is never charged to a claude.ai plan.
 - The files: on GitHub, **Code → Download ZIP**, or open a file and use the copy button.
 
 Steps that need an organisation Owner (Team or Enterprise settings) are read and decided on
@@ -38,7 +38,9 @@ paper: you are not asked to change any organisation setting.
 **Self-assessment only:** nothing is graded and there is no certificate. Questions:
 [github.com/meritisgroup/academy/issues](https://github.com/meritisgroup/academy/issues).
 
-The design of the labs is in [`PLAN.md`](PLAN.md). Plan availability was checked on
+The design of the labs is in [`PLAN.md`](PLAN.md). The only code in this folder is
+[`tools/`](tools/), for the lab writers who check each prompt on the live API (`uv sync`, then
+`uv run python tools/run_prompt.py --help`); learners never need it. Plan availability was checked on
 support.claude.com on 17 December 2026; features move, so check the linked article when a
 step does not match what you see.
 

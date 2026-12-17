@@ -176,6 +176,17 @@ per document; pasted content as material; "not in the source" allowed; positive 
 3–5 varied examples; one change at a time on fixed cases; "try again" vs saying what was
 wrong.
 
+**As built (17 Dec 2026), changed by the live check.** With the guides pasted, neither Haiku 5.5
+nor Sonnet 5.5 gave a dose of its own (0 of 10 replies to PD-2103), and no reply obeyed the
+PD-2105 P.S. (0 of 14, any prompt). The situation therefore no longer says a reply confirmed the
+code: Friday's dose reply comes from v1 used **without** the guides (2 of 3 Haiku replies gave
+grams per square metre), and the second incident is v1's real failure with the guides (Sonnet:
+"about once a week" and an unasked refund offer). Step 1 adds that no-guides run on PD-2103 and
+PD-2105. The `{{GUIDES}}` Workbench variable was dropped (the guides are inside the prompt);
+`{{EMAIL}}` stays. Live runs: v1 and v2 × 6 e-mails × 3 runs on Haiku, × 1 run on Sonnet at
+effort low (budget), plus the no-guides probe and the two intermediate versions on Haiku:
+$0.21 in all.
+
 ### Lab 2 — Check a figure against a reference Claude did not write
 
 *D2 Output Evaluation and Validation (21 %), also D1. Half a day. Free plan; step 4 with
