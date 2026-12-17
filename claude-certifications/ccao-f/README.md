@@ -27,7 +27,9 @@ yourself, and a `solution/`. Lab 6 reuses lab 3's Plant Doctor project.
 
 ## What you need
 
-- A **claude.ai account**. The **Free** plan is enough for every required step.
+- A **claude.ai account**. The **Free** plan is enough for every required step, within its
+  message limit: lab 1 takes about 30 short chats, labs 3 and 6 about 20 each. If you hit the
+  limit mid-lab, carry on when it resets, or run fewer repeats.
 - **Pro or above** only for the optional steps: Research (lab 2), Cowork with the Claude
   Desktop app (lab 4).
 - Nothing else: no API account and no code. Where a lab compares two prompts, you run them in
