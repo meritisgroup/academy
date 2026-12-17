@@ -1,0 +1,17 @@
+FAIRWAY GAS SAFE LIMITED        Gas Safe register 587214        VAT GB 774 1029 55
+
+Invoice FG-10458        Invoice date: 30 Dec 2026        Purchase order: PO-41195
+
+Boiler repair, 3 Heron Walk, Eastmoor (fault F28, no heating or hot water)
+
+LABOUR
+    Emergency call-out                                          195.00
+    Engineer, 2 hours @ £80                                     160.00
+PARTS
+    Pressure sensor (manufacturer part 0020059717)               64.20
+    Expansion vessel recharge kit                                22.50
+    Parts subtotal                                               86.70
+------------------------------------------------------------------------
+Net                                                             441.70
+VAT 20%                                                          88.34
+Total                                                           530.04

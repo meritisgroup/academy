@@ -1,0 +1,22 @@
+BRIGHTFIX PLUMBING LTD
+Unit 4, Canal Yard, Millbrook KE2 5PL · accounts@brightfix-plumbing.example
+VAT reg. no. GB 318 4402 71
+
+INVOICE                                   Invoice no:  BF-22917
+                                          Date:        28/12/2026
+                                          Your order:  PO-41187
+
+Bill to: Kestrel Housing, Repairs Accounts, 1 Station Road, Eastmoor KE4 1AA
+
+Job RR-30401 · 14 Larch Court, Eastmoor · water through the kitchen ceiling
+
+Description                                    Qty    Unit £    Amount £
+Emergency call-out (Sunday)                      1    180.00      180.00
+Labour, plumber (hours)                        2.5     65.00      162.50
+Compression fittings and 15 mm copper pipe       1     38.40       38.40
+
+                                          Net                     380.90
+                                          VAT @ 20%                76.18
+                                          TOTAL DUE               457.08
+
+Payment terms: 30 days from the invoice date.
