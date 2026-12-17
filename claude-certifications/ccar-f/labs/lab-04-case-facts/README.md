@@ -185,7 +185,7 @@ without its fields, a `correct` that is not a boolean, a threshold outside (0, 1
 
 Fill in `starter/docs/adr/ADR-004-case-context-and-review.md` (one page): what every request contains, in order,
 with its measured tokens; why compaction and not a summary asked for; the escalation criteria and the handoff;
-where review stops and what is still sampled. Check it against [`adr-rubric.md`](adr-rubric.md), then compare
+where review stops and what is still sampled. No key: use the figures of the "What we saw on the live API" note in the Academy module, and say in the ADR that they are recorded, not measured by you. Check it against [`adr-rubric.md`](adr-rubric.md), then compare
 with `solution/docs/adr/`.
 
 ## Which surface, and why

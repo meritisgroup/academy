@@ -51,7 +51,7 @@ From the root of your clone of the repository (`meritisgroup/academy`):
 ```bash
 cd claude-certifications/ccar-f
 uv sync                                                          # no uv? see the pip line in the ccar-f README (Setup)
-uv run pytest labs/lab-06-claude-code-team/starter              # 588 passed, 641 failed: labs 1 to 5 still pass
+uv run pytest labs/lab-06-claude-code-team/starter              # 709 passed, 641 failed: labs 1 to 5 still pass
 ```
 
 ```powershell
@@ -284,7 +284,7 @@ hook that fails closed, and CI on `claude -p --bare` with a schema and a verdict
 ## Check
 
 ```bash
-uv run pytest labs/lab-06-claude-code-team/starter                 # all pass (1229)
+uv run pytest labs/lab-06-claude-code-team/starter                 # all pass (1350)
 uv run pytest -m live -s labs/lab-06-claude-code-team/starter/tests/test_lab06.py   # live: needs ANTHROPIC_API_KEY and Claude Code, about 1 cent
 ```
 

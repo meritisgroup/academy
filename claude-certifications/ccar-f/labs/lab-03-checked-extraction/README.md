@@ -172,7 +172,7 @@ Write in `batch.py`:
 Fill in `starter/docs/adr/ADR-003-invoice-extraction.md` (one page): structured outputs vs a strict tool (and
 why not a forced `tool_choice`), what the schema says and what code still checks, the retry policy, Haiku vs
 Sonnet, synchronous vs Batches for the backlog and for the daily flow, with your measured tokens and costs
-(`batch.nightly_cost`). Check it against [`adr-rubric.md`](adr-rubric.md), then compare with `solution/docs/adr/`.
+(`batch.nightly_cost`). No key: use the figures of the "What we saw on the live API" note in the Academy module, and say in the ADR that they are recorded, not measured by you. Check it against [`adr-rubric.md`](adr-rubric.md), then compare with `solution/docs/adr/`.
 
 ## Which surface, and why
 

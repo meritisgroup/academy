@@ -153,7 +153,7 @@ failed twice. The coordinator runs `gap_check` once: a follow-up is never follow
 ### Step 5 — Write ADR-005
 
 Fill in `starter/docs/adr/ADR-005-research-coordinator.md` (one page): the spike's numbers, the plan and the
-briefs, the failure table, what a finding must carry, the surface. Check it against
+briefs, the failure table, what a finding must carry, the surface. No key: use the figures of the "What we saw on the live API" note in the Academy module, and say in the ADR that they are recorded, not measured by you. Check it against
 [`adr-rubric.md`](adr-rubric.md), then compare with `solution/docs/adr/`.
 
 ## Which surface, and why

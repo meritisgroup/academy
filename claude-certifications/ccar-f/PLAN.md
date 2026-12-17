@@ -14,7 +14,7 @@ the spec paragraphs say enough to write it without asking.
 
 ## The exam, and how the labs cover it
 
-Source: practice exam 875, module "About this practice exam" (exam guide v1.1, November 2026), and the revision
+Source: practice exam 875, module "About this practice exam" (exam guide v1.0, July 2026), and the revision
 sheets of training 912. The CCAR-F guide is about **agent architecture on Claude**: the agentic loop and
 orchestration, tool and MCP design, Claude Code configuration, prompts and structured output, context and
 reliability. It does not have a domain of its own for surface choice or model cost: those come in as the
@@ -94,7 +94,7 @@ Common to every lab: README shape and test rules of the brief (offline, determin
 `httpx2.MockTransport` with the real SDK client, reusing `ccdv-p/.../tests/fakes.py`; starter fails only on
 behaviour except one "good day" test; every test fails on a mutated solution; one `@pytest.mark.live` test of at
 most 5 cents). Models: `claude-sonnet-5-5` for the assistant, `claude-haiku-5-5` where a cheap model does the
-job. Facts verified on 16 Dec 2026 that bind every lab: Sonnet 5.5 and Opus 5.5 return 400 on `tool_choice`
+job. Facts verified on 16 Dec 2026 (the Sonnet, Opus and Haiku 5.5 migration guides, platform.claude.com/docs/en/models/{sonnet,opus,haiku}-5-5/migration-guide) that bind every lab: Sonnet 5.5 and Opus 5.5 return 400 on `tool_choice`
 `any` or `tool` and on prefill; `temperature` and `top_p` are rejected; adaptive thinking counts against
 `max_tokens`; Haiku 5.5 still accepts a forced `tool_choice`. Every API feature a lab tells the learner to use is
 exercised live once, or marked "not verified live".
@@ -301,9 +301,9 @@ response, run concurrently) and retries a `transient` failure once locally; ever
 claim-source mapping, keeps two credible conflicting figures side by side with their dates, and lists gaps in
 `coverage_notes`. (4) `gap_check(report, question)` sends at most one targeted follow-up brief per gap.
 (5) ADR-005: fixed pipeline vs dynamic decomposition; own coordinator on the Messages API vs Agent SDK subagents
-(`AgentDefinition`, the Agent tool in `allowedTools`) vs Managed Agents, decided for a weekly board report.
+(`AgentDefinition`, the Agent tool, pre-approved in `allowedTools` in the docs' examples) vs Managed Agents, decided for a weekly board report.
 
-*Statuses.* Failure types: `timeout`, `permission`, `not_found`, `invalid_query`. Report sections: `findings`,
+*Statuses.* Failure types: `timeout`, `unavailable`, `permission`, `not_found`, `invalid_query`, `bad_output`. Report sections: `findings`,
 `conflicts`, `coverage_notes`.
 
 *Starter.* Lab 4's solution + `research.py` stubs, shared `data/research/` (`repair-logs.jsonl`,
@@ -327,12 +327,12 @@ developer did not get the team's conventions (they are in Ravi's `~/.claude/CLAU
 CLAUDE.md mixes everything; Claude edited `kestrel/generated/schemas.py` (generated from the catalogue) twice
 although CLAUDE.md says not to; it ended a turn with the linter red; the `/deploy` skill started by itself when
 someone wrote "can we deploy this?"; a `git push --force` went through an `ask` prompt approved by reflex; the
-CI review job hung waiting for a permission prompt; Hana found the MCP token from lab 2 in a developer's shell
+CI review job exited 0 on a prose verdict ("Not LGTM") and was green; Hana found the MCP token from lab 2 in a developer's shell
 history.
 
 *Build.* In the lab folder, a `.claude/` configuration and two hook scripts: (1) a project `CLAUDE.md` under 60
 lines that `@`-imports topic files, and `.claude/rules/tests.md` with `paths: ["**/tests/**/*.py"]`;
-(2) `.claude/settings.json`: `deny` for `Edit`/`Write` on `kestrel/generated/**` and `Bash(git push --force*)`,
+(2) `.claude/settings.json`: `deny` for `Edit(/kestrel/generated/**)` (a `Write(path)` rule never matches; a leading `/` is relative to the settings source) and `Bash(git push --force*)`,
 a `PreToolUse` hook on `Edit|Write|Bash` running `hooks/guard.py`, a `Stop` hook running `hooks/stop_lint.py`;
 (3) `hooks/guard.py`: reads the hook JSON on stdin, blocks (exit 2 with a reason on stderr) any write to a
 generated path however it is spelt, and any Bash command that writes there or force-pushes, through wrappers;
@@ -340,7 +340,7 @@ malformed input fails closed; (4) `hooks/stop_lint.py`: runs the check command g
 `python -m compileall -q kestrel` then the lab's own tests) and exits 2 with the failures when it is red;
 (5) `.claude/skills/deploy/SKILL.md` with `disable-model-invocation: true` and `argument-hint`;
 (6) `ci/review.sh` running `claude -p` with `--output-format json`, `--json-schema`, `--max-turns`, an explicit
-`--allowedTools` and no interactive prompt; (7) ADR-006: what goes where (CLAUDE.md, rules, skills, settings,
+`--allowedTools` and `--permission-mode dontAsk` (a call that would prompt is denied; reads still run); (7) ADR-006: what goes where (CLAUDE.md, rules, skills, settings,
 hooks, user vs project scope).
 
 *Starter.* Lab 5's solution + a `.claude/` folder wrong in six ways (the trap list above), `hooks/*.py` stubs,

@@ -175,7 +175,7 @@ linear in the size of the text (a 100,000-character line must not hang it). UUID
 
 Fill in `starter/docs/adr/ADR-002-tool-catalogue.md` (one page): forcing vs descriptions vs the prompt line, one
 catalogue vs per role, the error design, a custom MCP server for the maintenance system vs the community one, the
-repair categories as a tool or as an MCP resource. Use the numbers of your measurement. Check it against
+repair categories as a tool or as an MCP resource. Use the numbers of your measurement. No key: use the figures of the "What we saw on the live API" note in the Academy module, and say in the ADR that they are recorded, not measured by you. Check it against
 [`adr-rubric.md`](adr-rubric.md), then compare with `solution/docs/adr/`.
 
 ## Which surface, and why
