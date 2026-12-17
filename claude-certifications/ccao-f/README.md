@@ -15,7 +15,7 @@ a decision about people, and a week of support tickets.
 | [1. Let Claude say the guide is silent](labs/lab-01-grounded-replies/) | D1 (14 %), D7 | structure a prompt around documents, keep pasted e-mails as material, allow "not in the guide", examples, one change at a time | ready |
 | [2. Check a figure against a reference Claude did not write](labs/lab-02-check-the-figures/) | D2 (21 %), D1 | totals by code, reconciliation with an independent reference, claims quoted or dropped, page counting, independent sources, targeted edits | ready |
 | [3. Put each rule in the one layer that reaches the chats that need it](labs/lab-03-project-setup/) | D5 (12 %), D3 (12 %) | project instructions and knowledge, superseded files, skills and their description, model and effort, memory and incognito | ready |
-| [4. Pilot on a sample, and count the review time](labs/lab-04-pilot-design/) | D4 (16 %), D3 | requirements first, the right surface per job, a calculator artifact tested on known answers, a sample before scale, money moves kept with a person, a pilot measured against a baseline that counts review | ready |
+| [4. Pilot on a sample before you scale](labs/lab-04-pilot-design/) | D4 (16 %), D3 | requirements first, the right surface per job, a calculator artifact tested on known answers, a sample before scale, money moves kept with a person, a pilot measured against a baseline that counts review | ready |
 | [5. A decision about a person gets a reviewer who can change it](labs/lab-05-people-decisions/) | D6 (15 %) | identifiers and secrets kept out, a shortlist that a named person decides on, applicants told AI was used, proxy words in an advert and in reasons, high-risk uses and their exclusions, contractual limits, what happens to data, sharing levels | ready |
 | [6. Find what changed before you fix anything](labs/lab-06-find-what-changed/) | D7 (10 %), D5 | eight support tickets traced to what changed and who owns the fix (connectors, an outside viewer, Research on mobile, length and usage, Drive moves, cache); escalation with the exact error; two instruction layers that disagree, reproduced and fixed with one change | ready |
 
@@ -30,9 +30,8 @@ yourself, and a `solution/`. Lab 6 reuses lab 3's Plant Doctor project.
 - A **claude.ai account**. The **Free** plan is enough for every required step.
 - **Pro or above** only for the optional steps: Research (lab 2), Cowork with the Claude
   Desktop app (lab 4).
-- Optional, lab 1 only: a **Claude Console** account with API credits to compare two prompts
-  side by side in the Workbench (about $0.15 on Sonnet 5.5, 1 cent on Haiku 5.5). The Console
-  is a separate account; API usage is never charged to a claude.ai plan.
+- Nothing else: no API account and no code. Where a lab compares two prompts, you run them in
+  two chats side by side.
 - The files: on GitHub, **Code → Download ZIP**, or open a file and use the copy button.
 
 Steps that need an organisation Owner (Team or Enterprise settings) are read and decided on

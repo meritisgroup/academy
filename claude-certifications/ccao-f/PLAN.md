@@ -17,9 +17,9 @@ written for the agents (or people) who write each lab: every lab section below i
 
 Business users, analysts and managers: **no code, no shell**. Everything is done in
 **claude.ai** (web or desktop app) with files downloaded from the repository (GitHub's
-"Download ZIP", or open each file in the browser and copy it). The **Console Workbench** is
-optional and only in lab 1: it needs a separate Console account with API credits (API usage
-is never charged to a claude.ai plan).
+"Download ZIP", or open each file in the browser and copy it). The Console Workbench, once
+planned as an optional step of lab 1, is retired (support.claude.com/en/articles/8606378,
+19 Oct 2026): no Console account is needed.
 
 Self-assessment only: each lab has a `rubric.md` the learner scores themselves with, and a
 `solution/` folder with the improved prompts and annotated expected outputs.
@@ -103,7 +103,6 @@ Checked 17 Dec 2026 on support.claude.com.
 | Connectors | directory: yes; 1 custom | yes | Owner enables first | 6 (read only) |
 | Cowork, Claude in Chrome | no | yes | | 4 (Cowork: optional step; Chrome: on paper) |
 | Share an artifact by link | docs, slides, sheets; account ≥ 30 days | yes | share in the organisation | 4 |
-| Console Workbench | separate Console account, API credits | | | 1 (optional) |
 
 Every lab can be done on the **Free** plan; the optional steps marked "paid" (Research in
 lab 2, Cowork in lab 4) need Pro or above. Owner settings (Team) are
@@ -141,8 +140,7 @@ through the API: describe it from the dated support article and mark it "not ver
 
 ### Lab 1 — Let Claude say the guide is silent
 
-*D1 Prompting and Task Execution (14 %), also D7. Half a day. Free plan. Optional Workbench:
-Console account, about $0.05.*
+*D1 Prompting and Task Execution (14 %), also D7. Half a day. Free plan.*
 
 **Situation.** Monday 12 April 2027, 08:30. The Plant Doctor inbox holds 212 e-mails; the
 median reply time is 4 working days against a promise of 2. Priya has been pasting e-mails
@@ -167,8 +165,7 @@ off as "The Plant Doctor team", British English) and the reason behind each rule
 vets"). (4) Give Claude a way out: "When the guides do not cover a point, say so and offer the
 hand-over in the guide"; replace the single example with 3 varied ones in `<example>` tags
 (a covered question, a hand-over, a refund). (5) Rerun the 6 e-mails, one change at a time,
-logging each run. Optional: the same in the Console Workbench with `{{GUIDES}}` and
-`{{EMAIL}}` variables, v1 and v2 side by side (not verified live: Workbench UI). **Solution.**
+logging each run (two chats side by side). **Solution.**
 `prompt-v2.md`, the 6 expected replies annotated (what each must contain and must not), the
 filled test log. **Rubric.** As in the table, plus a worked good reply to PD-2103. **Live
 check.** v1/v2 × 6 e-mails × 3 runs on Haiku 5.5 and Sonnet 5.5; report invented doses,
@@ -183,8 +180,7 @@ PD-2105 P.S. (0 of 14, any prompt). The situation therefore no longer says a rep
 code: Friday's dose reply comes from v1 used **without** the guides (2 of 3 Haiku replies gave
 grams per square metre), and the second incident is v1's real failure with the guides (Sonnet:
 "about once a week" and an unasked refund offer). Step 1 adds that no-guides run on PD-2103 and
-PD-2105. The `{{GUIDES}}` Workbench variable was dropped (the guides are inside the prompt);
-`{{EMAIL}}` stays. Live runs: v1 and v2 × 6 e-mails × 3 runs on Haiku, × 1 run on Sonnet at
+PD-2105. The optional Workbench step was dropped on 17 Dec 2026 (Workbench is retired). Live runs: v1 and v2 × 6 e-mails × 3 runs on Haiku, × 1 run on Sonnet at
 effort low (budget), plus the no-guides probe and the two intermediate versions on Haiku:
 $0.21 in all.
 
@@ -292,7 +288,7 @@ about 2,100 against 6,000 output tokens. One Sonnet 5.5 run (effort low) of R3 a
 Shore, Lorna Petrie, Beatrix Ndlovu, Jonah Whitlock. Live runs: 71 calls, $0.08
 (`tools/check_lab03.py`).
 
-### Lab 4 — Pilot on a sample, and count the review time
+### Lab 4 — Pilot on a sample before you scale
 
 *D4 Workflow Integration and Solution Design (16 %), also D3. Half a day. Free plan; the
 optional Cowork step needs Pro or above and the Claude Desktop app.*
