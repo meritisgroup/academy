@@ -1,0 +1,85 @@
+{
+ "_comment": "Release criteria for moving seriousness triage and narrative drafting from Sonnet 5.5 (prompt v1) to Haiku 5.5 (the vendor's prompt v2). C1 and C4 come from the statement of work with Quillmoor (sections 4.2 and 4.3, signed 1 December 2026); C2, C3 and C5 from the bars of 15 January (lab 2); C6 from Hamid's budget. C7 was proposed by the vendor on 9 February, after the results. Fictional.",
+ "change": {
+  "workloads": [
+   "seriousness-triage",
+   "narrative-draft"
+  ],
+  "baseline": {
+   "model": "claude-sonnet-5-5",
+   "effort": "low",
+   "prompt": "v1"
+  },
+  "candidate": {
+   "model": "claude-haiku-5-5",
+   "effort": "low",
+   "prompt": "v2"
+  }
+ },
+ "run_date": "2027-02-08",
+ "criteria": [
+  {
+   "id": "C1",
+   "metric": "serious_misses",
+   "op": "<=",
+   "threshold": 0,
+   "kind": "bound",
+   "agreed_by": "Rafael, Oren (SOW 4.2)",
+   "agreed_on": "2026-12-01"
+  },
+  {
+   "id": "C2",
+   "metric": "field_accuracy",
+   "op": ">=",
+   "threshold": 0.95,
+   "kind": "target",
+   "agreed_by": "Yuki",
+   "agreed_on": "2027-01-15"
+  },
+  {
+   "id": "C3",
+   "metric": "false_alarm_rate",
+   "op": "<=",
+   "threshold": 0.1,
+   "kind": "target",
+   "agreed_by": "Dr. Kaya",
+   "agreed_on": "2027-01-15"
+  },
+  {
+   "id": "C4",
+   "metric": "narrative_acceptable_rate",
+   "op": ">=",
+   "threshold": 0.9,
+   "kind": "target",
+   "agreed_by": "Dr. Kaya, Oren (SOW 4.3)",
+   "agreed_on": "2026-12-01"
+  },
+  {
+   "id": "C5",
+   "metric": "latency_p95_s",
+   "op": "<=",
+   "threshold": 8,
+   "kind": "target",
+   "agreed_by": "Rafael",
+   "agreed_on": "2027-01-15"
+  },
+  {
+   "id": "C6",
+   "metric": "cost_per_case_usd",
+   "op": "<=",
+   "threshold": 0.0025,
+   "kind": "target",
+   "agreed_by": "Hamid",
+   "agreed_on": "2027-02-01"
+  },
+  {
+   "id": "C7",
+   "metric": "triage_accuracy",
+   "op": ">=",
+   "threshold": 0.95,
+   "kind": "target",
+   "agreed_by": "the vendor",
+   "agreed_on": "2027-02-09"
+  }
+ ]
+}
