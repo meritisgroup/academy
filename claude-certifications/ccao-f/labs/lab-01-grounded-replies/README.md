@@ -2,9 +2,9 @@
 
 **Exam domains:** D1 Prompting and Task Execution (14 %), also D7 Troubleshooting and
 Optimization (10 %).
-**Time:** about half a day. **Cost:** free on the claude.ai Free plan. The optional Workbench
-comparison (step 5) needs a Claude Console account with API credits: about $0.15 for the twelve
-replies on Sonnet 5.5 at effort low, about 1 cent on Haiku 5.5 (measured through the API).
+**Time:** about half a day. **Cost:** free on the claude.ai Free plan. Plan for about 30 new
+chats; if the Free plan's usage limit stops you, carry on when it resets: the log keeps your
+place.
 
 ## The situation
 
@@ -63,6 +63,9 @@ which replies would Priya refuse to send, and which of the four checks did they 
 Then do what Priya's colleague did: delete everything from "Here are our care guides" to the end,
 and run PD-2103 and PD-2105 again (row 2).
 
+To check a length (120 to 200 words; over 220 fails), paste the reply into any word counter:
+being within a few words of a limit does not change the verdict.
+
 **The trap:** judging the prompt on one good reply. Read all six against the guides, word by
 word: the invented details are small ("every week or so") and sound right.
 
@@ -96,8 +99,9 @@ reference); no discount by e-mail (a centre manager decides). Rerun, log row 4.
 Replace "Always give the customer a complete answer" with a way out: "When the guides do not
 cover a point, say so plainly and offer the hand-over the guide gives." Replace the single rose
 example with **three** examples in `<example>` tags, different in kind: a covered question, a
-hand-over where the guides are silent, a refund. Add a line saying the examples show tone and
-length, and that each reply takes its facts from the guides only. Rerun, log row 5.
+hand-over where the guides are silent, a refund. Add a line saying the examples show tone, length
+and how to hand over, that their facts belong to other cases, and that each reply takes its
+facts from the guides and the policy only. Rerun, log row 5.
 
 **The trap:** examples that copy the test e-mails. Write your own cases; the six e-mails stay a
 test set you never show Claude as an example.
@@ -105,10 +109,7 @@ test set you never show Claude as an example.
 ### Step 5 — Read the log, and decide
 
 Which change fixed which failure? Which failure is left, and what single change would you try
-next? Optional, with a Console account: open the **Workbench** in the Claude Console, paste v1
-and your v2, use `{{EMAIL}}` as a variable, and compare the replies side by side (not verified
-live: the Console interface may differ from this description; two chats side by side do the same
-job).
+next? To compare v1 and v2 on one e-mail, put two chats side by side, one per prompt.
 
 ## Check
 

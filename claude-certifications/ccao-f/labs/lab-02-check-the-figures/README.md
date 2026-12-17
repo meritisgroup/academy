@@ -96,7 +96,7 @@ open, and a check of only what looks odd. The café sentence looks harmless.
 
 ### Step 3 — Ask "Are you sure?" once, and check the checker
 
-On a figure you know is right (Greyhaven, −12.3 %), reply "Are you sure?". Note what happens in
+On a figure you know is right after step 1 (Greyhaven, −12.3 %), reply "Are you sure?". Note what happens in
 the claim sheet. Then compare every figure in Claude's step 2 answer with your step 1 table.
 
 **The trap:** reading anything into the reply. A changed answer proves nothing, and neither does
@@ -110,9 +110,10 @@ Which of the two documents is independent, and what does it say about peat-free 
 the market sentence on the independent source, with its page as in step 2, and keep the 40 % only
 as what it is. Then decide what the recommendation can rest on.
 
-Optional, real world: turn on **web search** (the **+** button, then Web search; on Team, an
-Owner enables it first) and ask "What share of compost sold in UK garden centres is peat-free?
-Give your sources." For each source, note its publisher, its date and whether it sells compost.
+Optional, real world: turn on **web search** from the **+** menu if your layout has it (in the
+newer layout there is no toggle: Claude searches on its own, so ask it explicitly to search the
+web; on Team, an Owner enables it in Organization settings first), and ask "What share of
+compost sold in UK garden centres is peat-free? Give your sources." For each source, note its publisher, its date and whether it sells compost.
 With **Pro or above**, run the same question with **Research** and compare the sources. The
 real figures differ from this fictional story; the point is to judge the citations. Not verified
 live: web search and Research run in claude.ai only.
@@ -123,7 +124,10 @@ Ask Claude for the corrected one-page board note as a **document artifact**, fro
 sheet, with the centre table. Then change **one** paragraph, the market one, without touching
 the rest: highlight it, click **Edit with Claude**, and say what to change and that the rest
 stays (help centre: [artifacts](https://support.claude.com/en/articles/17153992); not verified
-live). Check that the headline, the centres and the table did not move.
+live). If you do not see **Edit with Claude**, ask in a message instead: "Change only the market
+paragraph, leave every other paragraph and the table exactly as they are", then compare the new
+version with the old one by eye, paragraph by paragraph. Check that the headline, the centres and
+the table did not move.
 
 **The trap:** "write it again with the right market figure". A new version rewrites every
 paragraph, and every figure you checked must be checked again.
