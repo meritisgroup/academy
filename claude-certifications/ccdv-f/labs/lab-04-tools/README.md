@@ -6,6 +6,9 @@ D1 Agents and Workflows (17 %) — a bounded tool loop, and when a loop is an ag
 **Time:** about 2 h. **API cost:** about 2 cents for the live check (the self-check tests are offline and
 free).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 3, at the cost their
+READMEs give; add `-k lab04` to run this lab's alone.
+
 ## The situation
 
 Monday 15 March. Bram, the head mechanic at Canal Street, wants customers to book repairs in the chat instead of by

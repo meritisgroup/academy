@@ -5,6 +5,9 @@
 offline and free; the optional live check, one injected abstract through the literature worker with Haiku 5.5,
 costs about $0.0005 (measured 17 Dec 2026).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 5, at the cost their
+READMEs give; add `-k lab06` to run this lab's alone.
+
 ## The situation
 
 Tuesday 16 February 2027. Halvern Biologics (fictional), a second sponsor, joins the Safety Desk on 1 March.

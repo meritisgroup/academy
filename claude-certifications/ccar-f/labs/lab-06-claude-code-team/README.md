@@ -6,6 +6,9 @@ keyboard*. **Time:** about 5 h 30, the ADR included. **Cost:** about 1 cent for 
 5.5. The self-check tests are offline and free. **Needs:** [Claude Code](https://code.claude.com/docs/en/setup)
 2.1.295 or later for the live parts (checked with 2.1.351).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 5, at the cost their
+READMEs give; add `-k lab06` to run this lab's alone.
+
 ## The situation
 
 Tuesday 19 January 2027. Ravi's team now works on the `kestrel` code base with Claude Code. Ravi set it up in a

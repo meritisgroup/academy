@@ -6,6 +6,9 @@
 `python -m fernbrook.fleet` on two tasks (the self-check tests are offline). **Needs:** Claude Code installed (for the
 live commands only); it uses your `ANTHROPIC_API_KEY`.
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 7, at the cost their
+READMEs give; add `-k lab08` to run this lab's alone.
+
 ## The situation
 
 Monday 1 February. The support agent has been in production for a month and its code base has a backlog of small

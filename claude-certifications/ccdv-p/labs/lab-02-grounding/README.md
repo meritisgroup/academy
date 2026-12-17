@@ -4,6 +4,9 @@
 *Retrieval and Knowledge Grounding at Scale* and *Production MCP and Change Management*.
 **Time:** about 2 h 30. **API cost:** under $0.10 (the self-check tests are offline).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of lab 1, at the cost its
+README gives; add `-k lab02` to run this lab's alone.
+
 ## The situation
 
 On Friday 11 December at 16:40, a prompt change went to **100 % of traffic**: "be reassuring;

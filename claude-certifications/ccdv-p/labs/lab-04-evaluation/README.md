@@ -5,6 +5,9 @@
 **Time:** about 2 h 30. **API cost:** under $0.01 for the live test; $0.25 if you also run the
 agent on the whole golden set (`--live`, optional).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 3, at the cost their
+READMEs give; add `-k lab04` to run this lab's alone.
+
 ## The situation
 
 Monday 4 January, 10:00. One action item of lab 3's postmortem is yours: "find out why the release

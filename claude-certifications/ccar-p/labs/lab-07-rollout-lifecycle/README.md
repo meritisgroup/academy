@@ -8,6 +8,9 @@ Dec 2026). The live check needs [Claude Code](https://code.claude.com/docs/en/se
 your PATH (`claude --version` must print a version; the hook's `onFailure` needs 2.1.295 or later). The offline
 self-check does not need it.
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 6, at the cost their
+READMEs give; add `-k lab07` to run this lab's alone.
+
 ## The situation
 
 Friday 26 February 2027. Tomasz Wójcik, who leads platform engineering, rolls Claude Code out to Verdanne's 320
@@ -175,8 +178,10 @@ The tests also check, for `resolve` and `decide`:
   reason when nothing else is wrong. A list key such as `permissions.additionalDirectories` merges without duplicates,
   lowest scope first, and carries the highest scope that added to it. `rules` run from the lowest scope to the highest
   (user, project, local, cli, managed). A `null` scope, or one missing from `layers`, is empty and gives no reason;
-  `sources` never drops `managed` or `cli`; `local` rules are never held back by trust (`resolve` does not model
-  whether the file is tracked, so the docs' "a tracked `settings.local.json` waits" is out of scope here).
+  `sources` never drops `managed` or `cli`; `local` rules are never held back by trust. `resolve` models the usual,
+  untracked `settings.local.json`; a tracked one waits for trust like the project file (checked 17 Dec 2026 with
+  Claude Code 2.1.352 and `claude -p` in a folder never trusted: an untracked file's `allow` rule loaded without a warning,
+  a committed one's was ignored with "this workspace has not been trusted"). Keep the file out of git.
 - **Modes.** A `defaultMode` is exact: `Auto`, `auto `, `bypass`, a number or a list are not modes, so the value is not
   applied (the next scope down decides) and the reason is `settings_malformed:<scope>:permissions.defaultMode`. `user`
   and `cli` may set `auto`; `acceptEdits` and `plan` apply from any scope. `disableAutoMode` counts only when it is

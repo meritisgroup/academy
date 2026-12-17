@@ -4,6 +4,9 @@
 Incident Response (10 %).
 **Time:** about 3 h. **API cost:** under $0.05 (the self-check tests are offline).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 2, at the cost their
+READMEs give; add `-k lab03` to run this lab's alone.
+
 ## The situation
 
 Monday 28 December, 09:15. Prompt v2 has served 50 % of the accounts since 14 December (lab 2's

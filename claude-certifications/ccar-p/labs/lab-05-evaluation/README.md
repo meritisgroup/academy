@@ -5,6 +5,9 @@
 offline and free; the optional live check, the narrative judge on three narratives with Haiku 5.5, costs about
 $0.0004 (measured 17 Dec 2026).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 4, at the cost their
+READMEs give; add `-k lab05` to run this lab's alone.
+
 ## The situation
 
 Tuesday 9 February 2027. Rafael, head of pharmacovigilance, wants to move **seriousness triage and narrative

@@ -5,6 +5,9 @@ D4 Eval, Testing, and Debugging (10 %) — success criteria, code graders, balan
 **Time:** about 1 h 30. **API cost:** about 2 cents for the live check; the whole golden set is optional, about
 12 cents per prompt version (the self-check tests are offline and free).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of lab 1, at the cost its
+README gives; add `-k lab02` to run this lab's alone.
+
 ## The situation
 
 Thursday 4 March. The chat now holds a conversation, and Priya, the front-desk manager, wants it to answer policy

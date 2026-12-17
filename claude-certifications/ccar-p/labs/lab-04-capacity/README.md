@@ -5,6 +5,9 @@
 optional live check, a 2-request Message Batch on Haiku 5.5, cost $0.00008 at the batch price and ended in about
 2 minutes (measured 17 Dec 2026; count 1 to 5 minutes, up to 24 hours on a busy day).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 3, at the cost their
+READMEs give; add `-k lab04` to run this lab's alone.
+
 ## The situation
 
 Wednesday 3 February 2027, 17:00, at the end of an audit day. Hamid, the FinOps controller, owns cost and

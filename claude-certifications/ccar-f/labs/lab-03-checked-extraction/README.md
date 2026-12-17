@@ -6,6 +6,9 @@ processing*. **Time:** about 4 h, the ADR included. **API cost:** under 1 cent f
 for each of the three measurements on Haiku 5.5 (about 1.3 cents in all), under 1 cent for the optional batch of three (it usually ends within minutes but may take up to 24 hours, so submit it at the start of the lab and collect it at the end).
 The self-check tests are offline and free.
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 2, at the cost their
+READMEs give; add `-k lab03` to run this lab's alone.
+
 ## The situation
 
 Thursday 7 January 2027, 09:00. Colm, Kestrel's accounts payable clerk, keys about **600 contractor invoices a

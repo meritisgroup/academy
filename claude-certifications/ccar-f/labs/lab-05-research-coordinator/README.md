@@ -5,6 +5,9 @@ them completely, run independent ones in parallel*; D5 Context Management & Reli
 report what cannot be recovered with its context, keep each claim with its source*. **Time:** about 4 h, the ADR included. **API cost:** under 1 cent for the live test; about 1 cent per question with the check script
 on Sonnet 5.5, 3 cents for the full board report. The self-check tests are offline and free.
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 4, at the cost their
+READMEs give; add `-k lab05` to run this lab's alone.
+
 ## The situation
 
 Thursday 14 January 2027, 16:00. The board has asked Priya, Kestrel's head of digital, for a damp-and-mould report

@@ -6,6 +6,9 @@ orchestrator-workers pattern.
 optional live check costs about $0.0005 (one plan and one worker on Haiku 5.5, measured 17 Dec 2026); the full
 live investigation about $0.002.
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 2, at the cost their
+READMEs give; add `-k lab03` to run this lab's alone.
+
 ## The situation
 
 Monday 25 January 2027. Soren, Verdanne's security architect, reviews the signal-investigation prototype before

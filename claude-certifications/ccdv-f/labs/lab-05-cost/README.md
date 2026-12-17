@@ -5,6 +5,9 @@ from the usage fields; D2 Applications and Integration (20 %) — the Batches AP
 **Time:** about 3 h. **API cost:** about 1 cent for the live check (the self-check tests are offline and
 free); every optional live command below together, about 5 cents.
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 4, at the cost their
+READMEs give; add `-k lab05` to run this lab's alone.
+
 ## The situation
 
 Monday 22 March. Odile, Larkspur's co-owner, opens the first bill: **$61** for the February pilot, about 6,100

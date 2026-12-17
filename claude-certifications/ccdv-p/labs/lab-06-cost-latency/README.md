@@ -5,6 +5,9 @@ skill of D1 (17 %).
 **Time:** about 3 h. **API cost:** about 2 cents for the live test; about $0.21 if you also run the live
 comparison of configurations (`economics --live`, optional), and under $0.001 for the nightly batch.
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 5, at the cost their
+READMEs give; add `-k lab06` to run this lab's alone.
+
 ## The situation
 
 Friday 15 January. The pilot is over: Fernbrook wants the agent on all **4,000 tickets a day**, and two people

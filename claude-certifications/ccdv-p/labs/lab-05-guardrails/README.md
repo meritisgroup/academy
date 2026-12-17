@@ -5,6 +5,9 @@
 **Time:** about 3 h. **API cost:** about 2 cents for the live test; about $0.12 if you also run the
 whole red-team suite against the real model (`--live`, optional).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 4, at the cost their
+READMEs give; add `-k lab05` to run this lab's alone.
+
 ## The situation
 
 Tuesday 12 January. Fernbrook's security team ran a red-team exercise on the support agent. One ticket, sent from

@@ -5,6 +5,9 @@ execution and state management*, *architecture selection*.
 **Time:** about 3 h. **API cost:** about 3 cents for the live test, about 2 cents per claim with
 `python -m fernbrook.claims` (the self-check tests are offline).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 6, at the cost their
+READMEs give; add `-k lab07` to run this lab's alone.
+
 ## The situation
 
 Monday 25 January. Since lab 6, the agent answers every ticket, and damage claims such as `T-1002` now get more than

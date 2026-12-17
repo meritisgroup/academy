@@ -6,6 +6,9 @@ boundaries, return structured errors, scope tools per agent, and configure MCP s
 the full tool-choice measurement and 5 to 10 cents for the optional assistant runs. The self-check tests are
 offline and free.
 
+**Live tests:** `-m live` on this starter also runs one live test from each of lab 1, at the cost its
+README gives; add `-k lab02` to run this lab's alone.
+
 ## The situation
 
 Monday 4 January 2027, 11:30. Over the holidays Ravi, Kestrel's lead developer, grew the tool catalogue to

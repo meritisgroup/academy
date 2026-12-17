@@ -6,6 +6,9 @@ accuracy against labels.
 **Time:** about 2 h. **API cost:** about 1 cent for the live check; the whole inbox is optional, about
 7 cents (the self-check tests are offline and free).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 2, at the cost their
+READMEs give; add `-k lab03` to run this lab's alone.
+
 ## The situation
 
 Tuesday 9 March. The front desk gets about 30 e-mails a day in spring, and Priya sorts them by hand into four queues:

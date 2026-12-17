@@ -6,6 +6,9 @@ review only where accuracy is measured*. **Time:** about 4 h 30, the ADR include
 the live test; about 1 cent more for the measurements on Haiku 5.5, about 1 cent per run on Sonnet 5.5. The
 self-check tests are offline and free.
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 3, at the cost their
+READMEs give; add `-k lab04` to run this lab's alone.
+
 ## The situation
 
 Monday 11 January 2027, 08:30. Gwen Adeyemi's leak (repair RR-30466, a soaked kitchen ceiling) has become a

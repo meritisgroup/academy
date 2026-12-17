@@ -9,6 +9,9 @@ only; it uses the same `ANTHROPIC_API_KEY`. Install it from the official page (h
 or WSL. `python` must be on your PATH: the hook is a Python script, and on Windows a hook that cannot start is a
 hook that blocks (see step 3).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of labs 1 to 5, at the cost their
+READMEs give; add `-k lab06` to run this lab's alone.
+
 ## The situation
 
 Thursday 25 March. Hugo has used Claude Code on the larkspur code base for six weeks. To stop the permission prompts,

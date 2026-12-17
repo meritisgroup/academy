@@ -5,6 +5,9 @@ Optimization (17 %) for choosing from evidence.
 **Time:** about 3 h, the ADR included. **API cost:** the self-check is offline and free; the
 optional live check costs about $0.0004 (two Haiku 5.5 extractions, measured 17 Dec 2026).
 
+**Live tests:** `-m live` on this starter also runs one live test from each of lab 1, at the cost its
+README gives; add `-k lab02` to run this lab's alone.
+
 ## The situation
 
 Tuesday 19 January 2027. Hamid, the FinOps controller, brings the Safety Desk's first invoice:
