@@ -24,7 +24,8 @@ capacity. His incident list:
 - **One workspace per team.** On 25 January each team got its own workspace "for isolation"; the night backlog
   now runs from three of them, and its **cache hit rate fell**.
 
-Hamid: "My sheet says we need 35,000 input tokens a minute at the peak. Do we ask for a higher tier?"
+Hamid: "My sheet says the average minute needs 11,805 input tokens, and the peak is three times the average: 35,000.
+Do we ask for a higher tier?"
 
 A **rate limit** caps what an organisation, or a workspace, may send per minute: requests (**RPM**), input
 tokens (**ITPM**) and output tokens (**OTPM**), per model. A **workspace** groups API keys inside an organisation;
@@ -71,8 +72,11 @@ limit Verdanne set itself.
 ```bash
 cd claude-certifications/ccar-p
 uv sync
-uv run pytest labs/lab-04-capacity/starter       # 476 passed, 202 failed: your to-do list
+uv run pytest labs/lab-04-capacity/starter       # 202 failed, 476 passed, 4 deselected: your to-do list
 ```
+
+(Run from `ccar-p`, the folder the `cd` takes you to: every `labs/...` path on this page is relative to it. The 4
+deselected tests are the live ones, which only run with `-m live`.)
 
 ```powershell
 cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-04-capacity/starter
@@ -81,10 +85,13 @@ cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-04-capacity/sta
 Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`
 (PowerShell: `.venv\Scripts\python -m pip install ...`; macOS and Linux: `.venv/bin/python`), and write
 `.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
-`-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
+`-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root (the folder that
+holds `claude-certifications`), then `cd` to `ccar-p` as above.
 
-The 374 that pass are labs 1 to 3's tests (your starting point is lab 3's solution) and one "good day" test on
-the data. Read the new shared data in `ccar-p/data/`:
+The 476 that pass are labs 1 to 3's 469 tests (your starting point is lab 3's solution) and 7 of lab 4's 209: the
+"good day" test on the data, the test of the 256 MB constant, and the five cases of `verdict`, which is already
+written. The 202 that fail are all lab 4's (including the two `submit_and_join` tests: `submit_and_join` is given, but
+it calls `build_batch` and `join_results`). Read the new shared data in `ccar-p/data/`:
 
 - `traffic-profile.json`: the audit day, the night backlog, the tier limits, spend caps and batch limits (with
   their source and date), `pv-intake`'s own limits, the intake request shape **measured on the live API**, Hamid's
@@ -103,14 +110,18 @@ Then the stubs in `starter/verdanne/capacity.py`, `router.py` and `batches.py`, 
 
 ## Steps
 
-Work in `starter/`. Run the tests after each step.
+Work in `starter/`. Run the tests after each step. Every refusal named below is a `ValueError` whose message
+contains the code (the tests match the code as text).
 
 ### Step 1 — The limit that binds first
 
 `shape_from(record) -> RequestShape` (`model`, `cached`, `cached_prefix_tokens`, `uncached_input_tokens`,
 `expected_output_tokens`, `max_tokens`) refuses any missing, negative, boolean, infinite or non-numeric count with
-`ValueError` `shape_invalid`. `burst_requests_per_minute(profile)` is reports / (window_hours × 60) ×
-`burst_factor`, rounded up (`profile_invalid` when it cannot be computed).
+`ValueError` `shape_invalid`; so is a `model` that is not a string or a `cached` that is not a real boolean (`"yes"`).
+`burst_requests_per_minute(profile)` is reports / (window_hours × 60) ×
+`burst_factor` (1 when absent), rounded up: 70 reports in one hour is 2 a minute. `profile_invalid` when it cannot be
+computed: `reports` missing or `None`, `window_hours` zero or not a number, `burst_factor` below 1, or numbers so
+large that the rate overflows (a `ValueError`, never an `OverflowError`).
 
 `required_rates(profile, shape, workspaces=1, config=None, parallel_writes=None) -> Rates` (`rpm`, `itpm`, `otpm`, `cache_read_tpm`) at the burst
 minute:
@@ -134,7 +145,22 @@ binding limiter has the highest; headroom = 1 − its utilisation; reasons `bind
 `cache_hit_rate(requests_per_minute, workspaces=1)` = 1 − exp(−rate / workspaces × `Config.cache_ttl_minutes`):
 the share of requests that arrive less than one cache lifetime after the previous one in their workspace.
 
-**The trap:** Hamid's sheet. Counted that way, the burst needs 35,415 input tokens and 15,360 output tokens a
+The tests also check:
+
+- `required_rates` refuses a `workspaces` that is not an integer of at least 1 (`workspaces_invalid`: 0, −1, `True`,
+  1.5, `"1"`, `None`) and a `parallel_writes` below 1 or not an integer (`parallel_writes_invalid`, `True` included);
+  `parallel_writes` above the number of requests counts as the number of requests.
+- `cache_hit_rate` has one code for both its arguments, `rate_invalid`: a rate that is negative, `None`, a string, a
+  boolean, NaN or infinite, and also a bad workspace count (it never says `workspaces_invalid`).
+- `recommended_limits` refuses a `Config.headroom_target` that is not a number from 0 up to, but not including, 1
+  (`headroom_invalid`: 1.0, 1.5, −0.1, NaN, infinity, `"0.3"`, `None`) and returns whole numbers, rounded up.
+- A limit key that is **present** counts as set even when its value is `None`, a string, a boolean, negative or NaN:
+  `effective_limits` makes it 0 (only an absent key falls back to the organisation's). In `binding_limit`, a limit
+  that is missing or zero (the `limits` may be empty, or `None`) binds at once: `utilisation` infinite, `headroom`
+  `-inf`, a `limit_unknown:<limiter>` reason.
+
+**The trap:** Hamid's sheet (`hamid_sheet` in the data: the **average** minute, 5 requests, 11,805 input and 5,120
+output tokens). Counted that way, three times the average, the burst needs 35,415 input tokens and 15,360 output tokens a
 minute, and a higher tier looks like the answer. Counted as documented, it needs 3,901 and 1,500, and the limit
 that answered 429 was the 10 requests a minute set on `pv-intake`. The 3,901 is the warm minute. The first minute
 of a cold start, with every request in flight before the first answer, can write the prefix once per request: the
@@ -156,6 +182,20 @@ its first token) before a planned burst.
 `check_route(surface, organization)` checks a route written by hand with lab 1's `check_features`:
 `message_batches` in `verdanne-phi` gives `feature_not_hipaa_eligible:message_batches`, the 400 of the night job.
 
+The tests also check:
+
+- `check_route` returns a list of reasons: `[]` when the route may run (`message_batches` in `verdanne-general`,
+  `messages_api` anywhere) and `["unknown_organization"]` for an organisation nobody declared.
+- A job that is not a dict (`None`, a string, a list) and a data class that is not a string, is empty, or is anything
+  but `public` or `pseudonymised` (`"protected"`, `"public health"`) is PHI. Case and surrounding spaces do not matter
+  (`"PHI"`, `" phi "`).
+- A deadline of 0 is a real deadline (`deadline_needs_realtime`); exactly 24 hours may be batched, 23.5 may not. A
+  string (`"168"`), a boolean, NaN, infinity, a list, `None`, a negative number, or a number so large it overflows
+  (`10 ** 400`) is `deadline_unknown`, never an exception. Reasons are exactly the lists in the table, in that order
+  (`["deadline_allows_batch"]` alone for a good batch job).
+- A `requests` key that is present as `None`, `True`, `"250000"`, 2.5, 0, a negative number or NaN counts as
+  present: `requests_unknown`, one batch. `batches` is 3 for 250,000 requests and 1 for exactly 100,000.
+
 **The trap:** "the backlog can wait until 08:00, so it can go to a batch". It is PHI: no deadline makes it
 batchable. And 10 hours is less than the 24 a batch may take.
 
@@ -169,6 +209,18 @@ to `message_batches` (its first reason, e.g. `phi_not_batchable`), `batch_empty`
 `custom_id_duplicate:<id>`, `params_invalid:<id>`, `max_tokens_invalid:<id>` (a batch needs `max_tokens` of at least 1), `batch_too_large:bytes` (over 256 MB), `param_not_batchable:<name>` (`stream`, `speed`, `fallbacks`; the batch page also lists `max_tokens: 0` and
 async-tool results), and lab 2's
 `prefill_not_supported`. The API itself would validate the params only when the whole batch ends.
+
+The tests also check, for `screening_params`: `output_config.format.type` is `json_schema` and the last message has
+the role `user`. For `build_batch`:
+
+- `custom_id_invalid` also covers an empty id, 65 characters, `None` or a number, a trailing newline, and look-alike
+  Unicode letters or hyphens (`ｌｉｔ`, `lit‐w05`): ASCII only, the whole string.
+- `params_invalid:<id>` is any `params` that is not a dict (`None`, a string, a list, a number); `max_tokens_invalid:<id>`
+  is a `max_tokens` that is missing, 0, negative, boolean, a string or a float.
+- Exactly `Config.batch_max_requests` requests is accepted; one more is `batch_too_large`. The byte limit is the module
+  constant `BATCH_MAX_BYTES` (256 × 1024 × 1024): the test lowers it, so read it when `build_batch` runs.
+- `submit_and_join` is given: it posts the batch, polls until `ended`, and joins; past its timeout it raises
+  `TimeoutError` naming the batch id, without fetching results.
 
 `join_results(requests, results) -> Joined` (`succeeded`, `unusable`, `resubmit`, `reasons`, `notes`), `results` being the
 JSONL text or a list of results:
@@ -186,6 +238,24 @@ JSONL text or a list of results:
 
 `notes` lists `duplicate_result:<custom_id>` and `unparsable_line:<n>`. `resubmit` holds the original requests in
 the order they were sent. `verdict(message)` reads a screening answer (or `None`).
+
+The tests also check, for `join_results`:
+
+- A results line is `{"custom_id", "result": {"type", ...}}`. `succeeded` carries `result.message`;
+  `Joined.succeeded` and `Joined.unusable` map each `custom_id` to that `message` object itself (`joined.succeeded[id]["id"]`).
+  `errored` carries `result.error`, whose own `error.type` decides: `result.error.error.type` is `invalid_request_error`
+  for `fix_request`, anything else (`overloaded_error`) for `resubmit:errored`.
+- A `stop_reason` that is absent or `end_turn` is a normal success. `Joined.reasons` has one entry per request sent,
+  plus one per unexpected `custom_id`.
+- A repeated line adds one `duplicate_result:<id>` note. Whichever order the two lines come in, a success stands
+  (`expired` then `succeeded` is `succeeded`).
+- `unparsable_line:<n>` numbers the lines from 1 (the cut line of the week-5 file is 13), and
+  also covers a parsed line that has no string `custom_id`: it is noted, never filed under `None`, and the request it
+  could have answered is `resubmit:missing`.
+- Any result that is not a dict, has no type or a type nobody knows, or a `succeeded` whose `message` is missing or
+  not an object, is a `resubmit:` reason; an `errored` with no error object too.
+- `requests_invalid`: `requests` that is not a list, an item that is not a dict or has no string `custom_id`, or two
+  requests with the same `custom_id` (all `ValueError`, the last one with the code `requests_invalid`).
 
 **The trap:** zipping results with requests by position. The week-5 file has 13 lines for 12 requests, in another
 order: by position, `lit-w05-001` gets `lit-w05-006`'s verdict.
@@ -207,6 +277,25 @@ order: by position, `lit-w05-001` gets `lit-w05-006`'s verdict.
 | any other 4xx | `fail` | `request` | `request_invalid` |
 | anything else | `fail` | `request` | `unknown_error` |
 
+Which transport error is which: `httpx2` is the HTTP library the SDK client in this lab runs on (the tests plug its
+`MockTransport` under the real client). An `httpx2` error raised **inside the transport**, while the request is being
+sent (`ReadTimeout`, `ConnectError`, `RemoteProtocolError`), reaches `classify_error` already wrapped by the SDK as
+`anthropic.APIConnectionError` or `APITimeoutError`: `connection_error_retry`. Only a **raw** `httpx2.TransportError`
+(for example `ReadError`, the connection dropped while the stream is read) is `stream_error_retry`. Test the SDK
+types first, so a `ConnectError` never lands on the second row.
+
+The tests also check, for `classify_error`:
+
+- It never raises: `None`, a plain `ValueError`, the string `"429"` and a `RuntimeError` whose text says
+  `enforced_spend_limit_reached` are all `fail` / `request` / `unknown_error`.
+- The 400 messages are matched at their start and case-sensitively: a lowercase copy, the same words after another
+  prefix (`Invalid request: You have reached ...`) and a truncated `You have reached your specified` are `fail`,
+  `request_invalid`. The spend codes decide only on their own status: a 429 carrying the workspace words but no
+  spend code is `rate_limit_retry`; a 400 carrying `enforced_spend_limit_reached` is `request_invalid`; an unknown
+  429 code is `rate_limit_retry`.
+- Status ranges: 500 to 599 (529 and a plain 500 included) retry, every other 4xx (401, 403, 404, 413, 422, 499)
+  is `request_invalid`.
+
 `Traffic(clients, organization_of=None, config=None, sleep=time.sleep).send(workspace, request)` streams the
 request with that workspace's client and returns the final message. It turns the SDK's retries off
 (`with_options(max_retries=0)`): its own policy decides. Before each attempt it raises `Halted` (`scope`, `reason`,
@@ -215,12 +304,29 @@ request with that workspace's client and returns the final message. It turns the
 tries again up to `Config.max_retries` times; a `fail` raises. An unknown workspace raises `ValueError`
 `unknown_workspace` and sends nothing. Every error goes to `Traffic.events`.
 
+The tests also check, for `Traffic`:
+
+- `events` holds one dict per error with the keys `workspace`, `attempt`, `action`, `scope`, `reason`
+  (`events[0]["reason"]` is read). `halted_organizations` and `halted_workspaces` map a name to the reason; both stay
+  empty after a plain 400.
+- A `halt` costs exactly one call and no wait; the next `send` to any workspace of that organisation raises `Halted`
+  without a call, another organisation keeps running, and a workspace halt stops only that workspace.
+  `Halted.name` is the organisation (`verdanne-phi`) or the workspace (`lit-screening`).
+- The request goes out with `stream=True`; a retried request is the same request, not a continuation. After
+  `Config.max_retries` retries (so `1 + max_retries` calls) the last error is raised as it came
+  (`anthropic.RateLimitError`, `APIStatusError`, `APIConnectionError`).
+- The wait is `retry-after` in seconds, at most `Config.retry_max_seconds`. A header that is not a usable number
+  (`nan`, `inf`, negative, `soon`, empty) or absent falls back to `retry_base_seconds` × 2^(attempt − 1) (0.5 then 1.0).
+- `unknown_workspace` also covers a name in the wrong case, `None`, a workspace that has no client, and a client whose
+  workspace is in no organisation.
+
 **The trap:** "a 429 is a rate limit, retry it". The spend cap is a 429 too: it does not clear for days, it has
 no `retry-after`, and the SDK alone would already send it three times. Read the error code; halt; tell a person.
 
 ### Step 5 — ADR-004
 
-Copy `starter/adr/ADR-004-capacity.md` and fill it in: the burst-minute demand, the binding limit and its lever,
+Fill in `starter/adr/ADR-004-capacity.md` in place (it sits beside lab 3's ADR-001 to ADR-003; the solution's is
+`solution/adr/ADR-004-capacity.md`, which you open only after scoring): the burst-minute demand, the binding limit and its lever,
 the route per job, the batch result handling, the action and owner per limit error, and the workspace layout.
 Score it against [`rubric.md`](rubric.md), then compare with `solution/adr/`.
 
@@ -245,8 +351,8 @@ cache hit rate 83.2 % in one workspace, 44.9 % in three.
 ### Check
 
 ```bash
-uv run pytest labs/lab-04-capacity/starter                 # 678 passed
-uv run pytest -m live labs/lab-04-capacity/starter         # live: needs ANTHROPIC_API_KEY, about $0.001 (labs 1 to 4), 1 to 5 minutes
+uv run pytest labs/lab-04-capacity/starter                 # 678 passed, 4 deselected
+uv run pytest -m live labs/lab-04-capacity/starter         # live: needs ANTHROPIC_API_KEY, 4 tests, about $0.001, 1 to 5 minutes
 cd labs/lab-04-capacity/starter
 uv run python -m verdanne capacity                         # binding limit, routes, the week-5 join, offline
 uv run python -m verdanne batch                            # live: needs ANTHROPIC_API_KEY, about $0.0001, 1 to 5 minutes
@@ -256,6 +362,10 @@ uv run python -m verdanne batch                            # live: needs ANTHROP
 uv run pytest labs/lab-04-capacity/starter; uv run pytest -m live labs/lab-04-capacity/starter
 cd labs\lab-04-capacity\starter; uv run python -m verdanne capacity; uv run python -m verdanne batch
 ```
+
+The `-m live` run on the lab path is not only the batch: it also runs the live tests of labs 1 to 3 (one each, about
+$0.0012 by their own headers) beside lab 4's, so it is 4 tests, about $0.0013 (round: $0.001) in all; the batch is most of the
+time (4 passed in 135 s when measured).
 
 On the live API (17 Dec 2026, Haiku 5.5, SDK 2.22.0):
 

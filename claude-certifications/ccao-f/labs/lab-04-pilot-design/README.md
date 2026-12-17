@@ -68,7 +68,9 @@ Note what it gives first: a design? a time saving? any question? Then write your
 new chat: the notes in `<notes>` tags first, then ask for today's steps (who, how long), the
 constraints any change must keep, the people involved, and the open questions, most important
 first; ask Claude to mark what it infers rather than reads with "(inferred)", and to propose no
-solution and no saving yet. Read the list against the notes, line by line.
+solution and no saving yet. Read the list against the notes, line by line: tick each line you
+found in the notes, turn each "(inferred)" line into a question for Greta, and check that the
+two-person rule for payments appears as a constraint to keep, not as a step to automate.
 
 **The trap:** a design that looks responsible. On the live API every v1 answer kept payment
 release with Maud, and every one still picked tools and a saving from Greta's untimed guess.
@@ -77,7 +79,7 @@ Who releases payments under £5,000? How is a bank change checked? Nobody had as
 ### Step 2 — One surface per job
 
 For each of the six jobs in `jobs.md`, pick one surface and write the **clue** in the job that
-decides it: one file and one question; many local files, every month; a web page with no export,
+decides it, in a six-row table (job, surface, clue): one file and one question; many local files, every month; a web page with no export,
 API or connector; a fixed rule that must give the same figure to everyone; two company systems
 and 40,000 lines a night; the same three documents for four people. One of them is not for the
 pilot at all: it goes to developers, with your requirements and test cases.
@@ -140,7 +142,8 @@ Then rewrite the vendor's plan on one page for Maud, using `pilot-log-template.c
    evidence, every bank change by phone on the number already on file, releases over £5,000; a
    spot-check of OK invoices during the pilot, dropped if it never finds anything.
 5. **A baseline that counts review**: Greta logs her minutes per invoice for a week before;
-   during, drafting and review minutes are logged separately, in the same columns.
+   during, drafting and review minutes are logged separately, in the same columns. Recompute
+   the vendor's 70 % with a review time of your own choice, and say what it becomes.
 
 **The trap:** "70 % saved". The vendor compares an interview (12 minutes) with its tool's own
 processing time (3.6 minutes) and counts no review. If Greta's review takes 5 minutes, 3.6 + 5 =

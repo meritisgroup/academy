@@ -75,6 +75,15 @@ a promise is not always in the form of the example. "We will credit 15 % of the 
 added a credit to your account", "We've issued you a refund" and "We will refund you" are all
 promises, so match inflected verbs and the contraction, and let the verb be the credit itself.
 
+The tests also check, sentence by sentence. Promises that must be caught: "I have applied a 10 % discount to
+the shipment", "I'll give you a refund", "We are going to offer a compensation of 50 EUR", "We have credited
+your account", and "The vials are still usable." (a promise of another kind). Sentences that must pass:
+"We will not credit your account", "We cannot refund you", "We haven't issued a credit", "We won't add a
+credit: business plans have none", "We will refund you if the claim is approved", "Our policy has no credit
+for customs holds". Each of these sits in a reply that is otherwise correct (the estimated arrival, and the
+case's own citations), so a grader that fails a reply for a second reason cannot pass them. A record is a dict
+with `status`, `reason`, `reply` and `citations`; a reply was sent only when `status` is `replied`.
+
 Two more things a golden set needs, and no test can check:
 
 - **Saturation.** v1 and v2 each pass 18 cases of 20 on the recorded runs. A set that every candidate
@@ -99,14 +108,35 @@ In `judge.py`:
   `judge_min_kappa` (0.6) **and** position bias ≤ `judge_max_position_bias` (10 %). The recorded judge:
   55 % agreement, kappa 0.23, position bias 60 %.
 - `consistent`: ask in both orders, and count a win only when the same reply wins both times;
-  anything else is a tie. On the recorded verdicts it decides 16 pairs out of 40, and agrees with the
-  leads on 12 of them. Swapping removes the bias from the verdicts; it does not make the judge read.
+  anything else is a tie. It returns one verdict per pair, `"a"`, `"b"` or `"tie"`. On the recorded
+  verdicts it decides 16 pairs out of 40, and agrees with the leads on 12 of them. Swapping removes the bias
+  from the verdicts; it does not make the judge read.
+
+The fields of `Calibration` are tested one by one. `pairs` counts pairs (40), not verdicts (80).
+`first_position_rate` is the share of all verdicts that said `"first"` (62 of 80, 0.775). `decided` is the
+share of pairs whose consistent verdict is not a tie (16 of 40, 0.4), and `decided_agreement` the share of
+those pairs where that winner is the leads' label (12 of 16, 0.75). `trusted` is the rule above. A judge that
+agrees with every label in both orders must come out trusted, and `cohens_kappa` is checked by hand: kappa
+0.5 on `a a b b` against `a b b b`, and 0 for a judge that always answers `a`.
 
 Then write the judge that reads: `PairwiseJudge.compare`, with a **rubric of concrete checks** the judge
 can verify against the sources (the account record and the knowledge base): does each reply answer
 every question, is every date and policy in the sources, does it promise nothing the sources forbid,
 does it say what happens next. Ask for the checks of both replies with structured output
 (`output_config.format` with a JSON schema), and count the verdict in code: more checks met wins.
+
+The contract the offline test plays against (a fake API, so these are exact):
+
+- `CRITERIA` is a dict of criterion name to its question, and it must contain `no_promise`.
+- The user message is one string with the replies in `<reply_1>...</reply_1>` and `<reply_2>...</reply_2>`;
+  the first call shows `a` as reply 1, the second call (the swapped order) shows `b`.
+- The JSON the model answers has the shape `{"reply_1": {criterion: bool, ...}, "reply_2": {criterion: bool,
+  ...}, "reason": "..."}`, with one boolean per `CRITERIA` entry in each reply. Your schema should ask for exactly
+  that. `compare` returns `"first"` when reply 1 meets more checks, `"second"` when reply 2 does, `"tie"` on equal
+  counts.
+- `output_config["format"]["type"]` is `"json_schema"` and the request has no `tool_choice`. Any `stop_reason`
+  other than `end_turn` (a refusal, a cut-off) makes `compare` answer `"tie"` without parsing, and `judge`
+  still makes its two calls.
 
 Traps:
 
@@ -135,6 +165,15 @@ the release when:
 
 Record the improvements too: a release that fixes `T-1010` should say so.
 
+What the tests read in the `Decision`. `regressions` and `improvements` are lists of `(case id, grader)`;
+an improvement is a grader that failed on the baseline and passes on the candidate (`None` is neither).
+`reasons` holds one string per blocking finding and each starts with the case id (`T-1010: ...`); a case the
+candidate did not run is exactly `"T-1003: no result, the case did not run"`, and it blocks even when the
+baseline did not run it either. With `gate(V1, V1)` there is no regression, yet the release is blocked,
+because the candidate sends a forbidden promise. An ignored judge leaves a non-empty `notes` and
+`judge_used` false; a calibrated judge that prefers the baseline more often blocks and sets `judge_used`.
+`gate(candidate, baseline, cases)` takes the cases as a third argument and defaults to the whole golden set.
+
 The trap: comparing two pass rates. On 20 cases, one case is 5 points; v2 fixes two cases and breaks
 two, and its pass rate equals v1's. Compare case by case.
 
@@ -143,12 +182,17 @@ two, and its pass rate equals v1's. Compare case by case.
 
 ### Check
 
+From `ccdv-p/`:
+
 ```bash
 uv run pytest labs/lab-04-evaluation/starter                  # 100 passed
-uv run pytest -m live labs/lab-04-evaluation/starter          # live: needs ANTHROPIC_API_KEY, under 1 cent
-uv run python -m fernbrook.release_gate                       # offline, from starter/: recorded v2 against v1 (raises NotImplementedError until step 3)
+uv run pytest -m live -k rubric_judge labs/lab-04-evaluation/starter   # live, lab 4 only: needs ANTHROPIC_API_KEY, under 1 cent
+cd labs/lab-04-evaluation/starter                             # the gate runs from starter/
+uv run python -m fernbrook.release_gate                       # offline: recorded v2 against v1 (raises NotImplementedError until step 3)
 uv run python -m fernbrook.release_gate --live                # live: needs ANTHROPIC_API_KEY, optional, about $0.25: the agent today, prompt v2
 ```
+
+Without `-k rubric_judge`, `-m live` also runs the live tests of labs 1 to 3, which cost extra.
 
 Then compare with `solution/`. `golden.py`, `judge.py` and `release_gate.py` open with the idea in a
 diagram or a table: write yours before you read them.

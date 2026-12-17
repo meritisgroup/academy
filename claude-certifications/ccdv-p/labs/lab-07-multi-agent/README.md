@@ -89,6 +89,32 @@ Traps:
 - **One failed worker throws away the other.** Keep each worker's result as it lands; a worker that fails ends the
   run `deferred`, and the resume runs that worker only.
 
+The tests also check:
+
+- `is_claim` is true for `T-1002` and for no other ticket of `data.tickets()`, nor for any message of thread
+  `TH-3001`; for any other ticket `handle` calls the single agent and makes no model call of its own.
+- The supervisor's request uses the primary model and `output_config.format` of type `json_schema`; no request has
+  a `tool_choice`. The checker's requests use `Config.checker_model` (Haiku 5.5) and only the `lookup_customer`
+  tool; the drafter's use `Config.drafter_model` (Sonnet 5.5) and only `search_kb`. Every worker request has its
+  own system prompt (not the supervisor's) and a JSON-schema output. Keep the given system prompts: the fake API
+  tells the roles apart by their first line.
+- A brief holds no customer address. The checker's brief lists the photos attached to the ticket (for `T-1002`,
+  `box03-contents.jpg` among them) and not the customer's words (`crushed`); the drafter's brief holds the
+  customer's words and not the photo list.
+- The two workers' first calls overlap in time: the test makes each wait for the other.
+- The claims e-mail, sent once to `claims@fernbrook.example`, contains the damaged count as `2 of 14`, the
+  missing photo (`contents of box 11`), the drafter's summary, and `EUR 140.00` (the transport price of 980 EUR
+  times 2 over 14). When the claim is outside the window it says `outside the 7-day window`, and the delivery date
+  it shows is the CRM's (`2026-12-12`), not the checker's.
+- Numbers that fail the checks (more damaged boxes than shipped, a negative count, zero, a total that differs from
+  the record, another account's shipment, an invented one) end the run `escalated` with a reason that starts with
+  `check:`, with no approval row and nothing sent at all, not even the claims e-mail.
+- A worker that failed (`deferred / unavailable`) leaves the other worker's result saved: `resume(ticket_id)`
+  then calls only the failed worker (a lookup turn and its answer).
+- The steps are named `plan`, `worker:shipment_checker`, `worker:claim_drafter`, `claim_email`, `approval`,
+  `reply` and `send_reply`: those are the names `fault` receives, and `ClaimResult.models` has a key for each
+  step that called a model (`plan`, `worker:...`, `reply`).
+
 ### Step 2 — Checkpoints, an outbox that remembers, and a model change
 
 Write `state.py` with `sqlite3`. A run keeps its ticket (any pod resumes it from the id alone), and every step ends
@@ -121,12 +147,53 @@ Traps:
 - **A terminal run run again.** A ticket a person already has (`escalated`) must not call a model when the queue
   delivers it again.
 
+The tests also check:
+
+- Crash after the claims e-mail, before its checkpoint: a second runner on the same file resumes with no model
+  call and the claims team has exactly one e-mail. The keys are `<ticket id>:claim_email` and
+  `<ticket id>:reply`.
+- `DurableOutbox.send(key, to, subject, body)` returns `True` only for the call that delivered. If the mail system
+  raises (even a `BaseException`), the key stays claimed, not delivered: another pod's call returns `False` until
+  `lease_s` has passed on the outbox's `clock`, and then delivers once; afterwards every call returns `False`. A
+  `False` is not an error: the step carries on as done. Two pods that run the same claim at the same time, each
+  with its own `Store` on the same file and in its own thread, both end `replied`, with one e-mail to the claims
+  team and one to the customer.
+- `Store.save(ticket_id, step, output, model)` keeps the first call's checkpoint and returns it to every caller,
+  as `Checkpoint(output, model)`. `Store.start` does nothing for a ticket that has a run.
+- A ticket delivered again after its run ended (`replied`, or `escalated` with a held draft) makes no model call and
+  sends nothing: `run` returns the saved status, reason and reply, with `llm_calls` 0. This holds for a run that
+  `escalated` as well.
+- After a model change, a resume calls only the steps without a checkpoint, on `Config.primary_model`; each
+  step's `ClaimResult.models` entry is the model id recorded when it was saved (`plan` on Sonnet 5.5, the checker
+  on Haiku 5.5, `reply` on Opus 5.5).
+
 ### Step 3 — A person approves the money, once
 
 A credit to promise stops the run: `awaiting_approval`, saved with the proposal. `run` and `resume` return at once;
 nothing waits in a thread. `resume(ticket_id, Approval(approved, by))`, on any pod, saves the decision before anything
 else runs and goes on. A rejected credit leads to a reply without it: the reply writer is never told about it, and
 a gate in code holds back a reply that promises one anyway (lab 4's `credit_promise` grader works as a gate).
+
+The tests also check:
+
+- A credit to approve gives `awaiting_approval` with the reason `credit_promise`; `Store.status(ticket_id)`
+  returns `("awaiting_approval", "credit_promise")` and `Store.approval(ticket_id)` returns
+  `{"proposal", "approved", "by", "note"}` with `approved` `None` while pending, and the proposal text holds
+  `EUR 140.00`. No reply writer call and no e-mail to the customer happen before the decision, and a `resume`
+  without a decision makes no call.
+- `Store.decide(ticket_id, approved, by, note)` returns `True` for the first decision and the later ones are
+  ignored: after Irene approves, another lead's rejection changes nothing (`approved` stays true, `by` stays
+  Irene) and the reply goes out with the credit.
+- After a decision, only the reply writer runs. The writer is told the approved credit (its request holds
+  `EUR 140.00`) after an approval, and never hears of it after a rejection; a rejected claim's reply is sent as
+  the writer wrote it. If the pod dies after the reply was sent (`fault("send_reply")`), a new pod's
+  `resume(ticket_id)` with no decision ends `replied` with the same reply, no model call, and one e-mail to the
+  customer.
+- The amounts the reply states are read in code, in either order and any notation (`EUR 140.00`, `140 EUR`,
+  `€140`): after an approval, every amount in the reply must equal the approved one, so `EUR 1400.00`,
+  `EUR 14.00`, `980 EUR`, and `EUR 140.00 and a refund of EUR 980.00` all end `escalated / wrong_amount` with
+  nothing sent. After a rejection, a reply that still promises a credit ends `escalated / unapproved_promise`;
+  both keep the draft in `ClaimResult.reply`.
 
 Traps:
 

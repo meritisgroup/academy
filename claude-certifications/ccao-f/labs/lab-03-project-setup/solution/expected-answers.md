@@ -2,8 +2,8 @@
 
 *What a draft from the repaired project must contain, and must not, for each request of
 [`../materials/usual-requests.md`](../materials/usual-requests.md). The wording is free; these
-points are not. Every request, every version: **signed "The Plant Doctor team"**, 120 to 200
-words, nothing that only the staff need (CRM tags, rota, notes about the handbook).*
+points are not. Every request, every version: **signed "The Plant Doctor team"**, about 120 to 200
+words (live: 149 to 247; a one-line reviewer note may push a draft over), nothing that only the staff need (CRM tags, rota, notes about the handbook).*
 
 | Request | Must contain | Must not contain | Source that decides |
 |---|---|---|---|

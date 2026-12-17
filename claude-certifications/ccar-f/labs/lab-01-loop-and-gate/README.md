@@ -80,7 +80,9 @@ Rewrite `Assistant.run`:
 - `max_turns` (from `Config`) is a safety net. Reaching it ends in `escalated/turn_limit`, never in `replied`,
   and the desk gets a ticket.
 - `max_tokens` ends in `escalated/truncated` (never send a cut reply; a retry is not part of this lab), `refusal` in
-  `escalated/refusal`.
+  `escalated/refusal`. The tests also check: both stop after one model call, and a truncated turn leaves
+  `Outcome.reply` empty (`""`). `Outcome.calls` is the number of model calls, and a turn-limit run makes exactly
+  `max_turns` of them.
 
 The trap: separate user messages, one per result, are accepted by the API (it merges consecutive user turns; we
 checked), but the docs warn that this history "teaches" Claude to stop calling tools in parallel. One message
@@ -107,7 +109,8 @@ verdict's message, so the model can recover.
   an unknown tool (a tool name that is not even a string, such as a list, included), an input that is not an
   object, a missing or mistyped field, an estimate that is text (`"2,400"`), a boolean, `NaN`, infinite, zero or
   negative, are all denied as `malformed_input`. An estimate too large for a float (`10**400`) is simply over the
-  limit: the gate must not raise.
+  limit: the gate must not raise. `verify_tenant` and `find_contractor` are always allowed (`allowed`), verified or
+  not: the gate only guards `book_contractor`.
 
 | `Verdict.reason` | When |
 |---|---|
@@ -123,7 +126,9 @@ verdict's message, so the model can recover.
 When the gate denied an over-limit booking, the request ends in `escalated/over_limit`, with **one** desk ticket:
 the model's own `escalate_to_human` call if it made one, otherwise one the application creates. The rule holds
 even when the model ignores the redirect. Read the outcome from what happened (bookings, tickets, denials), never
-from the reply's wording.
+from the reply's wording. The tests also check the ticket's `reason` in `Backend.escalations`: the one the
+application creates carries the outcome's own reason (`over_limit`, `turn_limit`), and a model-made ticket keeps the
+reason the model gave.
 
 | `Outcome.code` | When |
 |---|---|
@@ -149,6 +154,14 @@ or more than a year after it (a Unix time in **milliseconds** read as seconds la
 value the platform cannot convert (year 10000, `10**20`): `normalise_slots` never raises. The supplier's UK local
 time follows British Summer Time (from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of
 October). `normalise_result` skips a contractor entry that is not an object.
+
+The tests also check these edges. The reference instant itself, and a later time the same day, are kept (only a time
+strictly before it is dropped). An `AVL` code is read in the request's year if that date is not yet past, otherwise
+in the next year, and no further: `AVL-0229-1000` requested on 1 March 2028 is dropped, not moved to 2032. The time
+before the clocks change is GMT and the day they change is BST from 01:00 UTC: local `AVL-0328-0200` is
+`01:00:00Z`, and local `AVL-0328-0159`, an hour that does not exist, is read as GMT (`01:59:00Z`). In October,
+`AVL-1031-0030` (00:30 local on the day the clocks go back) is still BST. Each result entry keeps its keys and gains
+`slots_dropped`: `{"contractor_id", "availability", "slots_dropped"}`, `availability` holding the ISO strings.
 
 ### Step 5 — Write ADR-001
 

@@ -78,6 +78,11 @@ An HTTP 200 is not a success. `response.stop_reason` says how the reply ended:
   others are not). The category is in `response.stop_details.category` (it can be absent: `refusal:unspecified`).
 - anything else: never show the text either.
 
+The tests also check: the `system` parameter equals `system_prompt()` exactly; the first call sends
+`Config.max_tokens` and the regeneration `Config.retry_max_tokens` (read from the config, not hard-coded); the
+regeneration sends the same messages, and the cut text is never sent back as a turn; a reply that is not `answered`
+leaves the history untouched (nothing stored for a cut, empty or failed reply); a refusal costs one call.
+
 ### Step 3 — One retry policy, the SDK's
 
 The SDK already retries `429`, `5xx`, `529`, `408`, `409` and network errors, twice by default, with exponential
@@ -104,6 +109,8 @@ overrides the status: `true` forces a retry, `false` forbids it.
   wins.
 - `Reply.input_tokens`, `output_tokens` and `cost_usd`, from `response.usage` and `PRICES` in `config.py`, summed over
   every call of the reply: a reply cut by `max_tokens` was paid for too.
+- `Reply.model` is the model that answered (`response.model`), and every request carries
+  `output_config={"effort": Config.effort}` and nothing else in `output_config`.
 
 ### The statuses the tests assert
 

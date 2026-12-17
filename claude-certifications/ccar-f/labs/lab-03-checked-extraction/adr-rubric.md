@@ -8,7 +8,7 @@ tells you what a reader who was not there needs.
 | 1 | The context has numbers: the 12 samples, how many came back right with the spike, which fields failed and how often, and the volume (600 a month, the backlog, the 30 hours). | |
 | 2 | It separates what the schema guarantees (shape, absence, a way out of the enum) from what only code can check (sums, VAT, dates, values on the invoice), and names one thing neither checks (the category). | |
 | 3 | The retry policy is stated with its limits: once, with the document, the output and the errors; never for a value the invoice does not show; and what a retry did wrong in your measurement, if anything. | |
-| 4 | The prompt is justified by a measurement: what your v1 changed against the schema alone, in invoices right and in cost. | |
+| 4 | It says where the extraction rules live (schema descriptions, prompt, code) and backs it with a measurement: your v1 against the schema alone, in invoices right and in cost, whichever came out ahead, and what that means for keeping the prompt. | |
 | 5 | Forcing a tool is considered and its failure named (a 400 on Sonnet 5.5), and `output_config.format` is the choice. | |
 | 6 | The model and the API mode are decided with costs per night or per month for each option, and the batch's 24-hour ceiling is set against the 30-hour SLA. | |
 | 7 | The decision can be checked in the code: a reader knows to open `kestrel/invoices.py`, `prompts/extract_v1.txt` and `kestrel/batch.py`. | |

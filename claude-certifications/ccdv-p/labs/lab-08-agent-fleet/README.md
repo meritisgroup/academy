@@ -96,6 +96,25 @@ any agent starts.
   there to answer a prompt: what is not allowed is denied), `--setting-sources project` (the repository's settings,
   not the user's own), `--no-session-persistence`. The brief goes on stdin and names the files the task may change.
 
+The tests also check:
+
+- `plan_waves` returns a list of lists of tasks, each wave in backlog order: `[A, B, C]` with A and B sharing a
+  file, and B and C sharing another, gives `[[A], [B], [C]]`, and an unrelated `D` listed last joins A's wave. The
+  real backlog gives `[[FB-301, FB-302, FB-303], [FB-304]]`.
+- `Fleet(work_dir, config, source=...)`: the repository is `fleet.repo` (`work_dir/repo`, branch `main`, no remote)
+  and the worktrees are `fleet.trees / <task id>`, each on branch `fleet/<task id>`, outside the repository and
+  outside the source folder, which gets no `.git`. A work directory inside a git checkout raises `FleetError`
+  before anything is created in it. `fleet.run` returns one `TaskRun` per task, each with its `wave` (1-based)
+  and a `status`: `merged`, `out_of_scope`, `tests_failed`, `turn_limit` (`over_budget` and `agent_error` for the
+  other failures of `failure_of`), `conflict` or `skipped`. A skipped task has no worktree and its `detail` names
+  the task it waited for (FB-6 names FB-1, and FB-8, which shares a file with FB-6, names FB-6).
+- The agent command has `-p`; `--output-format json`; `--model` set to `Config.fleet_model`; `--max-turns` and
+  `--max-budget-usd` set to the config's values; `--permission-mode dontAsk`; `--setting-sources project`;
+  `--no-session-persistence`; and `--allowedTools` followed by one argument, the tools joined with commas
+  (`Read(./**),Edit(./**),Write(./**),Glob,Grep`, from the `tools` you are given). It has no `Bash` tool, no
+  bare `Read`, `Edit` or `Write`, and nothing named `dangerously` or `bypassPermissions`. The brief on stdin
+  names the files the task may change.
+
 Traps:
 
 - **Worktrees inside the checkout you are working in.** They show up as untracked files in it, and a careless
@@ -129,6 +148,19 @@ An agent's last message says what it did. The fleet checks.
 - **Summary and telemetry.** One line per task (status, turns, cost, duration, tests), the totals, and one JSON line
   per task appended to `fleet-runs.jsonl`: what a dashboard and the next calibration read.
 
+The tests also check:
+
+- `out_of_scope` names the offending file in `detail` (an agent that also rewrote `tests/test_mini.py` while
+  creating its own file); `tests_failed` sets `tests` to `failed`; a `turn_limit` run, half edit included, never
+  reaches main.
+- `merge` leaves no merge commit on main (`git log --merges` is empty). After a `conflict`, main still holds the
+  other commit, the task's worktree has a clean `git status` (the rebase was aborted), and its branch still holds the
+  agent's commit.
+- `TaskRun.turns`, `cost_usd`, `duration_s` (above 0) and `session_id` come from the CLI's JSON (`num_turns`,
+  `total_cost_usd`, `duration_ms`, `session_id`), for an error result too. `summary(runs, wall_s)` is text that
+  has each task's id and status, and the total as `3 of 7 merged`. `fleet.record` writes `fleet-runs.jsonl` in
+  the work directory: one JSON line per task, in run order, each with a `status`.
+
 Traps:
 
 - **Trusting the agent's summary.** It says "done, tests pass" whether or not it ran them.
@@ -160,6 +192,29 @@ words the shell fills in after the hook looked: any `$` or backtick in a `git` o
 (`CMD=push; git $CMD -f`, `git push origin $B`), so are `git -c alias.*` and a refspec with a glob. A `cd` that goes
 home (a bare `cd`, `cd ~`, `cd $HOME`) moves where `rm -r` is resolved. And it fails closed: input that is not JSON,
 not an object, a Bash call without a command, any exception, exits 2.
+
+The tests also check:
+
+- `guard.check(command, cwd, project_dir)` returns a reason (a non-empty string) for a command to block and `None`
+  for one to allow; run as a program, the hook reads `tool_name`, `tool_input.command` and `cwd` from the JSON on
+  stdin, exits 0 for any tool other than `Bash` (`rm -rf ..` through `Edit` passes), and exits 2 with a one-line
+  reason on stderr, never a traceback, to block. Input it cannot use fails closed: empty, not JSON, `null`, a list, a
+  number, no `tool_input`, a `command` that is not text, an unclosed quote, a `cwd` with a NUL character.
+- What must stay allowed, with or without a wrapper: `git status`, `git log ... | head -1`, `git push origin
+  fleet/FB-1`, `git push --dry-run origin fleet/FB-1`, `rm -rf build`, `FOO=1 rm -rf build`, `cd . && rm -rf
+  build`, `cd build && rm -rf ../build`, `env FOO=1 python -m pytest ...`, `time git status`, `timeout 5 ...`,
+  `sudo ls`, `command -v git`, `xargs echo hi`, and `echo $(date)` or `` echo `date` `` (a `$` or backtick only
+  blocks a `git` or `rm` command). A `cd` into a folder inside the tree or `.` keeps `rm -r` resolved in the tree;
+  one to `..`, `-`, `~`, `$HOME`, a variable, a bare `cd`, or a `pushd` or subshell that leaves the tree, does
+  not.
+- Blocked too: `git push` with no branch, `--all`, `--mirror`, a `+` refspec, `-uf`, `bash -c "git push origin
+  master"`, `rm -rf .` and `rm -fr /` (the tree itself and above), `rm -r -f ~/projects`, and `git --config-env`.
+- The exact keys of the settings files: `permissions.deny` of the project holds `Bash(git push *)`, `Bash(rm -rf
+  *)`, `Read(~/.ssh/**)`, `Read(~/.aws/**)` and `Read(~/.azure/**)`, and a `PreToolUse` entry whose `matcher` is
+  `Bash`. The managed file has `permissions.disableBypassPermissionsMode` set to `"disable"`, a non-empty
+  `allowedMcpServers` with `allowManagedMcpServersOnly` `true`, `env.CLAUDE_CODE_ENABLE_TELEMETRY` set to `"1"`, one
+  `PreToolUse` hook whose command ends with `/guard.py` and has no `$CLAUDE_PROJECT_DIR`, and a `permissions.deny`
+  list that holds all the project's rules (it may omit `Bash(git clean *)` and `WebSearch`).
 
 Traps:
 
@@ -197,6 +252,28 @@ checkpoint is saved starts that stage again; it does not stop on "repo already e
 a cost over budget, no change, a change under `tests/` or to what runs the tests (`conftest.py`, `pytest.ini`), a
 change anywhere outside `fernbrook/`, or checks that still fail escalate to `oncall_address` with the reason.
 Otherwise the diff becomes a patch file and a message says where it is. Nothing is pushed, nothing is merged.
+
+The tests also check:
+
+- In `reviews.jsonl`, `human` is `approve` or `request_changes` (the reference: "block" is `request_changes`), and
+  each finding has a `severity` of `high`, `medium` or `low`. `shadow_report(reviews, block_on)` returns a
+  `ShadowReport` whose cells are 8, 12, 2 and 18 for `("high", "medium", "low")`, so precision is 40 %, recall 80 %,
+  false-block rate 40 % and agreement 65 % (the "40 %, 80 %, 40 %, 65 %" above, in that order).
+- `gate_mode(reviews, config)` returns `(mode, reasons)`: with every severity, `advisory` and a reason that contains
+  `false blocks`; with `("high",)` alone on all 40 PRs, `("blocking", [])`; on the first 20 PRs (by `opened`), `advisory`
+  and a reason that contains `20 PRs` (the number compared, against `review_min_prs`).
+- `Responder.handle` returns a `ResponderRun`. `proposed` has a `patch` path, a file that `git apply --check` accepts
+  in the scratch repository `work_dir/<incident id>/repo`, whose main branch is untouched and has no remote; its one
+  message goes to `Config.oncall_address` with `patch` in the subject. An escalation has no patch, its reason is one
+  of `turn_limit` (the CLI ended on `error_max_turns`), `over_budget` (cost above `responder_budget_usd`, even on
+  success), `touched_tests` (a change under `tests/`, to `conftest.py`, `pytest.ini`, or any such file, even
+  next to a good fix: the whole change is held), `out_of_scope` (any other path outside `fernbrook/`, such as
+  `README.md` or `.claude/settings.json`), `tests_failing` or `no_change`, and one message whose subject is
+  exactly `[CI <incident id>] escalated: <reason>`. The command's `--max-turns` is `responder_max_turns` (15), and the
+  brief holds the end of the log.
+- Restarts: the checkpoint is `work_dir/<incident id>/checkpoint.json`. After a crash at the `verify` stage
+  (`fault("verify")`, right after the agent's result is saved) a new `Responder` does not call the agent again;
+  after a crash while notifying, the new one sends the message once. Handling an incident twice sends one message.
 
 Traps:
 

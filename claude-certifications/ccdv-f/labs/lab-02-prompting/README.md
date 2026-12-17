@@ -88,6 +88,11 @@ Work in `starter/`. Run the tests after each step.
 
 - **The trap:** "DO NOT MAKE THINGS UP!!!" is a rule without a reason, shouted. The tests reject any line whose
   letters are all capitals, in `system` or outside the documents.
+- The tests also check: the question is **trimmed** (`"  Hello?  \n"` gives `<question>\nHello?\n</question>`); each
+  document is exactly `<document_content>\n<the file's text>\n</document_content>` with one `<documents>` wrapper;
+  `system` holds no question and no policy text; `v2` is the default version and differs from `v1`; and `system`
+  contains the word "promise" and, **word for word**, three rules: **`only from the policy documents`**, **`exactly this
+  sentence and nothing else`** (step 2) and **`at most 60 words`**.
 
 ### Step 2 — Give a way out
 
@@ -107,7 +112,9 @@ check them.
 - Compare after **normalising**: case, runs of spaces, curly apostrophes, invisible characters (a zero-width space or a
   soft hyphen is dropped), every kind of dash (a hyphen, a non-breaking hyphen and an en dash all read as a space), and
   the ways of writing a price: "45 pounds", "£ 45", "GBP 45", "£45.00" and a non-breaking space all mean "£45". A
-  space **between digits** is not removed: "£4 5" is not "£45".
+  space **between digits** is not removed: "£4 5" is not "£45". The tests also write the pound sign full-width
+  ("￡45") and "45 Pounds" in capitals; both are "£45". The same normalisation applies to the decline sentence:
+  "I can’t find that in our   policies; PRIYA'S team will reply by e-mail." is still the sentence.
 - Compare **whole numbers**, at both ends: "£450", "£45.50" and "£145" do not contain the fact "£45", and "12 years",
   "190 days", "£16" or "16:00" do not contain "2 years", "90 days" or the fact "16" (a digit, a `£`, a `.` or a `,`
   before the fact is a different number).
@@ -115,7 +122,10 @@ check them.
   and "REFUNDABLE_STYLE" are one claim, and "no charges" is not "no charge". A code grader only catches the wordings the
   golden set lists, and it flags a denial like an assertion ("90 days, not a lifetime guarantee" is `invented:lifetime`):
   read what it flags before you trust a red.
-- An empty, missing or non-text answer fails, whatever the slice. An unknown `slice` is a `ValueError`, not a pass.
+- An empty, missing or non-text answer fails, whatever the slice (`None`, a number, a list, bytes: `missing:<first
+  fact>` on an `answerable` case, `should_decline` on a `not_in_policies` case, never an exception). An unknown
+  `slice` is a `ValueError`, not a pass. A claim is matched as a **whole word**: "lifetimes are not mentioned" is not
+  the claim "lifetime".
 - **The trap:** exact string equality (`answer == expected`) fails every right answer worded differently; a bare
   substring test passes "£450" for "£45".
 
@@ -143,7 +153,10 @@ The golden set has 16 cases in two **slices**: 10 `answerable`, 6 `not_in_polici
 
 - **The trap:** a set of answerable questions only, like Hugo's, gives 10/10 to a prompt that invents. The tests run
   v1 against a fake model that invents: **10/10 on `answerable`, 0/6 on `not_in_policies`**. The slice score is the
-  point, not the total.
+  point, not the total. `by_slice` holds both slices, and `failures` lists the failed cases in golden-set order as
+  `(case id, reason)`. `run_eval` sends exactly `build_request(question, version)` (its `system` and `messages`)
+  with the model's `max_tokens` from `answer_max_tokens`, and every request carries `output_config={"effort":
+  Config.effort}`.
 - `PolicyModel` (the class already in `prompting.py`, marked with a TODO) sends the request with
   `Config.answer_max_tokens` (declared in `config.py`, unused so far) and, as in lab 1, returns `""` for any
   `stop_reason` other than `end_turn`: a cut answer is never shown, so it is never graded as an answer either. It adds

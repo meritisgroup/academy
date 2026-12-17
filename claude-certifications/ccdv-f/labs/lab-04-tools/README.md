@@ -101,6 +101,14 @@ crashes the loop (`crashed: PermissionError(...)`), which is step 2.
 Every error message **starts with the tool name** and says what to do next, not what went wrong inside: no stack
 trace, no `Errno`. A taken slot names the next free slots (the `Ledger` already does).
 
+The tests also check: the prefix is the name as received, even when it is empty (`":..."`); the unknown-tool message
+names the tools that exist (`find_slots` among them); a malformed input names the field (`slot_id`, `bike_id`) or the
+word `object`, and never says "unavailable", which is for the locked calendar only; the required fields of each tool
+are the ones in its schema (`find_slots`: `workshop`, `date`; `book_repair`: `slot_id`, `bike_id`, `service`;
+`cancel_booking`: `booking_id`); a malformed call books nothing; and a customer the booking system does not know gives
+an error result, not a `KeyError`. Check the name and the input **before** you ask the policy of step 4: an unknown
+tool is an error result, not a hold.
+
 **The trap:** an exception in a tool kills the conversation and leaves a `tool_use` unanswered. A bare `"Error"` is
 not much better: live, Claude retried a call that only said `Error` once, then gave up. With a message that named
 the next free slots, it looked at the other workshops instead.
@@ -111,13 +119,16 @@ the next free slots, it looked at the other workshops instead.
   `"additionalProperties": False` and every property in `required` (the docs support only `additionalProperties:
   false` on strict schemas, and allow optional parameters, up to 24 across all strict schemas; listing every property
   in `required` is this lab's choice, so that there are none), enums for `workshop` and `service`, and a
-  description that says **when** to use it ("Use it when ..."); `list_bikes` has no input at all.
+  description that says **when** to use it (the test looks for the words "use it", any case: "Use it when ...");
+  `list_bikes` has no input at all. The enums are exactly the module's `WORKSHOPS` and `SERVICES` lists, in that order,
+  and no property of any tool has a name containing `customer` or `account`.
 - `run_tool` passes `session.customer_id` to the `Ledger`; whatever the model put in its input (a `customer_id`
   included) is never read: on **every** tool, `cancel_booking` and `list_bikes` too, and `book_repair`. The tests
   try a `customer_id` on all four.
 - `request(session, messages)`: `max_tokens` from `Config.booking_max_tokens` (declared in `config.py`, unused so
   far), `tools=TOOLS`, **no `tool_choice`** (the default is `auto`), and a system prompt that never asks for an account
-  number and never contains the account id.
+  number and never contains the account id (the test searches the whole request for `LC-2041`). The request's `tools`
+  is `TOOLS` itself.
 
 **The trap:** a rule in the prompt ("only book for the signed-in customer") is not a control. Live, with the account
 in the prompt, Sonnet 5.5 refused to book under Kofi's typed account; with the account asked for in the chat, it
@@ -138,7 +149,11 @@ passed whatever was typed. Code that never reads an identity from the model cann
 In `run_tool`, ask the policy first. On `deny`, return the error `"<name>: there is no booking '<id>' on this customer's
 account"` (an error result, and nothing for staff: someone else's booking and an unknown one must look the same, or
 the answer tells Kofi which of Ruth's ids exist). On `hold`, append an `Approval(tool, tool_input, customer_id)` to
-`self.approvals.items`, do nothing else, and return a result that is **not** an error and says a person will confirm.
+`self.approvals.items`, do nothing else, and return a result that is **not** an error and says a person will confirm
+(it starts with `cancel_booking:` and contains the word "person"; the approval holds the tool name, the model's input
+unchanged and the session's `customer_id`). The deny message is the same for a stranger's booking and an unknown id,
+apart from the id itself (the test swaps one id for the other and compares), and the policy's `deny` queues nothing and
+cancels nothing.
 
 In `book`: at most `Config.max_turns` model calls (8, declared in `config.py`), and the statuses below.
 
@@ -149,6 +164,10 @@ In `book`: at most `Config.max_turns` model calls (8, declared in `config.py`), 
 | `max_turns` calls made and Claude still calling tools | `handed_over` / `turn_limit` |
 | `refusal` or `max_tokens`, even with `tool_use` blocks: **no tool runs** | `handed_over` / `refusal` or `max_tokens` |
 | any other stop reason | `handed_over` / `stop_reason:<reason>` |
+
+`BookingResult.turns` is the number of model calls (the tests compare it to the calls made, with `max_turns` of 1, 3
+and the default 8), and a `pending_approval` is about **this** message: a later message that holds nothing is `done`
+again, with the earlier approval still in the queue once.
 
 **The trap:** a booking id is a claim, not a proof: until the policy has checked whose booking it is, a £15 fee note
 would land in the queue about a stranger's booking. "Fail closed" means the safe answer is the default. A check that cannot read a time, or finds no

@@ -90,6 +90,16 @@ estates in `scope`, no guess), `known_findings`; and `scope`, the estates the qu
 source not spelt exactly as in its partition (`" Inspections-2024"`, a non-breaking hyphen, fullwidth letters, a
 zero-width space), a source read twice in one round, `sources` given as a string.
 
+The tests also check: "Board report for Monday, please." plans all four subagents, "What does the ＲＥＧＵＬＡＴＯＲ
+expect?" plans `guidance` and "sur\u200bvey" still plans `survey`; "Will it rain on Monday?" is a `ValueError`. In a
+brief, `objective` contains the question, `output_format` names `source_id` and `locations`, `boundaries` names the
+subagent's first source and the estates in scope, and `known_findings` defaults to `()`. `scope` is set only for the
+subagents whose records belong to an estate (`PER_ESTATE`): `guidance` has `()`, the inspections subagent of the board
+report has all three estates, the survey subagent of Q-02 (Millbrook) has `("Millbrook",)`.
+`check_briefs` also refuses a `sources` that is `None`, empty or holds `None`, a `known_findings` that is `None`, a
+`subagent` that is not one of the four, an item that is not a `Brief`, and Ravi's pair (`inspections-2024` with
+`repair-logs`); it accepts the four briefs of the board report, which partition the four sources.
+
 The trap: Ravi gave the inspections subagent the repair logs "to cross-check". Two subagents on one source is
 duplicated work and two answers to merge.
 
@@ -116,6 +126,17 @@ the records **only**, and on failure:
 A failure carries `type`, `query`, `attempts`, `partial_results` (findings from the records the source returned
 before it failed: read them) and `alternatives`. The trap: a timeout reported as "no findings".
 
+The tests also check: the dispatch is **one** request, with the tools `research_<name>` in plan order; a response with
+no tool call, or a call without `objective`, leaves that subagent on `DEFAULT_OBJECTIVES`. `attempts` is 2 after one
+local retry, 1 when none is allowed, 0 for an objective that cannot be run; `query` contains the objective;
+`alternatives` is not empty. An API failure is retried locally after the SDK's own two retries (6 requests for one
+subagent). Text that is not JSON, JSON without `findings`, and `stop_reason` `max_tokens` are each `bad_output` after a
+single request. The brief the subagent receives must print the scope as a line `Estates in scope: Millbrook` (Ravi's
+`render_brief` does not), and holds only the records of those estates and of its own sources. A question that needs one
+subagent costs 3 calls (dispatch, subagent, narrative), and the failure of one subagent leaves the others' findings.
+The partial records of a failed source are read once after the last attempt, and the findings checked and kept in
+`Report.findings`.
+
 ### Step 3 — Findings keep their sources; conflicts stay side by side
 
 Write `check_findings(items, brief, records) -> (findings, dropped)`: a finding is kept only if its `source_id` is
@@ -138,8 +159,23 @@ Rewrite `synthesise(results, question, plan_names) -> Report` with three section
   `failed/<type>` (nothing came back: not the same as nothing found), `partial/<type>`, `failed/not_run`; the
   count of dropped findings in `detail`.
 
-The narrative call gets the whole report as JSON with `NARRATIVE_PROMPT`: both figures, each with its source and
-date, and what the coverage notes say is missing.
+The narrative call gets the whole report as JSON with `NARRATIVE_PROMPT` as its system prompt: both figures, each with
+its source and date, and what the coverage notes say is missing.
+
+The tests also check, for `check_findings`: it returns `Finding` objects whose `source_id` is the brief's spelling
+(trimmed, case folded), `locations` a tuple, and `dropped` one reason string per dropped finding; `items` that is not a
+list, an item that is not an object, an empty or missing `claim`, and `locations` that is empty, `None` or a string are
+all dropped; **every** id must be among the records given. The date comes from the record: `fieldwork` for the survey
+(`2025-06`), the inspection's date for the inspections (`2024-06-17`). Numbers are compared as numbers (`15 %`, `15%`,
+`15.0 %` and `6 of 40` are all stated by the Eastmoor record; `99 %`, `150 %` and `15 % and 41` are not; survey `55 of
+230` and `230` are, `55 of 231` is not; so for the comment tally `17` and the Stonefield count `43`), and a `figure` of
+`None` is kept. An `estate` of `all`, or one that is not an estate name, is not a contradiction: the record's estate
+replaces it; only a different named estate drops the finding. A kept finding with no stated figure to check
+(`open_jobs` from job rows) stays. In the report: a dropped finding is counted in its note's `detail` as `1 finding(s)
+dropped` (the status stays `covered`); only percentages are compared for conflicts (`24 %` and `55 of 230` from one
+source are no conflict, nor `31 %` and `31.00%`); the same figure from two sources is corroboration: both findings stay
+and there is no conflict; each `values` entry has `figure`, `source_id`, `locations` and `date`; a failed note says
+`not the same as finding nothing` in its `detail`; a subagent planned but with no result is `failed/not_run`.
 
 ### Step 4 — One targeted follow-up per gap
 
@@ -148,6 +184,14 @@ names none) that a per-estate subagent did not cover **because of a transient fa
 gap, scoped to the missing estates only, with the subagent's findings in `known_findings`. None when the failure
 is not transient (a retry does not grant a permission), or when the follow-up would repeat the query that already
 failed twice. The coordinator runs `gap_check` once: a follow-up is never followed up.
+
+The tests also check: `gap_check` reads the estates a subagent covered from `report.findings` (by `subagent`), not from
+`partial_results`, and returns `Brief` objects. After a partial timeout of the inspections (Eastmoor and Stonefield
+read, Millbrook missing) the store is asked three times: all three estates twice, then `("Millbrook",)`; the brief's
+`known_findings` holds the claims already read (one mentions Eastmoor); the new findings join the old ones, and the
+note becomes `covered` with `follow-up` in its `detail`. If the follow-up fails too the note is `partial/timeout`, there
+is still exactly one follow-up and 4 fetches in all. A question about Millbrook and Stonefield with Eastmoor and
+Stonefield read has one gap, Millbrook (Eastmoor was not asked about).
 
 ### Step 5 — Write ADR-005
 

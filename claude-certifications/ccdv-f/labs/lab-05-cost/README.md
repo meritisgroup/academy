@@ -31,7 +31,7 @@ Odile's question: "What will a month cost, and what do we actually need to pay f
 
 ```bash
 cd claude-certifications/ccdv-f              # from the root of the cloned repository
-uv run pytest labs/lab-05-cost/starter      # 280 passed, 61 failed: your to-do list
+uv run pytest labs/lab-05-cost/starter      # 280 passed, 62 failed: your to-do list
 ```
 
 ```powershell
@@ -80,12 +80,16 @@ same field names:
 | `batch=True` | everything × 0.5 (`BATCH_DISCOUNT`): the multipliers stack |
 
 A field that is absent or `None` counts 0. A model with no price raises `ValueError`: lab 1's `cost_usd` returned 0,
-which is how a bill grows unseen. `monthly_forecast(costs, per_day, days=30)` is the mean of the measured costs ×
+which is how a bill grows unseen. The model name is matched exactly: `claude-sonnet-5`, `Claude-Sonnet-5-5`, a name
+with a trailing space and `""` all raise. The tests price all three models in `config.py` (Sonnet 5.5, Haiku 5.5 and
+Opus 5.5), one field at a time. If the 5m/1h split adds up to **less** than `cache_creation_input_tokens` (an all-zero
+split, say), the missing part is still a write: price the whole total, never less. A 1-hour write in a batch is half
+of twice the input price. `monthly_forecast(costs, per_day, days=30)` is the mean of the measured costs ×
 calls per day × days; no measured cost raises `ValueError`.
 
 Then make every cost the package reports go through `cost_of(response.usage, response.model)`: `DeskAssistant`
-(`_call`), `PolicyModel`, `Triager.read` (with `batch=batch`) and `BookingAssistant.book`. They still use lab 1's
-`cost_usd`, which `config.py` keeps for the starter only.
+(`_call`), `PolicyModel`, `Triager.read` (with `batch=batch`) and `BookingAssistant.book`, and the streamed reply of step 5, whose cost must include the cache read too. They still use
+lab 1's `cost_usd`, which `config.py` keeps for the starter only.
 
 **The trap:** `input_tokens` is the uncached remainder only. The whole prompt is `input_tokens +
 cache_creation_input_tokens + cache_read_input_tokens`. The step 1 tests are then green (the totals depend on the version of this lab: watch the failures fall).
@@ -98,7 +102,8 @@ lowest **measured cost per case** whose score on **every** slice is at least `th
 0.8, declared in `config.py` and unused so far). The slices to pass are all the slices measured for that task: a
 slice missing from a model's run, or with no case, does not pass. No model passes: `None`, and a person reads the
 failures. A task with **no slice at all** passes nothing either ("every slice passes" is true of no slice, and would
-pick the cheapest model on no evidence), and `passed > total` is a `ValueError`: a wrong number is not a pass. A run
+pick the cheapest model on no evidence), and `passed > total` or a negative count is a `ValueError`: a wrong number is
+not a pass. A score exactly at the threshold passes; a threshold of 0 still needs a slice with cases. A run
 with no case is never the cheapest, and a tie goes to the smaller model name.
 
 **The trap:** an average hides a slice. Haiku's 14 out of 16 on the golden set is 88 %; its `answerable` slice is
@@ -112,6 +117,12 @@ Rewrite `build_cached_request(question, now)`:
 - the user turn is a list of two text blocks: the `<documents>` of v2 (every policy) with
   `"cache_control": {"type": "ephemeral"}`, then `<today>Monday 22 March 2027</today>` and the `<question>`, last;
 - one breakpoint, no top-level `cache_control`.
+
+The tests also check: the breakpoint is exactly `{"type": "ephemeral"}` (5 minutes, no `ttl`), on the **first** block of
+the user turn, which holds every policy and no `<question>`; the second block is
+`<today>Monday 22 March 2027</today>`, a blank line, then `<question>`, the question and `</question>` on their own
+lines, and it ends the turn: the weekday and date only, no time of day. Apart from the `<today>` line and line breaks,
+the text of the request is what lab 2's v2 sends for the same question.
 
 The cached prefix (the system prompt and the policies: about 3,500 tokens; `count_tokens` on Sonnet 5.5 says 3,511
 for the whole request, and the first call's cache write says 3,507: the difference is the few tokens after the breakpoint) is then the same
@@ -140,7 +151,9 @@ In `nightly.py`:
 | no result at all for an e-mail | the e-mail id in `resubmit` |
 | a `custom_id` that was not sent, or one that comes back twice | ignored (the second is not routed or billed again) |
 
-`resubmit` lists the ids in the order of `emails`. With `emails=None`, `collect` reads the **whole inbox**: any e-mail
+While the batch is `in_progress`, `collect` does not ask for the results. The report's `cost_usd` is the sum of the
+succeeded results at the **batch** price (half), each counted once, and `submit` makes no live call. `resubmit`
+lists the ids in the order of `emails`. With `emails=None`, `collect` reads the **whole inbox**: any e-mail
 that was not in your batch then shows up in `resubmit`, so pass the list you submitted. `Triager.read` and `Triager.settle` are lab 3's `triage` and
 `process` split in two (given): a succeeded result is a whole `Message`, and a refusal or a cut reply in it is still
 never parsed.
@@ -162,6 +175,10 @@ the n-th e-mail.
 | an `error` event after HTTP 200 (raised while you iterate: an `APIStatusError` whose `status_code` is 200) | `retry_later` / `stream_error` | no text, no history |
 | an error before the stream starts (429, 529...) | lab 1's statuses: the SDK has retried it | no text, no history |
 
+`on_text` is optional (a call without it must work). The request carries `stream=True`, one HTTP call, and a failed
+stream still gives `Reply.request_id` (from `stream.request_id`). After a failed stream the history is as it was, so the
+next request holds only the new message. A 529 before the stream starts is retried by the SDK, then answered normally.
+
 What `on_text` received is a draft for the screen; the `Reply` decides whether it was an answer. A stream that fails
 after the 200 does not report the tokens it had already produced (they were billed, and nothing here counts them).
 
@@ -172,7 +189,7 @@ neither a `RateLimitError` nor an `InternalServerError`: lab 1's last branch wou
 ### Check
 
 ```bash
-uv run pytest labs/lab-05-cost/starter              # 341 passed
+uv run pytest labs/lab-05-cost/starter              # 342 passed
 uv run pytest -m live labs/lab-05-cost/starter -k lab05   # live: needs ANTHROPIC_API_KEY, about 1 cent
 cd labs/lab-05-cost/starter
 uv run python -m larkspur models                    # offline: the recorded comparison and the choice

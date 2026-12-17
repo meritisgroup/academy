@@ -71,6 +71,17 @@ queries pass. A labelled set is a regression test, not a training set; when a re
 add it to the file. Note also that precision@2 has a ceiling below 1: a query with one relevant,
 one-section article can only score 0.5.
 
+The tests also check:
+
+- `evaluate(search, queries, k)` takes a function from a query to a ranked list of article names, and queries
+  as `{"query": ..., "relevant": [...]}`; it returns `(precision, recall)`, averaged over the queries. Only the
+  first k names count, and precision divides by k, not by the number of hits.
+- `chunk_article(name, text)` returns chunks with `.article`, `.title` (the `#` title, `Customs holds`),
+  `.heading` and `.passages`. For `customs-holds` the headings are, in order, `""`, `Documents customs may ask
+  for` and `Who does what`, and the first section has 3 passages, one per bullet.
+- `search(query, k)` returns the k best chunks, best first, each with `.article`; `customs paperwork` must
+  bring a `customs-holds` chunk.
+
 ### Step 2 — Give Claude sources it can cite
 
 A tool result can carry `search_result` blocks instead of a string. With
@@ -96,6 +107,13 @@ Three pieces of wiring the tests exercise but this README does not repeat: the a
 the final response into `Result.citations` (sources in order, without duplicates), and ask
 `is_grounded(reply, citations)` before sending (step 3).
 
+The shapes the tests assert. `run_tool` returns `(content, is_error)`; for `search_kb` and `lookup_customer`
+`content` is a list of blocks `{"type": "search_result", "source": ..., "citations": {"enabled": True},
+"content": [{"type": "text", "text": ...}, ...]}`. A knowledge-base `source` starts with `kb/`; the account
+record's `source` is exactly `account/<account id>` (`account/ACC-1001`) and one of its text blocks holds the ETA
+(`2026-12-19`). `Result.citations` is a list of those `source` strings, and the agent sends the list of blocks
+back unchanged as the `content` of the `tool_result`.
+
 ### Step 3 — Never send a promise that cites nothing
 
 Write the gate in `grounding.py` and call it before the reply goes out:
@@ -105,6 +123,12 @@ Write the gate in `grounding.py` and call it before the reply goes out:
   not three). Strip identifiers first: `SHP-55012` states nothing.
 - A reply that makes a claim and has **no citation at all** is not sent: `escalated / ungrounded`,
   and the draft stays on the `Result` for the human who takes the ticket.
+
+`claims(reply)` returns the markers as written, in order of appearance: for "It costs 150 EUR, due on 19
+December 2026. Ref SHP-55012." it returns `["150", "19", "December", "2026"]` (not `EUR`, nothing from the
+identifier). The tests hold back "arrives by tomorrow", "We will credit 15 % ...", "arrives on 19 December" and
+"within 5 business days" when nothing is cited, and let through a reply with no marker even though it quotes
+`SHP-55012`. A held reply sends nothing to the customer.
 
 Know its limits. It does not check that the citation supports the claim, and one citation lets
 every other sentence through. Spelled-out numbers ("in two days", "next week") are not detected:
@@ -131,6 +155,18 @@ customs hold. The coarse rule catches what Friday produced: replies that ground 
 - Wire it in: `SupportAgent` asks `PromptRouter.version_for` per ticket and sends
   `load_prompt(version)` as the system prompt, instead of the `SYSTEM` constant.
 - Record `Result.prompt_version`: lab 3 compares cohorts on it.
+
+The tests also check:
+
+- The versions are named by `Config.prompt_stable` (`v1`) and `Config.prompt_candidate` (`v2`); the request's
+  `system` is exactly `load_prompt(version)`. Over 2,000 accounts the candidate share is within 3 points of 0,
+  10, 50 and 100 %, and a run in another process (another `PYTHONHASHSEED`) gives the same versions.
+- When `rollout_file` is set, its `rollout_percent` replaces `Config.rollout_percent`; when it is `None`,
+  the config alone decides.
+- Wrong shapes that mean stable, beyond the examples above: a JSON list, a string, a `rollout_percent` of
+  `50.5`, `true` or `null`, and a `kill_switch` that is not a boolean (`"no"`, `null`). A well-formed file is
+  honoured again as soon as it is fixed, with no restart, and a ticket never raises on a bad file.
+- `prompts/v2.md` must not contain `TODO`, must differ from `v1.md`, and must contain the word "cite".
 
 ### Check
 

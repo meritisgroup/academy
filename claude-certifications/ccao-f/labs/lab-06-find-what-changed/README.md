@@ -35,7 +35,7 @@ rule, have no swing at all.
   shortcut, not the lab 3 skill): create a project named "Plant Doctor replies", paste
   [lab 3's instructions](../lab-03-project-setup/solution/instructions-v2.md) and upload the
   knowledge of [lab 3's knowledge list](../lab-03-project-setup/solution/knowledge-list.md) (the
-  four care guides, RP-2026, the handbook with its three edits). Free accounts have 5 projects.
+  four care guides, RP-2026, the handbook with its four edits). Free accounts have 5 projects.
 - **Your own account-wide Instructions, saved.** Open Settings, then "Your Claude" (or "Account"
   in the older layout), and copy whatever is under "Instructions" into a note: step 2 replaces
   it for an hour, and the last step puts it back.
@@ -75,7 +75,8 @@ or more connectors active, leaves more room in the chat.
 Read `tickets.md` and its change log. For each ticket, write five things: what changed just
 before it started, the cause, the owner (the person who raised it, the workspace Owner, the
 Google Workspace admin, the vendor of a server, or nobody), the next gesture, and for each
-escalation the symptom and the exact error text. Check every cause in the help centre (allow about an
+escalation the symptom and the exact error text, when it started and how many people are affected. Say
+whether "sign out and start a new chat" would fix any of the eight. Check every cause in the help centre (allow about an
 hour: each ticket needs one or two of the eight articles below, and only the passage that names
 its symptom): [Google Workspace connectors](https://support.claude.com/en/articles/10166901),
 [custom connectors](https://support.claude.com/en/articles/11175166),
@@ -100,7 +101,7 @@ Instructions are a person's own setting. The clue is in her ticket: only her cha
 
 In your Plant Doctor project, replace the instructions with `project-instructions.md` (the only
 change from lab 3 is the table rule). Then put Priya's text from `account-instructions.md` in
-**your** account-wide Instructions. Run R1 to R5 in a new chat each inside the project, then R1
+**your** account-wide Instructions. Run R1 to R5 (with or without lab 3's date line: only the shape matters here) in a new chat each inside the project, then R1
 and R4 once more. Fill rows 1 to 7 of `format-log.md`: the shape of each reply (table, bullets,
 paragraphs), and any note Claude writes to you outside the customer reply.
 

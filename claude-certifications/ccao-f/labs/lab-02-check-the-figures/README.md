@@ -69,7 +69,9 @@ on a file you upload, instead of reading the numbers.
 In a new chat, upload `sales-q1.csv` and ask for the net sales per centre for Q1 and the chain
 total, **computed with code**, with the code and the number of rows read. Compare with the
 draft. Then upload `z-reports-q1.csv` in the same chat and ask Claude to compare, centre by
-centre and week by week. Fill the reconciliation table of the claim sheet: which centre
+centre and week by week. Last, upload `q1-2026-by-centre.csv` and ask, with code, for each
+centre's growth on last year with the formula of step 2, (this year − last year) / last year,
+from the figure the Z-reports support. Fill the reconciliation table of the claim sheet: which centre
 differs, by how much, which week, and why.
 
 **The trap:** trusting the first clean answer. On the API, Claude noticed the 28 duplicated rows

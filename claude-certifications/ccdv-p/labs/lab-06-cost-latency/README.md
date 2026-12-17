@@ -114,11 +114,30 @@ Traps:
 - **A model nobody priced.** `cost_usd` returns 0 for a model id it does not know, so a typo in
   `FERNBROOK_MODEL` (or a new model) turns the whole bill into zeros. Log a warning, once per model.
 
+The tests also check:
+
+- The prefix compared between two tickets is the model, the `tools` and the `system` blocks, with
+  `cache_control` removed. `system` is a list of text blocks whose last block carries `{"type": "ephemeral"}`
+  (with `Config.cache_ttl`; `None` means no marker at all), the request has the top-level `cache_control` too,
+  and at most 4 markers in all. The user message carries the text `Current time`; the system prompt does not.
+  `SupportAgent` takes a `now` function (a `datetime`) for that line, and a `clock` for latencies.
+- `cost_usd(model, input, output, cache_read=, cache_write_5m=, cache_write_1h=, batch=)` takes token counts
+  in those keyword names. Haiku 5.5's second rate card applies to the whole call, so 1,000 input and 120,000
+  cache-read tokens cost `1000 x $0.50 + 120000 x $0.05` per million, plus the output at $2.50. `batch=True`
+  halves the total.
+- An unknown model costs 0 and logs a warning on the `fernbrook` logger that names the model.
+- The agent prices what `usage` reports: `cache_read_input_tokens`, and the writes split by TTL in
+  `usage.cache_creation` (`ephemeral_5m_input_tokens`, `ephemeral_1h_input_tokens`); `Result` exposes
+  `cache_read_input_tokens` and `cache_creation_input_tokens`.
+
 ### Step 2 — Cost per resolved ticket, routing, and the nightly batch
 
 Finance asked per **resolved** ticket. A ticket that is escalated, retried or cascaded costs money and resolves
 nothing; "resolved" here is lab 4's definition: the reply went out and passed the golden graders. Write
-`Spend.per_resolved` and `forecast(per_ticket, tickets_per_day, days, nightly)`.
+`Spend.per_resolved` (all spend divided by `resolved`) and `forecast(per_ticket_usd, tickets_per_day=4000,
+days=30, nightly_usd=0.0)`: `nightly_usd` is what the nightly job costs per night, so it is added once per
+day. The tests expect `forecast(0.011, tickets_per_day=4000, days=30)` to be 1,320.0, and 1,321.5 with
+`nightly_usd=0.05`.
 
 Then try a cheaper model, in two ways, and keep the one the numbers support:
 
@@ -135,6 +154,29 @@ Then try a cheaper model, in two ways, and keep the one the numbers support:
 Last, the nightly digest of the week's escalated tickets for the support leads: nobody waits for it, so it goes to
 the Message Batches API, at half price. Write `batch_requests` (one request per ticket, `custom_id` = ticket id),
 `wait` (poll `processing_status` with a sleep, give up after a timeout without cancelling) and `collect`.
+
+The tests also check:
+
+- The triage request has `model` set to the triage model and `output_config.format.type` `json_schema`
+  (the schema of `TRIAGE_SCHEMA`), and no `tool_choice`. `Result.route` is `simple` or `complex`. On the simple
+  route, every call of the ticket (including its tool turns) uses the model and effort of `Config.simple_route`,
+  a `(model, effort)` pair. A refusal, text that is not JSON, or an API error from the triage means `complex`,
+  and the ticket goes to the primary model.
+- After a cascade, `Result.cascaded` is true, `Result.model` is the strong model, the requests are cheap,
+  cheap, strong, and `Result.cost_usd` is the sum of the triage, the failed attempt and the strong attempt (all
+  priced from their own usage). The customer gets one e-mail. A refusal on the cheap route ends the ticket as
+  `escalated / refusal:cyber` after two calls; an attempt that already sent an e-mail and then fails as
+  `ungrounded` stays `escalated / ungrounded`, with `cascaded` false and one e-mail in the outbox.
+- With the triage on and the circuit open, a ticket makes no call at all, and a spend limit hit by the triage
+  gives `halted / spend_limit` after that single call, then no call for the next ticket.
+- The nightly batch: each request is `{"custom_id": <ticket id>, "params": {...}}` in the order of the
+  escalations, with `params["model"]` the model of `Config.summary_model`. `wait(client, batch_id, sleep=...,
+  interval_s=..., timeout_s=...)` polls with `batches.retrieve` and calls `sleep(interval_s)` between polls; the
+  tests pass a `sleep` that does not wait, so count the time you slept, not the wall clock, to give up
+  (`False`) after `timeout_s`. `collect` returns a `Digest`: `summaries` maps an id to the text of its message,
+  `for_human` maps an id to the stop reason (`{"T-2104": "refusal"}`) of a `succeeded` result that ended
+  otherwise than normally, `resubmit` lists `errored`, `expired` and `canceled` ids and every expected id missing
+  from the results, and `cost_usd` is the cost of all the messages at batch prices (half).
 
 Traps:
 
@@ -163,6 +205,19 @@ the ticket is done (`latency_s`). Then shorten the first:
 - The model already asks for both lookups in **one turn** when it needs both (two `tool_use` blocks in one
   response): keep the tools independent so it can, and run them before the next call.
 
+The tests also check:
+
+- Every request has `stream=True`. `on_text` receives the text deltas of the reply as they come, at least two
+  of them, and their concatenation is exactly `Result.reply`. `first_text_s` is measured with the injected
+  `clock` and is greater than 0 and smaller than `latency_s`.
+- Prefetch: the first user message holds a `search_result` block with source `account/ACC-1005` for ticket
+  `T-1006` and one whose source starts with `kb/customs-holds`, both with `citations` enabled; with them, the
+  ticket is answered in a single call, and `Result.kb_articles` includes `customs-holds`.
+- The prefetch goes through the policy: the audit has a `lookup_customer` event then a `search_kb` event,
+  both `allow` (events whose tool is `reply` aside), and with a `lookup_customer` cap of 1 the model's own
+  lookup is then refused (`is_error` true).
+- A draft held back as `ungrounded` was still streamed to `on_text`, and nothing is sent to the customer.
+
 Traps:
 
 - **Streaming a draft the gate will hold back.** The support agent sees the draft as it is written; the customer
@@ -184,6 +239,15 @@ A follow-up resends the whole thread. Let the server trim it: context editing (b
 input passes `trigger`, keeps the last `keep` tool uses, and skips a clear that would free less than
 `clear_at_least`. The response says what it cleared (`context_management.applied_edits`). Use `client.beta.messages`
 for those calls, streaming included.
+
+The tests also check, on a follow-up (`handle(message, opening.transcript)`, where `Result.transcript` is the
+thread so far as a list of messages): the request holds the transcript unchanged plus the new user message (5
+messages for a 4-message transcript), without a `search_result` block in the new message; its
+`context_management` is one edit of type `clear_tool_uses_20250919`, whose `trigger`, `keep` and `clear_at_least`
+objects (each with its `type` and a `value`) carry `Config.clear_tool_results_at`, `Config.keep_tool_uses` and
+`Config.clear_at_least`; the `anthropic-beta` header contains `context-management-2025-06-27`; the last system
+block keeps its `cache_control`; and `Result.cleared_input_tokens` is the `cleared_input_tokens` of the edits in
+the response's `context_management.applied_edits`.
 
 Check what your SDK and your models support before you choose: the Models API (`client.models.retrieve`, a live
 call, free) lists `context_management` and `effort` capabilities per model. To count a prefix against the minimum,

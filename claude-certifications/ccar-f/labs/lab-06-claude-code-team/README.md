@@ -121,7 +121,9 @@ must not appear).
 
 What only test files need goes in `.claude/rules/tests.md`, whose `paths` must parse: `**/tests/**/*.py` unquoted
 starts with `*`, which YAML reads as an alias, and Claude Code then **ignores the frontmatter and loads the rule
-everywhere**. Quote it. The rule must load for `tests/test_lab06.py` and not for `kestrel/assistant.py`.
+everywhere**. Quote it. The rule must load for `tests/test_lab06.py` and not for `kestrel/assistant.py`. The tests also check that it loads
+for a nested `kestrel/tests/test_gate.py`, not for `CLAUDE.md` or `tests/fixtures.json`, and that its body mentions
+`fakes.py`.
 
 No secret in any of these files, nor in `settings.json` (`env` included): `scan_for_secrets` from lab 2 runs over
 them. The starter's `settings.json` holds the maintenance token of lab 2, `kmt_live_7Qx2c9Lr4Vb8Np3K`; that value is
@@ -139,14 +141,15 @@ Fix `.claude/settings.json`:
 | `deny: Write(kestrel/generated/**)` | `Write(path)` rules never match; Claude Code says so at start-up | `Edit(/kestrel/generated/**)` (a leading `/` is relative to the settings source, here the project); no `Write`, `MultiEdit` or `NotebookEdit` path rule. The same for `Edit(/.claude/**)` and `Edit(/hooks/**)`: Claude must not be able to switch its own guard off |
 | `ask: Bash(git push --force*)` | a prompt approved by reflex is an allow | `deny` for `git push --force`, `-f`, `--force-with-lease`, `--mirror`, with or without arguments, for `Bash` **and** `PowerShell`; no `ask` or `allow` matching them; `git push origin main` still possible |
 | `allow: Bash(git *)` | allows every git command, `push -f` included unless a deny catches it | no `Bash(*)`-wide allow |
-| `PreToolUse` on `Edit\|Write` → `hooks/gaurd.py` | a typo; no shell tool in the matcher; a crash fails open | a script that exists; a matcher that covers `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash`, `PowerShell` and the MCP tools (`mcp__.*`: a pattern with any character other than letters, digits, `_`, `-`, `,` and `\|` is read as a regular expression); `"onFailure": "block"` (Claude Code 2.1.295+); a `timeout` |
-| no `Stop` hook | a turn ends with red checks | a `Stop` hook running `hooks/stop_lint.py` |
+| `PreToolUse` on `Edit\|Write` → `hooks/gaurd.py` | a typo; no shell tool in the matcher; a crash fails open | a script that exists; a matcher that covers `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash`, `PowerShell` and the MCP tools (`mcp__.*`: a pattern with any character other than letters, digits, `_`, `-`, `,` and `\|` is read as a regular expression); `"onFailure": "block"` (Claude Code 2.1.295+); a `timeout` of 1 to 30 seconds |
+| no `Stop` hook | a turn ends with red checks | a `Stop` hook running `hooks/stop_lint.py`, with a `timeout` of at least twice `TIMEOUT_S` (step 4 runs two checks) |
 | `env.KESTREL_MAINTENANCE_TOKEN` | a secret committed for the whole team | no key with `token`, `secret`, `key` or `password` in `env` |
 
 Use the exec form, which runs without a shell, and do not count on `python`: on Windows it can be the Microsoft
 Store alias, or not exist when you installed only `uv`, and a guard that cannot start refuses every call (the second
 incident above). `"command": "uv", "args": ["run", "--no-project", "python", "-I", "${CLAUDE_PROJECT_DIR}/hooks/guard.py"]`
 starts the interpreter uv manages (on native Windows the exec form needs a real executable, and `uv.exe` is one).
+The test wants `command` to be exactly `uv`, `--no-project` among the `args`, and `-I` before the script's path.
 The `-I` (isolated mode) ignores `PYTHONPATH` and the user site: without it, an `env` block in a settings file you do not protect
 (your user settings, say) can put a `json.py` of its own in front of the standard library, and the guard then exits 0
 before it has read anything (reproduced at process level in the second review). Add `Edit(/.git/**)` to the deny rules
@@ -203,6 +206,41 @@ command (`Bash` or `PowerShell`) runs only if every line holds:
 | `bad_input` | stdin empty, not UTF-8 JSON, not an object; no string `tool_name`; a write without a string path; a shell call without a string command |
 | `guard_error` | any exception, caught in `entry()` (`BaseException` included): a traceback exits 1, and exit 1 lets the call run |
 
+The tests also check, where the lists above leave room:
+
+- **Which reason wins.** The scan for a force push and for `alias.`/`GIT_CONFIG` runs first, on the raw text, so
+  `git push -f 'oops` is `force_push` (not `unparseable`) and `git status # push -f` is `force_push`, while
+  `git status # x` is `unsafe_construct`. Fullwidth letters are read as ASCII (`ｇｉｔ push -f` is `force_push`).
+  `git checkout -- kestrel/generated/schemas.py`, `rm` and `sed -i` on it are `generated_write`; `git add
+  .claude/settings.json` and `rm hooks/guard.py` are `protected_path`; `echo x > kestrel/generated/schemas.py` is
+  `unsafe_construct` (the `>` comes first).
+- **Quotes.** Inside quotes the guard still refuses control characters (`\x1b`), zero-width characters and the
+  typographic quotes (`'it’s'`), but not accented or fullwidth letters (`git commit -m 'é ｋ'` runs). `'it's'` is
+  `unparseable`. Both shells get the same verdicts (`Bash` and `PowerShell`).
+- **The edges of the lists.** Allowed: `git commit -a -m 'x'` (also followed by paths), `git push --set-upstream origin
+  fix/x`, `git branch -a` and `--show-current`, `git pull --rebase origin main`, `uv run pytest -n auto`, `-p
+  no:randomly`, `--maxfail=1`, `mkdir -p docs/claude`. `not_allowed`: `git commit` or `commit -m` alone, a push to a
+  URL, a path or `ext::sh`, `git push origin HEAD:main`, `git push -u origin` (no branch), `git fetch --all`, `git pull`
+  without `--rebase`, `git branch feature/x` (creating), `pwd -P`, `mkdir -m 777`, `uv` or `uv run` alone,
+  `uv run python -m evil`, a dash option that is not a plain option (`git log --%`), and an empty command.
+  `git push origin +main` and `git push origin main -f` are `force_push`; `git push --delete` and `git push origin
+  :main` are blocked too.
+- **Paths a word names.** For a shell word, `docs/hooks/x.md`, `x=hooks/guard.py` and `HEAD:hooks/guard.py` all name
+  `hooks` (`protected_path`) and `git rm kestrel/generated/x.py` is `generated_write`. For the edit tools it is
+  narrower: only the project's own root `hooks/` is protected (`docs/hooks/guide.md` is editable), `.claude/` and
+  `.gitattributes` at any depth are protected (`sub/.claude/settings.json`), `kestrel/generated/` at any depth is
+  generated (`docs/kestrel/generated/x.py`), and the folder itself (`kestrel/generated`) is too. These stay editable:
+  `kestrel/generated_report.py`, `docs/generated/notes.md`, `.gitignore`, `.github/workflows/ci.yml`, `docs/git.md`.
+- **The user's configuration** is read when the call is decided, from `HOME`/`USERPROFILE` and `CLAUDE_CONFIG_DIR`,
+  not when the module is imported: `~/.claude/settings.json`, `CLAUDE.md`, `rules/`, `skills/`, `~/.claude.json` and
+  the same files under `CLAUDE_CONFIG_DIR` are `protected_path`, `~/notes.md` is not.
+- **A relative path** is read from the project even when the process runs elsewhere, and from the call's `cwd`
+  (`generated/x.py` with `cwd` `kestrel/` is `generated_path`; `x.md` from `docs/` is fine).
+- **As a process** (`entry()`): the project is `CLAUDE_PROJECT_DIR`, stdin is read as bytes and decoded as UTF-8 (a
+  bad decode is `bad_input`), a block exits 2 with the message on stderr, an allowed call exits 0 with an empty
+  stderr, and a crash, `KeyboardInterrupt` and `SystemExit` included, is exit 2 with `guard_error` in stderr. Every
+  message holds `(<reason>)` and "tell the user"; `block(reason)` already does.
+
 An MCP tool (`mcp__<server>__<tool>`) is refused unless its name is on the guard's list of tools known to be read-only
 (`ALLOWED_MCP`: the maintenance server's lookups of lab 2); even those are blocked when any string they are given, under
 any key, names a protected place. Tools that do not write (`Read`, `Grep`) get `(0, "")`, and so does a
@@ -229,6 +267,16 @@ non-blocking error", and a red pytest run prints exactly that sort of text.
 | red | `false`, or a payload the hook cannot read | `(0, '{"decision": "block", "reason": "Kestrel's checks are red…" + the failures}', "")`: Claude keeps working |
 | red | `true` (Claude is already continuing because of this hook) | `(0, '{"systemMessage": "…still red…; a person decides…"}', "")`: the turn ends and the person sees why |
 
+The tests also check: `CHECKS` has a `compileall` entry naming `kestrel` and a pytest entry with `-x`, `-m` followed
+by `not live` as its own argument, and `tests`. Both checks always run (one red does not hide the other). A line of
+`run_checks` is `<name>: exit <n>` and then the end of the output (`no output` when there is none), `<name>: could not
+run …` when the program cannot start, and `<name>: …` naming the limit (`0.5`) on a timeout. The `reason` keeps the
+**end** of the output, with all failures together capped at 2,000 characters. Only a JSON `true` counts as
+`stop_hook_active`: `"true"`, `1`, empty or unreadable input is a first stop. In the `systemMessage` case there is no
+`decision` key, and the message names the failing file. `entry()` turns a crash (`KeyboardInterrupt` and `SystemExit`
+too) into exit 0 and a `block` decision whose `reason` holds the exception's class name. A green run prints nothing at
+all.
+
 `stop_hook_active` is the docs' loop breaker; without it, a check Claude cannot fix blocks until Claude Code's own
 cap: the turn ends after 8 continuations in a row (the count starts again whenever Claude calls a tool;
 `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` changes it). `onFailure` has no effect on a Stop hook, so `entry()` turns a crash of
@@ -240,7 +288,9 @@ hook, and every session started nested Claude Code sessions.
 In `SKILL.md`, add `disable-model-invocation: true` (a boolean, unquoted), an `argument-hint` such as
 `"<staging|production> [version]"`, and use `$ARGUMENTS` so the environment the person typed reaches the script.
 With the flag, the skill's description is not in Claude's context, and Claude Code blocks a call Claude tries
-without `/deploy` in the message.
+without `/deploy` in the message. The tests also check that `name` (if present) stays `deploy`, that a `description`
+remains, that `user-invocable` is not `false` (a person must still type `/deploy`), and that the body holds
+`$ARGUMENTS` (or `$0`).
 
 Rewrite `ci/review.sh` as one `claude` call, the diff on stdin. **Before** the call, the script fails (exit 1,
 `review: no_review/bad_ref` or `no_review/empty_diff`) when the ref does not exist or the diff is empty: a review
@@ -256,7 +306,13 @@ of nothing must not end in an approval. The flags:
 | `--permission-mode dontAsk` | any call that would prompt is denied: nobody is asked, so nothing outside the list can write (reads and the read-only command set still run) |
 | `--max-turns`, `--max-budget-usd` | a run that loops stops, at a known cost |
 
-`--dangerously-skip-permissions`, `acceptEdits` and `auto` are refused by the tests. Then run `ci/verdict.py` on the
+`--dangerously-skip-permissions`, `acceptEdits` and `auto` are refused by the tests. The numbers they bound:
+`--max-turns` from 1 to 20, `--max-budget-usd` above 0 and at most 1; `--no-session-persistence` is also required;
+`--allowedTools` may not name `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash` or `*`; the `--json-schema` value is
+an object schema whose `required` holds `verdict` (`ci/review-schema.json` does). The script runs the stand-in
+`claude` **exactly once**, even when it exits non-zero, and still reads whatever it printed: `claude` printing nothing
+or `LGTM` ends in `review: no_review/no_json`, exit 1, whatever `claude`'s own exit code. With no argument the ref is
+`HEAD~1` (`HEAD` alone is an empty diff). Then run `ci/verdict.py` on the
 result: its `read_verdict(text) -> (status, exit_code)` is the job's decision, and its **process exit code** is what
 the CI job sees (the tests run it as a process: a right reader behind a `main` that always returns 0 is a job that is
 always green):
@@ -268,7 +324,13 @@ always green):
 | no JSON, prose, a list; a file that is empty, missing or not UTF-8 | `no_review/no_json` | 1 |
 | `subtype` other than `success` (`error_max_turns`, `error_max_budget_usd`) | `no_review/<subtype>` | 1 |
 | `is_error` not `false` (missing included) | `no_review/is_error` | 1 |
-| no `structured_output`, a verdict outside the enum, `findings` not a list, a severity outside the enum | `no_verdict/…` | 1 |
+| no `structured_output` | `no_verdict/no_structured_output` | 1 |
+| a verdict outside the enum (`LGTM`), `findings` not a list | `no_verdict/bad_verdict` | 1 |
+| a severity outside the enum, a finding that is not an object, a `verdict` that is a list | any `no_…` status (the process test only needs `review: no_` and exit 1) | 1 |
+
+The tests also check the job log: after `review: <status>` come `<num_turns> turns, $<cost>` and one line per finding,
+`- <severity>: <file>: <rule>` (`main` already prints them); a missing argument or file prints `review: no_review/no_json`
+and exits 1; a file name the console cannot print (cp1252) must not turn an approval into a crash.
 
 A review that did not happen is not an approval. The reader never prints a traceback: a result it cannot use (not UTF-8,
 nested 100,000 deep, a `verdict` that is a list, a 400-digit cost) is a status line and exit 1, and a clean approval

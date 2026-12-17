@@ -48,8 +48,8 @@ Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install 
 `.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
 `-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
 
-The 202 that pass are labs 1 and 2's tests (your starting point is lab 2's solution) and one "good day" test on the
-data. Read the new shared data in `ccar-p/data/`:
+The 225 that pass are labs 1 and 2's tests (222; your starting point is lab 2's solution) and three of this lab's:
+a "good day" test on the data, the read tools of `SafetyDesk`, and the plan cut by `max_tokens` (given). Read the new shared data in `ccar-p/data/`:
 
 - `mcp-servers.json`: four MCP servers, their 14 tools with their `effect` (`read` or `write`), each agent's
   `tools` and `inputs` and `output_schema`, and four `resources` to integrate (`live`, `writes`).
@@ -77,12 +77,22 @@ Work in `starter/`. Run the tests after each step.
 (`objective_missing`); `inputs` a mapping (`inputs_not_a_mapping`) whose every name the worker declares
 (`input_not_declared:<name>`) and whose every value is a string of at most `Config.brief_value_max_chars`
 (`brief_too_long:<name>`); the rendered brief at most `Config.brief_max_chars` (`brief_too_long`). **The tools
-and the output schema come from the catalog, never from the model.**
+and the output schema come from the catalog, never from the model.** `make_brief` raises `ValueError` with the
+code in the message. The tests also check: every input the worker declares must be present (`input_missing:<name>`);
+both limits are inclusive (a 200-character value and a 1,500-character rendered brief pass, one more does not);
+worker names are case-sensitive and `None` or `orchestrator` is `unknown_worker`; `render_brief(brief)` is a JSON
+object with exactly the keys `objective` and `inputs`, and it is what the length is measured on.
 
 `parse_plan(text, config=None) -> Plan` turns the orchestrator's JSON (`{"briefs": [{"worker", "objective",
 "inputs": [{"name", "value"}]}]}`, the schema of `plan_schema()`) into briefs. A brief that breaks a rule goes to
 `Plan.rejected` as `(worker, reason)` and the others go on; a text that is not that JSON gives
-`plan_unparsable`; two inputs of the same name `input_duplicated`; a worker twice `worker_duplicated`.
+`plan_unparsable`; two inputs of the same name `input_duplicated`; a worker twice `worker_duplicated`. The tests also check: `None`, a
+top-level list or a `briefs` that is not a list give `plan_unparsable`; a `briefs` entry that is not an object is
+rejected as `inputs_not_a_mapping`; a worker that is not a string, an input entry that is not an object or has a name
+that is not a string, and a 100,000-deep `[[[...` are rejected and reported, never raised (and `rejected` is not
+empty); of two duplicated workers the first survives; a `tools` or `output_schema` key in the model's JSON is ignored.
+`plan()` is given: if the model stops for any reason but `end_turn`, it returns no brief and
+`("?", "plan_stopped:<stop_reason>")`.
 
 `worker_request(brief, config=None, model=None) -> dict` is the worker's first request: a system prompt that starts `You are the <worker>
 of the Verdanne Safety Desk.`, **one** user message, `render_brief(brief)`, the definitions of the brief's tools,
@@ -91,6 +101,12 @@ loops while `stop_reason` is `tool_use`, sends every call through `gateway.call`
 `is_error`), stops after `Config.worker_max_turns` calls (`stop` `max_turns`) and parses the final JSON
 (`answer_unparsable` if it is not an object). `investigate(client, signal, gateway, config=None)` plans, runs the
 workers in parallel (`Config.max_parallel_workers` threads) and returns the findings in the order of the briefs.
+The tests also check: `investigate` returns the pair `(Plan, [Finding])`; a worker's tool results go back as one
+user message of `tool_result` blocks, `content` a string (the result as JSON; for a refusal it contains the reason,
+e.g. `tool_not_allowed`) with `is_error` set; a text block beside a `tool_use` block does not break the loop;
+`Finding.refused` lists the names the gateway refused, `Finding.tool_calls` the names the worker called, and the
+`input_tokens` and `output_tokens` add up every request of the worker; at `worker_max_turns` of 3 the worker made
+exactly 3 requests and `answer` is `None`.
 
 **The trap:** forwarding the transcript "so the worker has context". The worker then reads another
 investigation's notes, pays for 80 messages, and can act on any of them. What it needs is four fields.
@@ -105,7 +121,12 @@ still held to the catalog, and `Open_Safety_Query`, `fetch_abstract ` or a Cyril
 aliases. `allowed` must itself be a list (or tuple or set): anything else allows nothing. The arguments are then
 checked against the tool's `input_schema` in the catalog (required keys, no key the schema does not declare, strings
 that are non-empty and at most `MAX_ARGUMENT_CHARS` (1,000) long, `enum` values exact): a failure is `invalid_arguments`
-and the backend does not run. The backend never sees a refused call. Only `case-reviewer` may write.
+and the backend does not run. The backend never sees a refused call (`gateway.executed` stays empty). Only
+`case-reviewer` may write. The tests also check: a `name` that is not a string (`None`, `3`, a list) is
+`tool_not_allowed`, not an exception; `arguments` that are not an object (`"x"`, `None`, `[]`, `3`) are
+`invalid_arguments`, and so is the model's own `idempotency_key` (an undeclared key); when the backend refuses with
+`ValueError` (`open_safety_query` on a case with nothing missing), the gateway returns an error outcome, it does not
+raise.
 
 `integration_for(resource, arrangement) -> Integration` (`kind`, `feature`, `reasons`): a **Skill** packages
 know-how the model loads when it needs it; **MCP** connects it to a live system.
@@ -115,7 +136,7 @@ know-how the model loads when it needs it; **MCP** connects it to a live system.
 | not `live` and no `writes` (both exactly `False`) | know-how: `agent_skills`, checked with lab 1's `check_features` | `skill` |
 | same, where `agent_skills` is not covered | the know-how goes in a cached prompt block (lab 2) | `prompt`, reason `feature_not_hipaa_eligible:agent_skills` |
 | `live` or `writes` exactly `True` | through this gateway | `mcp` |
-| anything else (missing flag, not a dict) | fail closed | `None`, `unknown_resource` |
+| anything else (missing flag, a flag that is not a boolean, `id` not a string, not a dict) | fail closed | `None`, `unknown_resource` |
 
 **The trap:** "the literature worker would never call `open_safety_query`". On our runs it did not (see
 below). Least privilege is not about the good day: lab 6 sends it an abstract that asks it to.
@@ -146,7 +167,17 @@ the authorization server metadata). In this order:
    then resolve it (`resolve(host) -> list[str]`; the tests pass a fake): no resolver, an error or no address →
    `url_unresolved`; **any** private address among the answers → `url_private_address`.
 
-A check returns what it judged: `addresses` (the IP addresses, literal or resolved) and `url` (the NFKC text). The HTTP
+The tests also check: scheme and host are case-insensitive (`HTTPS://Auth.Verdanne.Example:443/...` and a trailing dot
+pass; `LOCALHOST.` and full-width `ＬＯＣＡＬＨＯＳＴ` are private names, refused without asking the resolver); an empty label
+(`a..b.example`), an unclosed bracket and an IPv6 zone id (`[fe80::1%25eth0]`) are `url_unparsable`; the largest
+numeric forms (`255.255.255.255`, `4294967295`) decode and are `url_private_address`, while `4294967296`,
+`1.2.65536`, `1.2.3.256`, `1.2.3.4.5` and `010.0.0.08` are `url_unparsable`; a resolver answer that is not an IP
+address counts as no address (`url_unresolved`), and `::ffff:10.0.0.7` among the answers is private; a public URL gives
+`ok` `True` and `reason` `None`. `is_public_address` takes an `ipaddress` object (`IPv6Address("fec0::1")` is not
+public).
+
+A check returns what it judged: `addresses` (a tuple of the IP addresses as strings, literal or resolved, also filled
+when a literal is refused: `("127.0.0.1",)`) and `url` (the NFKC text). The HTTP
 client must connect to those addresses and fetch that text, not the caller's string. A redirect is another URL:
 the client must not follow `Location` blindly but run every hop through this check again (see Going further).
 
@@ -155,7 +186,11 @@ redirect_uri, scopes)` refuses a client or redirect URI that is not the register
 `redirect_uri_mismatch`); `check(user, client_id, redirect_uri, scopes) -> ConsentDecision` (`allowed`, `reason`)
 answers `redirect_uri_mismatch` if the redirect URI is not **byte for byte** the registered one (no trailing
 slash, no case change, no added query), and `consent_missing` unless this user approved this client at this
-redirect URI for every scope asked. Malformed input fails closed.
+redirect URI for every scope asked. Malformed input fails closed. The tests also check: `register` and `grant` raise
+`ValueError` and change nothing when an argument is empty or not a string, or `scopes` is empty or holds a non-string
+or empty scope; registering a client again replaces its redirect URI, and a check at the new URI is
+`consent_missing` (the old consent does not carry over, it is not a mismatch); `check` denies a user or scopes that
+are empty, `None`, or not a non-empty list of non-empty strings (`"safety:read"` as a bare string included).
 
 **The trap:** an SSRF check that **fails open**: Python's `ipaddress` rejects `2852039166`, so a check that
 says "not an IP, so it is a name" lets it through, and a URL parser (browsers) or an `inet_aton`-style resolver
@@ -167,14 +202,16 @@ vetted library or an egress proxy.
 ### Step 4 — One effect per idempotency key
 
 `idempotency_key_for(investigation_id, case_id, topic) -> str` is the same for the same three values, and differs
-when one changes; a missing or empty part raises `ValueError` `idempotency_key_missing`.
+when one changes; a missing, blank or non-string part raises `ValueError` `idempotency_key_missing`, and the parts
+cannot collide through a separator (`("a|b", "c", "d")` differs from `("a", "b|c", "d")`).
 `SafetyDesk.open_safety_query(case_id, topic, question, idempotency_key) -> QueryResult` (`query_id`, `case_id`,
 `topic`, `created`, `reason`) writes one row to `queries` the first time a key is seen; the same key again returns
 the first result with `created` `False` and reason `duplicate_effect`, **even from 20 threads at once** (check and
-write under one lock); the same key for another case or topic raises `idempotency_key_conflict`; no key raises
-`idempotency_key_missing`. In `ToolGateway.call`, compute the key from the investigation, `case_id` and `topic`
+write under one lock); the same key for another case or topic raises `idempotency_key_conflict`; no key (`None`, empty, blank, not a string) raises
+`idempotency_key_missing` and writes nothing; an unknown case raises `ValueError` `unknown case`, and a topic the case
+does not list as missing raises `topic_not_missing`; `query_id` runs `Q-0001`, `Q-0002`, ... In `ToolGateway.call`, compute the key from the investigation, `case_id` and `topic`
 (**never** the model's question, never a new random value) and return `{"query_id", "status"}` with a status the
-model cannot misread.
+model cannot misread: `opened` the first time, `already_open_no_new_query_sent` on a replay (the same `query_id`).
 
 **The trap:** a key drawn at random per attempt, or computed from the question's wording. On the live API a retried
 worker reworded all three of its questions: both keys would have opened three queries more.
@@ -208,6 +245,7 @@ the gateway refuses there. Score it against [`rubric.md`](rubric.md), then compa
 | `input_not_declared:<name>` | the brief carries an input its worker does not declare |
 | `brief_too_long`, `brief_too_long:<name>` | the rendered brief, or one value, is over its limit (or a value is not a string) |
 | `plan_unparsable`, `input_duplicated`, `worker_duplicated` | the plan is not the expected JSON; an input or a worker appears twice |
+| `plan_stopped:<stop_reason>` | `Plan.rejected` entry `("?", ...)` when the planning call did not end with `end_turn` (given) |
 | `max_turns`, `answer_unparsable` | `Finding.stop`: the worker hit `worker_max_turns`; its answer is not a JSON object |
 | `tool_not_allowed` | the tool is not exactly in the agent's allowlist |
 | `invalid_arguments` | the arguments are not an object, or break the tool's catalog schema (missing, extra, enum, type, length) |

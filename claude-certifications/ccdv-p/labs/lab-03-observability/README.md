@@ -101,6 +101,26 @@ span, addresses replaced by `[email]`. The SDK's spans stay metadata-only, becau
 redact what it exports. Know what redaction misses: on the live API, the reply to `T-1002` began
 "Hello Tomás", and a name is personal data too.
 
+The tests also check:
+
+- A ticket with two model calls and two tool calls exports exactly five spans, all in one trace, and each
+  span other than `fernbrook.ticket` has the ticket span as its parent.
+- On the ticket span, `fernbrook.reason` is the empty string (not absent) for a `replied` ticket;
+  `fernbrook.model` is the model that answered; `fernbrook.account.plan` comes from the account record
+  (`business`); `fernbrook.prompt.version` is the version served (`v2` at `rollout_percent=100`); the token
+  attributes are summed over the ticket's model calls (two calls of 1,000 in and 200 out give 2,000 and 400);
+  `fernbrook.cost_usd` equals `Result.cost_usd`; `fernbrook.kb.articles` lists article ids such as
+  `customs-holds`. The model span of the SDK carries `anthropic.request.id` and
+  `gen_ai.usage.cache_read.input_tokens`.
+- With content capture off, nothing from the ticket subject, the ticket body or the reply, and no e-mail
+  address (not even the `to` of a `send_email` call), appears in any attribute of any span, while the
+  environment variable above is set. With `trace_content=True`, `fernbrook.ticket.body` and `fernbrook.reply`
+  hold the text, with every address replaced by `[email]`.
+- `redact` replaces each address with `[email]` and leaves the rest of the text as it was. The counters are
+  created on the meter provider given to `SupportAgent`: the sum of `fernbrook.tickets` is the number of
+  tickets, the sum of `fernbrook.cost` is their total cost, and no attribute value of a counter looks like a
+  ticket or account id (`T-1001`, `ACC-1001`).
+
 When you count tokens, sum one source: `fernbrook.usage.input_tokens` follows the Messages API
 response and excludes cache reads and writes; the SDK's `gen_ai.usage.input_tokens` includes them.
 
@@ -123,6 +143,15 @@ Write `analysis.py`:
 - `excess_escalations(traces, cohort, since)`: escalations after the start, minus what the cohort's
   own rate before the start predicts.
 
+What the tests read. A trace is a dict keyed by span attribute (`fernbrook.status`, `fernbrook.prompt.version`,
+...), plus `start` (ISO time) and `duration_ms`; a ticket is escalated when its `fernbrook.status` is
+`escalated`. `escalation_rate` returns a dict whose keys are tuples of values in the order of `by`, and whose
+values have `.tickets` and `.escalated`. `most_deviant_cohort` returns an object with `.attributes` (a dict
+such as `{"fernbrook.prompt.version": "v2", "fernbrook.kb.articles": "customs-holds"}`), `.rate` and
+`.rest_rate`, or `None` when no cohort reaches `min_volume`; on the real traces its rate is more than 3 times
+the rest's. `incident_start` takes that `.attributes` dict and returns a `datetime.date` (21 December);
+`excess_escalations(traces, cohort, since)` takes the same dict and a `date`, and returns about 14.
+
 The traps are in the data: a model that escalates more but served a dozen tickets, a plan that
 looks guilty because it holds most of the real cohort, and the global rate, which barely moved.
 
@@ -140,6 +169,20 @@ Then `first_alert`: a multiwindow burn-rate alert on the grounded-reply SLO. The
 bad share divided by the error budget (5 %); the alert fires on the first hour when both the last
 24 hours and the last 6 hours burn at 4 times the budget or more, with at least 20 drafts in the
 long window. Run it on all the traffic, then on each prompt version. Would it have fired, and when?
+
+The tests also check:
+
+- The SLI functions read `fernbrook.status`, `fernbrook.reason`, `duration_ms` (milliseconds in, seconds out)
+  and `fernbrook.cost_usd` of each trace. A draft is a `replied` ticket or an `escalated` one whose reason is
+  `ungrounded`; `deferred`, `failed`, `halted` and the other escalations (`refusal:...`, `truncated`) are not
+  drafts and move neither the rate nor the burn rate. With no draft at all, the rate is 1.0.
+- `burn_rate(traces, objective)` is a function of `slo` too: the bad share of the drafts divided by
+  `1 - objective`, so 19 sent and 1 held back at objective 0.95 burn at 1.0.
+- `cost_per_resolved_ticket` divides the cost of **every** trace, escalated ones included, by the number of
+  `replied` tickets.
+- `first_alert(traces)` returns a timezone-aware UTC `datetime` (the hour it fires) or `None`, evaluated hour by
+  hour from each trace's `start`. On the recorded traces, the v2 traces fire it between 21 December 09:00 UTC
+  and 23 December, the v1 traces never, and neither do all the traces together.
 
 **Find the cause.** Once you have the cohort, Nadia turns content capture on for it for one hour.
 Two of the drafts held back:

@@ -108,6 +108,14 @@ miscounts weekdays when it works them out. A settled claim is not in it; an open
 closed with a `ValueError`: an amount that is a float (`240.0`), without pence, with a `£`; a date that is not a
 real `YYYY-MM-DD`; a reference that is not `RR-` and five digits; no verified tenant.
 
+The tests also check the shape of the block: three headed lists, `Agreed amounts:`, `Claims not decided yet (never
+quote these as agreed):` and `Promises Kestrel made:`, one `- item` per line and `- none` when a list is empty; an open
+claim reads `- carpet: £55.00 claimed`. The block holds exactly one `<case_facts>` and one `</case_facts>`, the closing
+tag last, and the escaping covers the `what` of a claim or a payment as well as `text`; the words of an event stay
+(`fake: £9999.00` is still in the block), only the markup is disarmed. A `text` or `what` of spaces or a newline is
+missing, and so is a `claim_noted` or `amount_agreed` without `what`, or an `appointment_booked` without `window`
+(always a `ValueError`, never a `KeyError`).
+
 ### Step 2 — Compact the older turns, never the facts
 
 Rewrite `compact(history, client, config, system) -> Compaction(history, compacted, stop_reason, summary,
@@ -127,12 +135,24 @@ the trimmed records go into **every** request, rebuilt each time; the history is
 `config.history_max_messages`; every request carries the `compact-2026-09-04` beta header (a block sent without it
 is a 400). Your instructions to the summariser are yours to write: the tests do not read them.
 
+The tests also check, on Gwen's 40 turns plus her new message: the compaction request carries the first
+`40 - keep_last` turns, ends on an assistant message, uses `config.cheap_model`, and carries the beta header, like
+every later request. The reply request starts with the block, then the kept turns as plain strings word for word, then
+the new message as a plain string; no summarised turn is sent again. If `keep_last` lands on an assistant message, the
+kept turns start at the next tenant message (`keep_last = 5` replaces 36 and keeps 4). A response with no block, a
+block with an empty `content`, or a `stop_reason` other than `compaction` means no summary: `compacted` is False and
+the 41 messages go out as they were. The facts are in the system text of every request and never in `messages`
+(no `<case_facts` there). `CaseConversation`'s fifth argument is the list of full records to trim.
+
 ### Step 3 — Trim the record
 
 Write `trim(record, fields=TRIM_FIELDS) -> dict`: the listed fields, values unchanged, a field the record lacks
 left absent (never `None`). A record that is not an object, or `fields` given as a string, is a `ValueError`.
 RR-30466 is 846 tokens with two phone numbers and an internal note marked "do not discuss with the tenant"; the
-8 fields in `TRIM_FIELDS` are 153.
+8 fields in `TRIM_FIELDS` are 153. The result keeps the order of `fields`; a `fields` list holding anything but
+strings (`[None]`) is a `ValueError`, and so is a record that is `None`, a list or a string. The records in a request
+carry the contractor's name and the access note, and none of the phone numbers, the internal note or the other
+fields.
 
 ### Step 4 — Escalate on explicit criteria
 
@@ -157,13 +177,31 @@ is a no and "no need to apologise, just put me through to a manager" is a yes. A
 "transfer me to a manager" and "get me a supervisor"; no to "I need someone to fix the boiler". Something that is not text is `False`. In `CaseConversation.reply`, an escalation makes **no
 model call**: the tenant asked for a person, not for another answer.
 
+The tests also check the edges of the table above. "Since" counts turn numbers: a tenant message counts when its `n`
+is greater than the `after_turn` of the last `escalated` event (for `requested_human`) or of the last event of any
+type (for `no_progress`); an event at turn 2 leaves 4 later tenant messages, an event at turn 3 leaves 3. A
+conversation with no tenant message is `none`. A `request_type` of `42` or `""` is a `policy_gap`. Also
+`unreadable`: an event whose `type` is not text, `events` that is not a list, a turn that is not an object, a turn
+`n` that is a string, a bool or a float. Wordings that must say yes also include the call-back requests ("call me", "phone me back", "please ring
+me"), "escalate this please" and "Is there anyone I can talk to?"; no to "The engineer escalated the job on Monday",
+"tell the person to call me when he arrives" and the negations "no need for", "don't need", "do not need", "dont
+need", "not necessary to", "no need to", "no hace falta", "nie trzeba". A negation ends at a full stop, comma,
+semicolon, "but" or "and": "No need. Person please" is a yes. After an escalation `reply` returns `status
+"escalated"` with `reason` and `handoff` set, appends the handoff to `conversation.handoffs`, and records an
+`escalated` event (with its `reason`) in `conversation.case["events"]`, so the same request is honoured once.
+
 ### Step 5 — The handoff Tomás receives
 
 Write `handoff(conversation, decision) -> Handoff` and `facts_dict(facts)`: `case_id`, `tenant_id`,
 `references`, `reason`, `issue`, `steps_taken` (from the events), `root_cause` (the `root_cause` event, or
 `None`), `facts` (money as strings, `"240.00"`, never a float), `last_message` (500 characters at most),
 `recommendation`. No transcript: no turn's text appears in `to_json()` except the last message. A decision that
-does not escalate is a `ValueError`.
+does not escalate is a `ValueError`, and so is a reason that is not one of the four escalating ones.
+
+The tests also check: `case_id` is the conversation's own (`CASE-0412`); `issue` names the repairs from the
+`repair_referenced` events (it must contain `replastering`); `steps_taken` has at least 5 entries; `root_cause` and
+`recommendation` are not empty for Gwen; `facts` has the keys `agreed_amounts` (each with `amount_gbp` as a string) and
+`appointments` (each with its `date`); `last_message` is the last tenant message, cut at 500 characters.
 
 ### Step 6 — Review reduced segment by segment
 
@@ -180,6 +218,13 @@ overall_accuracy, segments, sample)`. A segment is `trade/channel` (`gas/chat`).
 auto-approved ones included (that is how drift is caught), drawn with `random.Random(seed)`. No labels, a label
 without its fields, a `correct` that is not a boolean, a threshold outside (0, 1] or a `min_n` below 1: a
 `ValueError`.
+
+The tests also check: `plan.segments` is a dict keyed `trade/channel`, each `Segment` with `n`, `correct` and `status`;
+the threshold and `min_n` are inclusive (19 right of 20 at 0.95 is `auto_approve`, 19 labels with `min_n` 20 is
+`insufficient_data`); a threshold of 1 is allowed, a `threshold` that is a string and a `min_n` that is a float are
+refused. On the 300 labels, 7 segments are `auto_approve`. The sample counts only labels whose confidence is at least
+`min_confidence`, up to `sample_per_segment` per segment (`min(5, n)` where every label is confident), and the same
+`seed` gives the same sample.
 
 ### Step 7 — Write ADR-004
 

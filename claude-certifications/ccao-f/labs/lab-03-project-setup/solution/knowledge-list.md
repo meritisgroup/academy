@@ -1,6 +1,6 @@
 # Project knowledge, repaired
 
-*The solution of step 1: what the knowledge of the repaired project holds, and the three edits
+*The solution of step 1: what the knowledge of the repaired project holds, and the four edits
 made to the handbook before it was uploaded. Each rule now lives in one file.*
 
 | File | In knowledge? | Why |
@@ -8,9 +8,9 @@ made to the handbook before it was uploaded. Each rule now lives in one file.*
 | `roses-black-spot.md`, `tomato-blight.md`, `slugs-and-snails.md`, `houseplant-watering.md` | **yes**, unchanged | The care advice Bramblewick stands behind; most e-mails need one of them. |
 | `returns-policy-2026.md` (RP-2026) | **yes** | The policy in force. |
 | `returns-policy-2025.md` (RP-2025) | **no: removed** | Superseded since 1 March 2026. A superseded file in knowledge is a second answer to the same question. Keep it in customer services' archive, not in the project. |
-| `plant-doctor-handbook-2027.md` | **yes**, after the three edits below | Appointments, opening times, what to bring, when to hand over: facts some e-mails need, not rules every chat needs. |
+| `plant-doctor-handbook-2027.md` | **yes**, after the four edits below | Appointments, opening times, what to bring, when to hand over: facts some e-mails need, not rules every chat needs. |
 
-## Three edits to the handbook before you upload it
+## Four edits to the handbook before you upload it
 
 Save a copy of [`../materials/plant-doctor-handbook.md`](../materials/plant-doctor-handbook.md)
 as `plant-doctor-handbook-2027.md` and make these changes. Each removes a rule that now lives
@@ -28,7 +28,7 @@ brings a second e-mail." with:
 - Cover the cause, the treatment and how to prevent it next year, when the guide gives them.
 ```
 
-**3. Sections 6 and 7, signing and returns.** Replace both sections with:
+**3 and 4. Sections 6 and 7, signing and returns.** Replace both sections with:
 
 ```text
 ## 6. Signing replies

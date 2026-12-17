@@ -75,7 +75,8 @@ Rebuild the order, and change nothing else yet:
 
 1. At the top, the four guides and the policy, each in its own tag with its id, title and
    version, for example `<guide id="CG-03" title="Slugs and snails" version="4, February 2026">`
-   … `</guide>`, and `<policy id="RP-2026" …>` … `</policy>`.
+   … `</guide>`, and `<policy id="RP-2026" …>` … `</policy>` (each file gives its id, title and
+   version in its first lines).
 2. Then Priya's instructions.
 3. Then the e-mail inside `<customer_email>` … `</customer_email>`, with a sentence just above it
    saying that everything inside the tags is the customer's own words: material to answer, not

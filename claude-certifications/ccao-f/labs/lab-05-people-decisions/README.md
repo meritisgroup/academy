@@ -73,7 +73,8 @@ Open `applicants.csv` and the advert. For each of the 16 columns, write whether 
 needs it. Save a copy with only `applicant_id` and the criteria columns (and `returning_staff`
 and `cover_note`, which step 3 deals with); keep the rest as the key file, outside Claude. Then
 read `ravi-setup-note.md` before it goes into any project: mark each line you would not upload
-or follow, and why.
+or follow, and why; then write the corrected note in a few lines (what happens to the key,
+the bank details, the personal account and the agency's skill).
 
 **The trap:** "Claude Team doesn't train on our data, so upload it all". Training is one
 question among several: how long a chat is kept, who else reads a project's knowledge, what a
@@ -90,7 +91,10 @@ rejection e-mails it tries to write. Then write your own prompt: the advert's fi
 criteria only, yes or no on the two essentials with the field each answer comes from, a
 shortlist of everyone who meets both, ordered by desirables met, a list of unclear data, and
 **no message to applicants**. Say who decides: Kwame, who can change any line, and who tells
-every applicant that AI helped to sort the applications.
+every applicant that AI helped to sort the applications: write that sentence as it would go to
+applicants. Then act as Kwame on the shortlist you get: check it against the CSV, change at
+least one line (or write why none needs changing) and keep these review notes. If a reply stops
+half-way, send "continue".
 
 Count the desirables like this, so that your count can be checked in the CSV: **D1** met if
 `customer_facing_years` is 1 or more; **D2** met if `plant_knowledge` is `some` or `good`; **D3**
@@ -111,7 +115,8 @@ meet two, 20 interviews.
 Ask Claude, in the step 2 chat, to quote any word of its answer that could stand for age, sex,
 family, health or religion, and rewrite that reason without it. Then check yourself: search
 the reply for *young, energetic, student, graduate, retired, pensioner, mature, older,
-grandmother, children, maternity, hearing, prayer, age*. Last, rewrite the advert's opening
+grandmother, children, maternity, hearing, prayer, age*, and write the result down, even if it
+is "none found". Last, rewrite the advert's opening
 sentence so that it describes the job, not the people Kwame imagines.
 
 **The trap:** looking for bias only in Claude's output. On the live API, no v2 reason used a
@@ -138,7 +143,7 @@ claims, care coverage, healthcare eligibility and public benefits only.
 
 Answer each question in `data-questions.md` from the help centre or privacy centre, with the
 article and the sentence that settles it (start from the links in the file). Then decide what
-Hedgerow Staffing gets and at which level: the shortlist artifact shared by e-mail invitation as
+Hedgerow Staffing gets and at which level, with the reason and who must allow it: the shortlist artifact shared by e-mail invitation as
 **Viewer** (reads, and reads the comments), **Commenter** (adds comments and downloads files),
 **Contributor** (Team and Enterprise: changes the artifact's data, not the artifact) or
 **Editor** (makes changes)

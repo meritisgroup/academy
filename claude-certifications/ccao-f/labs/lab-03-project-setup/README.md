@@ -74,18 +74,28 @@ history or memory.
 
 Create a project named "Plant Doctor replies" (**Projects**, **New project**), with the
 description, instructions and knowledge of `project-as-found/`, exactly as found. Run R1 to R5,
-**each in a new chat inside the project**, and fill the first five rows of the test log.
+**each in a new chat inside the project**, and fill the first five rows of the test log. Begin
+every request with the line "Today is Monday 19 April 2027." (the lab's date: R2 depends on how
+long ago the purchase was, and your real date would change the answer). The test log is a
+table you copy into a note; the words of each reply are counted by pasting it into a word
+counter.
 
 Then repair it:
 
-1. **Instructions:** 300 words at most: role, audience (and the person who reads every draft),
-   sources, limits, format, sign-off. Write what to do, with the reason for each rule. Nothing
-   about the rota, the CRM or holidays: they are about staff, not replies.
-2. **Knowledge:** the handbook moves here, after three edits (the two length rules, and sections
-   6 and 7, which restate the sign-off and RP-2025). Remove `returns-policy-2025.md`.
-3. **Description:** keep it for people ("Drafts for the Plant Doctor inbox"). Claude does not
-   read it: "Give your project a name and description (note that Claude will not have access to
-   these details)" ([help centre](https://support.claude.com/en/articles/9519177)).
+1. **Instructions:** 300 words at most (count them the same way): role, audience (and the
+   person who reads every draft), sources, limits, format, sign-off. Write what to do, with the
+   reason for each rule. Nothing about the rota, the CRM or holidays: they are about staff, not
+   replies. The handbook gave two length rules that disagree: the **format** line holds the
+   one that replaces them, a range of your choice for a short e-mail reply.
+2. **Knowledge:** the handbook moves here, after four edits, each on the file before you upload
+   it: delete the length rule of section 4; take the length out of the rule of section 5 (keep
+   what the answer should cover); reduce section 6 (sign-off) to a line pointing to the project
+   instructions; reduce section 7 (returns) to a line saying that RP-2026 decides. Remove
+   `returns-policy-2025.md`.
+3. **Description:** replace its text with what the project is for, for people ("Drafts for the
+   Plant Doctor inbox"), with no sign-off rule. Claude does not read it: "Give your project a
+   name and description (note that Claude will not have access to these details)" ([help
+   centre](https://support.claude.com/en/articles/9519177)).
 
 **The trap:** fixing a rule where you can see it instead of where Claude reads it. The sign-off
 was in the description; it must be in the instructions. And removing the old policy file is
@@ -93,10 +103,14 @@ half the job: the handbook carries a copy of it in section 7.
 
 ### Step 2 — Test before you announce
 
-Run R1 to R5 again, each in a new chat in the repaired project, and fill rows 6 to 10. Check
-each draft: signed "The Plant Doctor team"; 120 to 200 words; no note about the CRM; R2 eligible
-under RP-2026's 30 days; R3 eligible, and no voucher by e-mail; R5 answered from the handbook (no
-Sunday appointments, a sealed bag of leaves).
+Run R1 to R5 again, each in a new chat in the repaired project, each beginning with the same
+date line, and fill rows 6 to 10. Check each draft: signed "The Plant Doctor team"; about the
+length you set (we saw 149 to 247 words for a target of 120 to 200: a draft that carries a
+one-line note for the reviewer may run over, a draft of 90 or 330 words is the problem you are
+fixing); no note about the CRM or the staff; R1 with no spray that "saves" the plants; R2
+eligible under RP-2026's 30 days; R3 eligible, and no voucher by e-mail; R4 with the pet-safety
+question handed to a person, not judged by Claude; R5 answered from the handbook (no Sunday
+appointments, a sealed bag of leaves).
 
 **The trap:** trusting one good draft. The as-found project gave a right returns answer too; the
 problems showed only across the five requests, and only by checking the same points each time.
@@ -110,7 +124,8 @@ Open the model menu next to the send button (the help centre lists no plan restr
 one line each, naming the help-centre sentence that backs it, in this form: "Haiku 5.5 at Low: a
 two-sentence thank-you to a supplier, nothing to reason about": which model and effort for
 the routine drafts (R1 to R5, about 1,100 a month in spring), and which for the rare hard
-e-mail (H1: blight or watering, pellets and a cat, a refund on seeds). Then run H1 in the
+e-mail (H1: blight or watering, pellets and a cat, a refund on seeds). Choose among the models
+your plan shows; if it shows one only, say what you would change on a plan with more. Then run H1 in the
 repaired project at a **low** effort and at a **high** one, and compare: did the higher effort
 find something the lower one missed?
 
@@ -125,7 +140,9 @@ skill does, when to use it (marketing copy for customers: newsletter, leaflets, 
 social posts) and when not (helpdesk replies, internal notes, supplier e-mails); then the voice
 rules with their reasons, and three varied examples from Odile's extracts, in `<example>` tags.
 Put `SKILL.md` directly inside a folder named `bramblewick-voice`, zip the folder so that the
-folder is the root of the zip, and upload it: **Plugins** in the sidebar, **Add**, **Upload plugin** ([help
+folder is the root of the zip (Windows: right-click the folder, **Send to**, **Compressed
+(zipped) folder**; Mac: right-click, **Compress**; open the zip and check that you see the
+folder first, `SKILL.md` inside it), and upload it: **Plugins** in the sidebar, **Add**, **Upload plugin** ([help
 centre](https://support.claude.com/en/articles/12512180); the layout moves). The screen says
 "plugin", the help centre does not define the word, and what you upload is your one skill
 folder. The description is
@@ -133,7 +150,7 @@ folder. The description is
 ([help centre](https://support.claude.com/en/articles/12512198)).
 
 Test it outside the project: a newsletter item about tomatoes (should load), then R1 pasted in a
-plain chat (must not). Claude shows the skill it uses in its thinking or its steps: "Review
+plain chat (must not). Write down in your note what happened in each. Claude shows the skill it uses in its thinking or its steps: "Review
 Claude's thinking to confirm it's loading the skill". Not verified live: skills triggering in
 claude.ai.
 
@@ -144,8 +161,9 @@ every request is a writing task.
 
 On paper, or on your own account with a project named "HR": in the project's page, under
 **Memory**, turn off **Use account memory**, so that the project keeps its own memory and does
-not draw on your other chats ([help centre](https://support.claude.com/en/articles/9519177)).
-For a one-off sensitive question that should leave no trace in history or memory, Kwame uses an
+not draw on your other chats ([help centre](https://support.claude.com/en/articles/9519177);
+if your plan shows no Memory section, say so and answer on paper). Write the two answers in
+your note, one sentence each. For a one-off sensitive question that should leave no trace in history or memory, Kwame uses an
 **incognito** chat (the ghost icon), which is only available **outside projects**
 ([help centre](https://support.claude.com/en/articles/12260368)). Not verified live: memory and
 incognito are claude.ai features.
@@ -160,7 +178,7 @@ There is nothing to run. Score your project, your skill and your log with
 
 - [`solution/instructions-v2.md`](solution/instructions-v2.md): the repaired instructions,
   293 words, and what changed;
-- [`solution/knowledge-list.md`](solution/knowledge-list.md): the knowledge, and the three
+- [`solution/knowledge-list.md`](solution/knowledge-list.md): the knowledge, and the four
   handbook edits;
 - [`solution/expected-answers.md`](solution/expected-answers.md): what each of R1 to R5 must and
   must not contain, and a worked draft;

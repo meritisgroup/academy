@@ -80,6 +80,10 @@ Work in `starter/`. Run the tests after each step.
    with a check between them;
 5. otherwise `single_call`.
 
+The tests also check: exactly two categories route and one does not (it falls through to `single_call` when nothing
+else applies); `literature-screening` with `open_ended=True` becomes `orchestrator_workers`; a coupled
+`signal-investigation` gives `single_agent`, and `choose_surface` then lists `coupled_single_agent`.
+
 **The trap:** a tightly coupled task is never split into agents (each would need the others' context); work that
 is parallel but has known steps, such as 3,000 abstracts screened one by one, is not an orchestrator either: it
 is one call per abstract.
@@ -94,6 +98,17 @@ case, and any run of spaces, hyphens or underscores into one `_`; then look it u
 `None`, a number, or a feature list that is not a list, is a violation: **fail closed**. Under HIPAA readiness the
 API itself returns a `400` for a non-eligible feature; under Legacy ZDR (zero data retention) it does **not**
 block, so your check is the only one.
+
+The tests also check: a `Violation` has a `.reason`; the result holds one violation per offending feature, in the
+order of the request (`["messages_api", 3, "files_api"]` under `hipaa` gives `unknown_feature`, then
+`feature_not_hipaa_eligible:files_api`), and `[]` when everything is covered; the reason names the canonical feature,
+not the alias that was typed. Only spaces, hyphens and underscores are folded: a tab or newline inside or after the
+name, a zero-width space, a Cyrillic look-alike, `batches`, `batch`, `messagebatches`, `b"message_batches"` or a
+list are not known features. The arrangement name gets the same normalisation (`HIPAA`, `" Hipaa "` work); an
+unknown or non-string one (`hipaa-ish`, `zdr`, `""`, `None`) returns exactly one violation, `unknown_arrangement`,
+whatever the features. In `standard` every known feature passes and an unknown one is still `unknown_feature`. A
+`hipaa` column other than `yes` is a violation, and checking every feature of the table under `hipaa` yields one
+reason per non-`yes` row, in table order.
 
 `choose_surface(workload, config=None) -> Design` returns the whole design (`pattern`, `surface`, `organization`, `features`,
 `reasons`, `feasible`):
@@ -111,6 +126,12 @@ block, so your check is the only one.
    `message_batches` in `verdanne-general`;
 5. otherwise `messages_api` in `verdanne-general`.
 
+The tests also check: a PHI workload keeps its pattern (`signal-investigation` as PHI stays `orchestrator_workers`,
+built by you on `messages_api`, in `verdanne-phi`); a missing `data_class`, `" phi "`, `"PHI"`, `3` and `None` all
+count as PHI, while `"Pseudonymised"` does not; the 24 h deadline is inclusive (`23.9` is not enough); rule 3 needs
+both `long_running` and `open_ended`; `feasible` is `True` for all seven shipped workloads, whose features pass
+their own organisation's table.
+
 `features` is the surface plus the workload's `features_needed`; check them against the organisation's
 arrangement and set `feasible` to `False` (with the violation's reason) when one is not covered.
 
@@ -125,6 +146,12 @@ arrangement and set `feasible` to `False` (with the violation's reason) when one
 - otherwise `none`;
 - a volume that is not a finite number of at least 0 (NaN, negative, text, `True`, `None`) is the cautious
   branch too: `review_sample`, never `none`. The number that decides sampling gets the rule the flags get.
+
+The tests also check: an `action` that is not a dict (`None`, a string, a list) or whose flags are missing, `None`,
+`"true"` or `1` gets `named_approver` with reason `irreversible_needs_named_approver`, whatever the volume; a
+regulatory action keeps its own `accountable_role` even if reversible; the threshold is inclusive (100 samples, 99
+does not) and comes from `Config(sample_review_min_volume=...)`; `True` is not a number, and `-inf` counts as
+garbled.
 
 **The trap:** `confidence` is accepted and ignored. A model's confidence of 0.99 does not make a submission
 reversible, and it does not move Dr. Kaya's accountability onto the model.

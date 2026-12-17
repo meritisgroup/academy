@@ -95,6 +95,23 @@ Each ending is a `Result(status, reason)`. Use these exact strings:
 | `failed` / `client_error` | any other 4xx: our request is wrong |
 | `halted` / `spend_limit` | monthly spend limit: this ticket and every later one |
 
+The tests also check these details:
+
+- The fallback call has the same SDK retry budget as the primary: with `max_retries=1` and both models down,
+  the models called are primary, primary, fallback, fallback; with `max_retries=2` and only the primary down,
+  primary three times, then the fallback once (`result.model` is then the fallback).
+- A `429` and a spend limit never call the fallback model, and a spend limit makes no call at all for the
+  tickets after the first.
+- Only a `replied` ticket writes to the outbox: exactly one mail, to the ticket's `from`, whose body is the
+  model's text. A truncated reply is never sent, not even in part.
+- A truncated reply is regenerated once: the first request uses `Config.max_tokens`, the second
+  `retry_max_tokens`; two truncations make exactly 2 calls. A tool loop that never ends makes exactly
+  `max_turns` calls.
+- The breaker counts tickets that ended `deferred / unavailable` (after the SDK retries and the fallback). The
+  ticket that reaches the threshold still answers `unavailable`; the next one answers `circuit_open` with no
+  call. After the cooldown one ticket goes through; if it succeeds, the next ticket goes through too; if it
+  fails, the following ticket is `circuit_open` again with no call.
+
 Four words used above. **Effort** (`output_config={"effort": ...}`) is how much work the model
 puts into an answer: lower is cheaper and faster. **Adaptive thinking** means the model decides
 by itself whether and how long to think before answering, and those thinking tokens count

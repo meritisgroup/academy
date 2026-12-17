@@ -93,6 +93,13 @@ Work in `starter/`. Run the tests after each step.
    latency. If nothing passes, `model` is `None` and `reasons` is `["no_config_meets_bars"]`: you report it, you
    do not relax a bar.
 
+The tests also check: reasons follow the order of the bars (`serious_misses` before `false_alarm_rate`), and a
+configuration that meets the bars but costs more is simply not listed in `rejected`; `Choice.metrics` are the chosen
+configuration's; a `True`/`False` bar value or a `bars` argument that is not a list (`None`, a lone dict) counts as
+not a number or no bars; a `NaN` metric (for example from a `NaN` latency) fails its bar; rows with no `model`
+field never yield a choice; the order of the rows must not decide a tie, and `Config(latency_percentile=0.5)`
+changes the percentile that `latency_p95_s` reports (the name stays).
+
 **The trap:** an average hides the one error Rafael cannot afford. Opus 5.5 at low effort gets 39 of 40 triage
 verdicts right with no false alarm, the best average of the grid; the 40th is a serious case sent home. A *bound*
 is a count on cases, not a mean.
@@ -110,20 +117,36 @@ arguments of `client.messages.create`:
 - the user turn starts with the long `documents` (the VTERM guide), with one breakpoint
   (`{"type": "ephemeral"}`) on the last of them, or on the system block if there is none;
 - then the case id, the date received, the report, and the question last;
-- `output_config` with `effort` from the config and `format` (the JSON schema of lab 1): never a prefill.
+- `output_config` with `effort` from the config and `format` (the JSON schema of lab 1, `"type": "json_schema"`):
+  never a prefill.
+
+Shapes the tests read: `system` is a list of text blocks, and `messages` holds one user message whose `content` is a
+list of text blocks (each document is a block whose `text` is the document itself, unchanged); the last block
+contains the case id and its text ends with `Extract the fields of this report.`; the system block has no
+`cache_control` when a document carries it. Tools are compared by the bytes the SDK would send, so each tool's keys
+must be reordered in the request itself, not just when comparing.
 
 `check_request(request)` raises `ValueError` before anything is sent: `prefill_not_supported` when the last
 message's role is `assistant` (whatever its case or spacing), `last_message_not_user` when there is no last message
-or its role is anything but `user`. `send(client, request) -> CaseFields` checks, calls, parses, and fills
-`cache_read_input_tokens` and `cache_creation_input_tokens` from the response's `usage`.
+or its role is anything but `user` (`messages` that is not a list, entries that are not dicts and a role that is
+missing, `None` or not a string all count; the role is compared after trimming and lower-casing).
+`send(client, request) -> CaseFields` checks **first** (a refused request makes no API call), calls, parses, and
+fills `cache_read_input_tokens` and `cache_creation_input_tokens` from the response's `usage`; when the response's
+`stop_reason` is not `end_turn` (`refusal`, `max_tokens`), it stores nothing and raises `ValueError` whose message
+contains that stop reason.
 
 `prefix_bytes(request)` returns the bytes up to and including the last breakpoint (empty when there is none);
 `same_cache_entry(first, second)` says whether `second` would read what `first` wrote: same prefix bytes, same
 `model`, `thinking`, `speed` and `tool_choice` (caches are per model; a thinking toggle invalidates; fast and
-standard speed do not share; a changed `tool_choice` invalidates the message blocks). `cacheable(prefix_tokens, model, config=None) -> CachePlan` (`cacheable`, `minimum`, `reason`): the
+standard speed do not share; a changed `tool_choice` invalidates the message blocks; a setting present on one
+request and absent on the other counts as a change, and `effort` is not compared). A request with no breakpoint shares nothing, not even with
+itself: `same_cache_entry(r, r)` is `False`; a different document or system text is a different entry (it changes the
+bytes). `cacheable(prefix_tokens, model, config=None) -> CachePlan` (`cacheable`, `minimum`, `reason`): the
 minimum is 512 tokens on the three 5.5 models (`Config.cache_min_tokens`); below it the API caches nothing and
 says nothing (`below_cache_minimum`); an unknown model (`unknown_model`) or a length that is not a non-negative
-integer (`unknown_prefix_length`) is assumed not to cache.
+integer (`unknown_prefix_length`) is assumed not to cache. "Integer" excludes `True`, `600.0` and `"600"`; "model"
+must be one of the three exact names (`claude-haiku-4-5`, `claude-haiku-5`, `""`, `None` and `5` are unknown);
+512 itself caches, 511 does not (`minimum` is then 512), and a `Config(cache_min_tokens=...)` replaces the minimum.
 
 **The trap:** `Today is <date>, case <id>` at the top of the system prompt makes every request unique from its
 first token: the breakpoint is there, and nothing is ever read.
@@ -144,6 +167,10 @@ first question answered yes wins:
 threshold; the *memory tool* lets the model write notes to storage you run, which survive a new window. When the
 arrangement does not cover the feature, the strategy is `client_trim` (your code trims or summarises), `feature`
 is `None`, and `reasons` holds lab 1's violation (`feature_not_hipaa_eligible:<feature>`, `unknown_arrangement`).
+The tests also check: the arrangement is read after trimming and lower-casing (`" Hipaa "` is `hipaa`); an unknown
+or non-string arrangement (`"hipaa-ish"`, `""`, `None`, `3`) gives `client_trim`, `feature` `None` and
+`reasons == ["unknown_arrangement"]`; a profile that does not grow and is not tool-heavy gives `none` with no
+reasons (under `hipaa`); the memory tool stays available under `hipaa`, context editing under `legacy_zdr`.
 
 **The trap:** context editing and threshold compaction are "HIPAA eligible: No" (feature eligibility table,
 checked 17 Dec 2026); in `verdanne-phi` the API would answer `400`. The memory tool is client-side storage and is

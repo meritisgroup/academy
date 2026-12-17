@@ -2,8 +2,8 @@
 
 **Exam domain:** D4 Prompt Engineering & Structured Output (20 %) — *design schemas for structured output,
 write explicit criteria and few-shot examples, validate the values in code, retry with the errors, and plan batch
-processing*. **Time:** about 4 h, the ADR included. **API cost:** under 1 cent for the live test; about 1 cent
-more for the measurements on Haiku 5.5, under 1 cent for the optional batch of three (it usually ends within minutes but may take up to 24 hours, so submit it at the start of the lab and collect it at the end).
+processing*. **Time:** about 4 h, the ADR included. **API cost:** under 1 cent for the live test; under 1 cent
+for each of the three measurements on Haiku 5.5 (about 1.3 cents in all), under 1 cent for the optional batch of three (it usually ends within minutes but may take up to 24 hours, so submit it at the start of the lab and collect it at the end).
 The self-check tests are offline and free.
 
 ## The situation
@@ -89,7 +89,10 @@ shape; the schema decides what the model is allowed to say.
 - Every object `additionalProperties: false`, every property in `required` (a field that may be absent is
   required and nullable, not optional). The API answers a missing `additionalProperties: false` with a 400.
 - **No `minimum`, `maximum`** (a 400 on the live API: "property 'minimum' is not supported"). Colm's `minimum: 0`
-  would also have forbidden Harlow's credit of -£35.00. Ranges and sums are code's job (step 3).
+  would also have forbidden Harlow's credit of -£35.00. Ranges and sums are code's job (step 3). The tests refuse
+  every range keyword (`exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `minLength`, `maxLength` too), check the
+  closed-object and `required` rules on the nested line-item object as well, and expect at least two objects in the
+  schema (the invoice and its items).
 - A `description` on a field is read by the model: say the form you want (`GB and 9 digits, no spaces`).
 
 ### Step 2 — A prompt with explicit criteria and three examples
@@ -101,12 +104,20 @@ Reference, has 10 digits), what a line item is (not a subtotal), when the catego
 
 Then three examples, each `<example><invoice>...</invoice>{the JSON}</example>`, one per layout: a table, a
 letter, a sole trader without VAT. The tests run your own `validate` on each example (an example the checks
-reject teaches the wrong thing), and refuse an example copied from the 12 sample invoices (it would inflate the
-measurement). The request keeps `output_config.format`, sets no `tool_choice` (a forced choice is a 400 on Sonnet
+reject teaches the wrong thing; only `not_in_source` is tolerated, and `validate` is step 3, so write the examples
+now and run that test after step 3), and refuse an example copied from the 12 sample invoices (it would inflate the
+measurement: no `invoice_number` or `stated_total` of any sample). The three examples must include one with a null
+`vat_number` and one with category `other`; each JSON is a single `{...}` object, and the `system` text is where the
+tests look for them. The user message wraps the document as `<invoice>`, a newline, the text, a newline,
+`</invoice>`, and the request uses `Config().cheap_model`. The request keeps `output_config.format`, sets no `tool_choice` (a forced choice is a 400 on Sonnet
 5.5 and Opus 5.5), no `temperature`, and ends on the user's message (an assistant turn last is a prefill: a 400).
 
 Measure: `uv run python -m kestrel.invoice_check` (live, under 1 cent). Then try `--schema-only` (your schema,
-Colm's prompt). Which of the two did the work? Write the numbers in your ADR.
+Colm's prompt). Compare invoices right and cost, and write the numbers in your ADR. Either answer is acceptable and
+it depends on step 1: if your field `description`s already carry the date, VAT and null rules, the schema alone can
+reach 12/12 and the prompt only adds cost (a learner's trial run: 12/12 for $0.0038 against 12/12 for $0.0061);
+if they do not, the prompt does the work. The ADR says where each rule lives (schema description, prompt or code)
+and why.
 
 ### Step 3 — Check every value in code
 
@@ -120,7 +131,7 @@ can be paid. Compare money as `Decimal(str(x))`, within £0.01. Fail closed: any
 | `sum_mismatch` | `stated_total` | `net_total` + `vat_amount` (0 when null) is not `stated_total` |
 | `vat_mismatch` | `vat_amount` | present, and not 20 % of `net_total` |
 | `bad_date` | `invoice_date` | not a real `YYYY-MM-DD` date (`2026-02-30`, `20261228`, `28/12/2026`) |
-| `future_date` | `invoice_date` | after `today` (`Config.run_date`): `03/01/27` read as 1 March; an invoice dated `today` is fine |
+| `future_date` | `invoice_date` | after `today` (`Config.run_date`): `03/01/27` read as 1 March; an invoice dated `today` is fine. A future date **also** raises `invented_value` when the invoice does not print it (`2027-03-01` for `03/01/27`): both errors, not one or the other |
 | `invented_value` | `invoice_date` | a real date that the invoice does not print: derive the printed forms (day-first `03/01/27` and `03/01/2027`, `4th January 2027`, `4 Jan 2027`, ISO) and require the date to be one of them; this catches a month-first misread of a *past* date (`12/01/26` as 1 December) |
 | `zero_total` | `stated_total` | `net_total` or `stated_total` is 0: the model gave up (an all-zero invoice adds up, and `0.00` may even be printed) |
 | `bad_vat_number` | `vat_number` | present, and not `GB` and 9 ASCII digits (spaces, lower case, fullwidth digits, `""`) |
@@ -131,6 +142,33 @@ can be paid. Compare money as `Decimal(str(x))`, within £0.01. Fail closed: any
 
 The trap is `invented_value`. A substring check is not enough: Lena Kovacs's UTR `58392 01746` contains nine
 digits that look like a VAT number, and `60.00` is inside `160.00`. Read the document as tokens.
+
+The tests also check, beyond the table:
+
+- **Never a crash.** `validate` returns a list of `Error` for `None`, a list, a string, `net_total` of `10**400`,
+  `inf` or `1e308`; it never raises, and `[]` is returned only for an invoice that can be paid.
+- **`""` is not the same everywhere.** `""` for a VAT number is `bad_vat_number`; `""` or surrounding spaces on
+  `po_reference` or `invoice_number` (`" PO-41187"`, `"  "`) is `malformed`. `vat_number` `"GB318440271\n"` is
+  `bad_vat_number`.
+- **Where each malformed value is reported.** An item that is not an object (`["x", 5]`), or `line_items: null`:
+  `malformed` on the field `line_items` (an item with a string `amount` is an error too). A string `vat_amount`, a null `net_total`
+  or a boolean `stated_total`: `malformed` on that field. A `category` that is `None`, a number or not on the list:
+  `malformed` on `category`; `other` with a missing or blank detail, or a detail on a trade: `malformed` on
+  `category_detail`.
+- **Amounts are printed numbers.** `£1,060.00` matches `1060.0`; `1.60.00` and `60.001` do not match `60.00`; a
+  zero is not exempt (`0` is `invented_value` unless the invoice prints it, on `net_total`, `vat_amount`,
+  `line_items[i]`), and a `vat_amount` of `0` on a sole trader's invoice, which prints no VAT, is `invented_value`
+  on `vat_amount`. A zero total still raises `zero_total` when `0.00` is printed; `-0.0` counts as zero.
+- **A VAT number is read as printed.** `VAT GB 123 456 789` and `vat gb 123 456 789` print `GB123456789`;
+  `GB1234567890` and `UTR 123456789` do not.
+- **The penny.** A total or VAT amount one penny off is accepted (`20.01` on a net of `100.00`, a total of
+  `120.01`); two pennies off is `vat_mismatch` or `sum_mismatch`. Sums are exact: `0.10 + 0.20` is `0.30`.
+- **A reference is case- and space-exact.** `po-41187`, `PO- 41187`, `PO-411870`, `O-41187` and a Kestrel job
+  reference (`RR-30401`) are `invented_value` (or `malformed`); an `invoice_number` equal to the PO printed on the
+  invoice is `invented_value` too.
+- **Dates.** `invoice_date` is accepted when it is one of the printed forms (`28/12/2026`, `03/01/27`,
+  `4th January 2027`, `4 Jan 2027`, `30 Dec 2026`, an ISO date) and `today`; `2026-12-01`, `1999-01-01` and
+  `0001-01-01` for `28/12/2026` are `invented_value`.
 
 ### Step 4 — One retry with the errors, none for an absent value
 
@@ -143,9 +181,14 @@ detail.
 |---|---|
 | `accepted` | the first output passes every check |
 | `corrected_on_retry` | the retry passes |
-| `needs_human/not_in_source` | the only errors left are `not_in_source`: **no retry** when that is all there is |
-| `needs_human/still_invalid` | errors left after the retry (Ridgemont's invoice that does not add up) |
-| `needs_human/no_output` | the call did not end on `end_turn` with JSON (max tokens, refusal) |
+| `needs_human/not_in_source` | the only errors left are `not_in_source`: **no retry** when that is all there is (one call); if a fixable error sits next to it, one retry, then this status with 2 calls |
+| `needs_human/still_invalid` | errors left after the retry (Ridgemont's invoice that does not add up); a retry that breaks a good field is not accepted either |
+| `needs_human/no_output` | the call did not end on `end_turn` with JSON (`max_tokens`, `refusal`: whatever the text holds, even `{}`): one call, no retry, `invoice` is `None` |
+
+The tests also check: `result.errors` holds the errors left after the last call (only `not_in_source` for the
+absent PO, only `sum_mismatch` on `line_items` for Ridgemont); the retry request has the same `output_config` as the
+first, and its messages are exactly `user` (the document), `assistant` (the failed JSON, parseable back to the first
+output) and `user` (the feedback, with every error's code); `calls` and `cost_usd` add up both calls.
 
 The trap is in the wording of the retry: a message that says "copy every value exactly as printed" contradicts a
 `bad_vat_number` error, and the model obeys the message. Say what may change (forms) and what may not (amounts,
@@ -155,24 +198,44 @@ references: never change a value to make a check pass).
 
 Write in `batch.py`:
 
-- `build_requests(invoices)`: one request per invoice, `custom_id` = the file stem (`INV-0701`), `params` =
-  exactly `request_params(document, config)`. Refuse an id the API would refuse (`^[a-zA-Z0-9_-]{1,64}$`).
-- `match(results)`: results by `custom_id`. The SDK says results are "not guaranteed to be in the same order as
-  requests". Two results for one id, or none, is a `ValueError`.
-- `outcomes(results)`: ids grouped by result type, `succeeded`, `errored`, `expired`, `canceled`.
-- `to_resubmit(results)`: `errored` and `expired` only, except an `errored` whose error is `invalid_request_error`
-  (the same request fails the same way). `canceled` is reported, not resubmitted: a person canceled it.
+- `build_requests(invoices, config)`: `invoices` is a dict of file stem to document; one request per invoice, in the
+  dict's order, `custom_id` = the file stem (`INV-0701`), `params` = exactly `request_params(document, config)`
+  (no `stream`). Refuse an id the API would refuse (`^[a-zA-Z0-9_-]{1,64}$`): `ValueError` for `"INV 0701"`, `""`,
+  `None`, 65 characters, and `"INV-0701\n"` (a trailing newline).
+- `match(results)`: a dict of `custom_id` to result. The SDK says results are "not guaranteed to be in the same
+  order as requests". Two results for one id, or a result whose `custom_id` is `""` or `None`, is a `ValueError`.
+- `outcomes(results)`: a dict with the four keys `succeeded`, `errored`, `expired`, `canceled`, each a sorted list of
+  ids (all four keys always present).
+- `to_resubmit(results)`: a sorted list of ids, `errored` and `expired` only, except an `errored` whose error is
+  `invalid_request_error` (the same request fails the same way). `canceled` is reported, not resubmitted: a person
+  canceled it.
 - `windows(sla_hours=30, batch_hours=24)`: the longest interval between two submissions that keeps arrival to
   result within the SLA. A batch may take 24 hours (a request not processed by then **expires** and must be
   resubmitted, so it misses the SLA), so an invoice arriving just after a submission can wait the interval plus
-  24 hours: 6 hours. An SLA at or under 24 hours is a `ValueError`: synchronous calls.
+  24 hours: 6 hours. An SLA at or under 24 hours is a `ValueError`: synchronous calls. It returns a float
+(`windows(48, 24)` is `24.0`, `windows(25.5, 24)` is `1.5`), and refuses with `ValueError` a `None`, a string, a
+`bool`, `NaN`, and a batch ceiling that is zero or negative.
 
 ### Step 6 — Write ADR-003
 
 Fill in `starter/docs/adr/ADR-003-invoice-extraction.md` (one page): structured outputs vs a strict tool (and
 why not a forced `tool_choice`), what the schema says and what code still checks, the retry policy, Haiku vs
 Sonnet, synchronous vs Batches for the backlog and for the daily flow, with your measured tokens and costs
-(`batch.nightly_cost`). No key: use the figures of the "What we saw on the live API" note in the Academy module, and say in the ADR that they are recorded, not measured by you. Check it against [`adr-rubric.md`](adr-rubric.md), then compare with `solution/docs/adr/`.
+(`batch.nightly_cost`). No key: use the recorded figures below, and say in the ADR that they are recorded, not measured by you. Check it against [`adr-rubric.md`](adr-rubric.md), then compare with `solution/docs/adr/`.
+
+**What we saw on the live API** (checked 17 December 2026, Haiku 5.5 and Sonnet 5.5, SDK 2.22.0, effort low):
+
+- **0/12 on both models** with Colm's spike: valid JSON for all 12 and none entirely right, on Haiku 5.5 ($0.003) and
+  on Sonnet 5.5 ($0.047, 15 times the cost in this run; 20 times per token at list price): dates as printed, VAT
+  numbers with spaces, `""` and 0 for the sole traders, 4 trades forced.
+- **Three 400s:** `minimum` ("property 'minimum' is not supported"), an object without `additionalProperties:
+  false`, and a forced `tool_choice` on Sonnet 5.5. Haiku 5.5 accepts the forced tool. `minLength` went through
+  once, but the docs list string constraints as unsupported: check lengths in code.
+- **0 of 9, then 7 of 9:** a retry that also said "copy every value exactly as printed" fixed no VAT number;
+  reworded, it fixed 7, and one retry dropped two line items from a correct invoice (caught as `still_invalid`).
+- **12/12 with the schema's descriptions alone** ($0.0036 for 12); prompt v1 with three examples: 11/12, $0.0055,
+  within the noise of 12 invoices.
+- **One batch of three:** it ended in 2 to 3 minutes in a trial run, results out of order.
 
 ## Which surface, and why
 
