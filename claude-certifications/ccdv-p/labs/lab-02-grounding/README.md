@@ -2,7 +2,7 @@
 
 **Exam domain:** D2 Production Integration, Reliability, and Knowledge Grounding (20 %) —
 *Retrieval and Knowledge Grounding at Scale* and *Production MCP and Change Management*.
-**Time:** about half a day. **API cost:** under $0.10 (the self-check tests are offline).
+**Time:** about 2 h. **API cost:** under $0.10 (the self-check tests are offline).
 
 ## The situation
 

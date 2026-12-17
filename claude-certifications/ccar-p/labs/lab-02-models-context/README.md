@@ -2,7 +2,7 @@
 
 **Exam domains:** D2 Claude Models, Prompting, and Context Engineering (13 %), with D4 Evaluation, Testing, and
 Optimization (17 %) for choosing from evidence.
-**Time:** about half a day (2 h 30 of code, 1 h for the ADR). **API cost:** the self-check is offline and free; the
+**Time:** about 2 h 30, the ADR included. **API cost:** the self-check is offline and free; the
 optional live check costs about $0.0004 (two Haiku 5.5 extractions, measured 17 Dec 2026).
 
 ## The situation

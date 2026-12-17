@@ -2,7 +2,7 @@
 
 **Exam domains:** D1 Prompting and Task Execution (14 %), also D7 Troubleshooting and
 Optimization (10 %).
-**Time:** about half a day. **Cost:** free on the claude.ai Free plan. Plan for about 30 new
+**Time:** about 2 h. **Cost:** free on the claude.ai Free plan. Plan for about 30 new
 chats; if the Free plan's usage limit stops you, carry on when it resets: the log keeps your
 place.
 

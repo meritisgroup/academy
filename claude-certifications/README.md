@@ -1,8 +1,8 @@
 # Claude certifications — hands-on labs
 
 Labs that go with the Meritis Academy preparation courses for the Claude certifications.
-Each certification has one running project, built up lab after lab; one lab is half a day
-(labs 3, 6 and 8 of CCDV-P: half a day to a day).
+Each certification has one running project, built up lab after lab; one lab takes 1 h 30 to 5 h,
+given in its README. The times are for someone fluent in the tools who reads the walkthrough only at the end.
 
 | Certification | Folder | Status |
 |---|---|---|

@@ -1,7 +1,7 @@
 # Lab 1 — The API remembers nothing: you send the conversation
 
 **Exam domain:** D2 Applications and Integration (20 %) — the Messages API, its errors and retries.
-**Time:** about half a day. **API cost:** about 1 cent for the live check (the self-check tests are offline and free).
+**Time:** about 1 h 30. **API cost:** about 1 cent for the live check (the self-check tests are offline and free).
 
 ## The situation
 

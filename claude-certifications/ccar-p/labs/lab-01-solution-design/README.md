@@ -2,7 +2,7 @@
 
 **Exam domains:** D1 Solution Design and Architecture (18 %), with D5 Governance, Safety, and Risk Management
 (16 %) for the data arrangement.
-**Time:** about half a day (2 h of code, 1 h for the ADR). **API cost:** the self-check is offline and free; the
+**Time:** about 2 h, the ADR included. **API cost:** the self-check is offline and free; the
 optional live check costs about $0.0001 (one Haiku 5.5 extraction, measured 17 Dec 2026).
 
 ## The situation

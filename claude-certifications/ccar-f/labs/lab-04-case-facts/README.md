@@ -2,7 +2,7 @@
 
 **Exam domain:** D5 Context Management & Reliability (15 %) — *keep the facts a case depends on out of the
 summarised history, trim what tools return, escalate on explicit criteria, hand over in fields, and reduce human
-review only where accuracy is measured*. **Time:** half a day (the ADR included). **API cost:** under 1 cent for
+review only where accuracy is measured*. **Time:** about 3 h 30, the ADR included. **API cost:** under 1 cent for
 the live test; about 1 cent more for the measurements on Haiku 5.5, about 1 cent per run on Sonnet 5.5. The
 self-check tests are offline and free.
 

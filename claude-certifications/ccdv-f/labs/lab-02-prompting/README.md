@@ -2,7 +2,7 @@
 
 **Exam domains:** D6 Prompt and Context Engineering (15 %) — prompt structure, documents, "I don't know";
 D4 Eval, Testing, and Debugging (10 %) — success criteria, code graders, balanced test sets.
-**Time:** about half a day. **API cost:** about 2 cents for the live check; the whole golden set is optional, about
+**Time:** about 1 h 30. **API cost:** about 2 cents for the live check; the whole golden set is optional, about
 12 cents per prompt version (the self-check tests are offline and free).
 
 ## The situation

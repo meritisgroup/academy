@@ -2,7 +2,7 @@
 
 **Exam domains:** D2 Output Evaluation and Validation (21 %), also D1 Prompting and Task
 Execution (14 %).
-**Time:** about half a day. **Cost:** free on the claude.ai Free plan (code execution, file
+**Time:** about 2 h. **Cost:** free on the claude.ai Free plan (code execution, file
 upload, artifacts and web search are all on Free). Only the optional Research run in step 4
 needs **Pro or above**.
 

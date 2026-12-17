@@ -3,7 +3,7 @@
 **Exam domains:** D1 Agents and Workflows (17 %) — the simplest design that works: one call, then a routing rule in
 code; D6 Prompt and Context Engineering (15 %) — structured outputs; D4 Eval, Testing, and Debugging (10 %) —
 accuracy against labels.
-**Time:** about half a day. **API cost:** about 1 cent for the live check; the whole inbox is optional, about
+**Time:** about 2 h. **API cost:** about 1 cent for the live check; the whole inbox is optional, about
 7 cents (the self-check tests are offline and free).
 
 ## The situation

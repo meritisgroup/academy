@@ -2,7 +2,7 @@
 
 **Exam domains:** D4 Workflow Integration and Solution Design (16 %), also D3 Product and Model
 Selection (12 %).
-**Time:** about half a day. **Cost:** free on the claude.ai Free plan: chats, file upload and
+**Time:** about 2 h 30. **Cost:** free on the claude.ai Free plan: chats, file upload and
 artifacts (with code execution on) are all on Free. The optional Cowork run in step 4 needs
 **Pro or above** and the Claude Desktop app. Sharing the calculator or a project with colleagues
 needs **Team** or Enterprise: you decide it on paper, you do not do it.

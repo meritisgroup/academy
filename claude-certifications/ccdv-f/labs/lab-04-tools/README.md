@@ -3,7 +3,7 @@
 **Exam domains:** D8 Tools and MCP (10 %) — tool definitions, the tool_use / tool_result contract, parallel calls,
 `is_error`; D7 Security and Safety (8 %) — identity outside the model, a person approves what costs money;
 D1 Agents and Workflows (17 %) — a bounded tool loop, and when a loop is an agent.
-**Time:** about half a day. **API cost:** about 2 cents for the live check (the self-check tests are offline and
+**Time:** about 2 h. **API cost:** about 2 cents for the live check (the self-check tests are offline and
 free).
 
 ## The situation

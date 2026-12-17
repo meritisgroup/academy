@@ -2,7 +2,7 @@
 
 **Exam domain:** D5 Evaluation Engineering and Quality Assurance (12 %) — *evaluation system design*,
 *LLM-as-judge engineering*, *online quality measurement*.
-**Time:** about half a day. **API cost:** under $0.01 for the live test; $0.25 if you also run the
+**Time:** about 2 h. **API cost:** under $0.01 for the live test; $0.25 if you also run the
 agent on the whole golden set (`--live`, optional).
 
 ## The situation

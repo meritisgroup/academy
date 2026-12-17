@@ -19,7 +19,7 @@ a decision about people, and a week of support tickets.
 | [5. A decision about a person gets a reviewer who can change it](labs/lab-05-people-decisions/) | D6 (15 %) | identifiers and secrets kept out, a shortlist that a named person decides on, applicants told AI was used, proxy words in an advert and in reasons, high-risk uses and their exclusions, contractual limits, what happens to data, sharing levels | ready |
 | [6. Find what changed before you fix anything](labs/lab-06-find-what-changed/) | D7 (10 %), D5 | eight support tickets traced to what changed and who owns the fix (connectors, an outside viewer, Research on mobile, length and usage, Drive moves, cache); escalation with the exact error; two instruction layers that disagree, reproduced and fixed with one change | ready |
 
-Each lab is about half a day; together they close the pilot's story, and lab 6 ends with the
+Each lab takes about 2 h to 2 h 30, about 13 h 30 in all; together they close the pilot's story, and lab 6 ends with the
 page you would give Maud for her June decision. Shared files (the Bramblewick fact sheet, the
 Plant Doctor care guides, the returns policy, six customer e-mails) are in
 [`materials/`](materials/). Each lab folder holds its own `materials/`, a `rubric.md` to score

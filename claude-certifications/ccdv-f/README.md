@@ -4,7 +4,7 @@ Labs for the **Claude Certified Developer – Foundations** certification. One r
 of *Larkspur Cycles*, a fictional bicycle repair and rental shop with three workshops. Customers write to the front
 desk by chat and e-mail; the assistant learns to answer them, sort them and book repairs, one skill per lab.
 
-Each lab is about half a day (lab 5: half a day to a day). Its `starter/` is the previous lab's `solution/`. Shared
+Each lab takes about 1 h 30 to 3 h: about 12 h 30 in all. Its `starter/` is the previous lab's `solution/`. Shared
 data (shop facts, conversations, policies, inbox, workshop slots, model comparison) lives in `ccdv-f/data/`, not in each `starter/`.
 
 | Lab | Exam domains | You build | Status |

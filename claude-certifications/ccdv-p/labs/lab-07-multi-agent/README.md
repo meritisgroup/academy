@@ -2,7 +2,7 @@
 
 **Exam domain:** D1 Advanced Agent Architecture and Orchestration (17 %) — *multi-agent orchestration*, *durable
 execution and state management*, *architecture selection*.
-**Time:** about half a day. **API cost:** about 3 cents for the live test, about 2 cents per claim with
+**Time:** about 2 h 30. **API cost:** about 3 cents for the live test, about 2 cents per claim with
 `python -m fernbrook.claims` (the self-check tests are offline).
 
 ## The situation

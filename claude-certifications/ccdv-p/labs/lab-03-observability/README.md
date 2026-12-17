@@ -2,7 +2,7 @@
 
 **Exam domains:** D3 Observability and Production Monitoring (12 %) and D4 Advanced Debugging and
 Incident Response (10 %).
-**Time:** half a day to a day. **API cost:** under $0.05 (the self-check tests are offline).
+**Time:** about 2 h 30. **API cost:** under $0.05 (the self-check tests are offline).
 
 ## The situation
 

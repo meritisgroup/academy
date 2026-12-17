@@ -2,7 +2,7 @@
 
 **Exam domain:** D8 Agent Fleet Operations for Software Delivery (10 %) — *parallel agents and task decomposition*,
 *verification and AI code review*, *unattended and event-driven runs*, *organization-wide configuration*.
-**Time:** half a day to a day. **API cost:** about 1 cent for the live test, about 1 cent per run of
+**Time:** about 4 h. **API cost:** about 1 cent for the live test, about 1 cent per run of
 `python -m fernbrook.fleet` on two tasks (the self-check tests are offline). **Needs:** Claude Code installed (for the
 live commands only); it uses your `ANTHROPIC_API_KEY`.
 
