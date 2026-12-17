@@ -7,7 +7,7 @@ the CCDV-P pilot was built with (`ccdv-p/`, formation 949). This file is for the
 labs; learners read `README.md`.
 
 - **Meritis Academy formation:** 950 — "Hands-on labs — Claude Certified Developer – Foundations (CCDV-F)", draft,
-  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749.
+  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749, lab 2 = 1753.
 - **Code:** `claude-certifications/ccdv-f/`, package `larkspur`, same pins as `ccdv-p` (`anthropic` 2.22.0).
 
 ## Exam domains and weights (source: formation 877, module 1395)
@@ -66,7 +66,7 @@ March, lab 5 Monday 22 March (the first bill), lab 6 Thursday 25 March.
 | 6 | `lab-06-claude-code` | A CLAUDE.md asks; permissions and hooks enforce. | D3 (8 %), D7 (8 %) | for the `larkspur` code base: a short `CLAUDE.md`, `.claude/settings.json` with deny and allow rules, a PreToolUse hook `guard.py` that fails closed, a CI script `review.py` that runs `claude -p` with an allowlist and parses its JSON result | "never read .env" in CLAUDE.md is only guidance; `Bash(git diff*)` also allows `git diff-index`; `cat .env` through Bash bypasses a `Read` deny; a hook that crashes on bad input lets the call through; `structured_output` absent after a refusal | a permissive `settings.json` (`Bash(*)`), a 260-line CLAUDE.md with two contradictions, stubs `guard.py`, `review.py`; a fake `claude` for the tests | settings content, CLAUDE.md under 200 lines, the hook against adversarial commands and malformed input, `review.py` against the fake CLI's results | one `claude -p` review on Haiku 5.5, about 1 cent; needs Claude Code |
 
 Time: half a day each, lab 5 half a day to a day. Budget: six live tests at about 1-2 cents each (under $0.10);
-with every optional live run, about $0.35. Ceiling: $0.50 per lab, $3 for the certification.
+with every optional live run, about $0.60 (lab 2's full golden set alone is about 12 cents per prompt version). Ceiling: $0.50 per lab, $3 for the certification.
 
 ## Shared conventions (all labs)
 
@@ -146,7 +146,9 @@ ends with "DO NOT MAKE THINGS UP!!!".
 1. *Structure the request.* `build_request(question, version="v2")` returns the `messages.create` kwargs:
    `system` = role and how answers are used (with the reason: "a wrong price becomes a promise the shop must
    honour"); user turn = each policy in `<document source="<file name>">…</document>`, inside `<documents>`, then
-   the question in `<question>` last. Name in the README: `PROMPT_VERSIONS`, `build_request`.
+   the question in `<question>` last. Name in the README: `PROMPT_VERSIONS`, `build_request`. *Corrected when
+   written (17 Dec 2026):* the docs' multi-document structure is `<document index="n">` with `<source>` and
+   `<document_content>` subtags, not a `source` attribute; the lab follows the docs.
 2. *Give a way out.* The prompt says what to do when the policies do not answer: reply with the exact sentence
    `NOT_IN_POLICIES_SENTENCE` ("I can't find that in our policies; Priya's team will reply by e-mail.") and
    nothing invented.
@@ -161,16 +163,22 @@ ends with "DO NOT MAKE THINGS UP!!!".
 
 **Data to add.** `data/policies/` (6 files: `opening-hours.md`, `repair-prices.md`, `rentals-and-deposits.md`,
 `e-bike-batteries.md`, `warranty.md`, `collection-and-delivery.md`; together over 1,500 tokens so lab 5 can cache
-them), `data/golden-questions.json` (`id`, `question`, `slice`, `must_include`, `must_not_include`).
+them), `data/golden-questions.json` (`id`, `question`, `slice`, `must_include`, `must_not_include`). *As written:*
+the six policies are 3,041 tokens (count_tokens, Sonnet 5.5), not 1,900; a v2 request is 3,528 input tokens. Lab 5's
+situation should use these figures. The policies are in the user turn, above the question; the chat of lab 1 keeps
+`system_prompt()` unchanged (`prompting.py` is a separate request builder, `PolicyModel` its caller).
 
 **Tests (about 18 new).** Tag structure and order (documents before question, question last, every policy file
-present once, `source` attribute), no capitals-only instruction (no line where letters are all upper case), the
+present once, `<source>` subtag), no capitals-only instruction (no line where letters are all upper case), the
 decline sentence in `system`; each grader reason on recorded answers (including "£45" vs "45 pounds" vs "£ 45"
 normalisation, a decline that also quotes a price); per-slice scores with the inventing fake and with an honest
 fake.
 
 **Live.** 3 questions (one per slice plus one tricky: "Are e-bike batteries covered for 3 years?") on Sonnet 5.5,
-graded by `grade`. About 2 cents. Optional: `python -m larkspur eval v1|v2` on all 16, about 8 cents.
+graded by `grade`. About 2 cents. Optional: `python -m larkspur eval v1|v2` on all 16: measured 17 Dec 2026, v2
+16/16 for $0.123, v1 10/10 and 0/6 for $0.142. *Checked live:* v1 invented no discount on Sonnet 5.5; it declined in
+its own words and padded with prices, so it fails the slice on the missing exact sentence, not on invention. The
+module says so; the situation's inventions stay as the story.
 
 **Exam.** XML tags, documents first and question last, explaining the reason, "I don't know" allowed, examples
 (Going further), success criteria and balanced test sets, code graders when the answer is exact, rerun the golden
