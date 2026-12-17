@@ -42,18 +42,18 @@ association and a support team in its annotated prompts.
 | Name | Job | Labs |
 |---|---|---|
 | **You** | Meritis consultant coaching the Claude pilot | all |
-| **Priya** | Head of the Plant Doctor helpdesk | 1, 3 |
-| **Tomasz** | Operations analyst (sales, stock) | 2, 4 |
-| **Odile** | Marketing manager (newsletter, brand voice) | 2, 3 |
-| **Greta** | Finance controller (supplier invoices) | 4 |
-| **Kwame** | HR manager (seasonal hiring) | 5 |
+| **Priya** | Head of the Plant Doctor helpdesk | 1, 3, 6 |
+| **Tomasz** | Operations analyst (sales, stock) | 2, 4, 6 |
+| **Odile** | Marketing manager (newsletter, brand voice) | 2, 3, 6 |
+| **Greta** | Finance controller (supplier invoices) | 4, 6 |
+| **Kwame** | HR manager (seasonal hiring) | 5, 6 |
 | **Ravi** | IT administrator, Owner of the Claude Team workspace | 5, 6 |
 | **Maud** | Managing director, decides on the pilot | 2, 4 (board pack, pilot decision) |
 
 Customers in the materials have full names and appear once (Josie Carraway, Alun Prothero,
 Dee Okonkwo, Graham Pell, Marisol Vance, Ken Ashworth; lab 3: Owain Rees, Hetty Marchbank,
 Callum Shore, Lorna Petrie, Beatrix Ndlovu, Jonah Whitlock); suppliers are companies only
-(Verdance Growers, Oakhurst Compost). Garden centres: Ashby, Brookfold, Castlemere, Dunhill,
+(Verdance Growers, Oakhurst Compost; lab 6: Tillbridge Systems, which runs the stock server). Garden centres: Ashby, Brookfold, Castlemere, Dunhill,
 Eastwick, Fenmoor, Greyhaven, Hollin; nursery: Wexcombe.
 
 Names not to reuse (CCDV-P): Nadia, Lena, Mei, Irene, Malik, Ines.
@@ -437,6 +437,32 @@ instructions, before/after runs, annotated. **Quiz themes.** what changed first;
 you do not own; creator-only Drive moves; remove and re-add a custom connector; outsiders and
 AI parts; per-viewer connections; branched chats; cache expiry; conflicting instructions;
 same flaw on every regeneration means change the prompt.
+
+**As built (17 Dec 2026), changed by the help centre and the live check.** The help centre
+confirms the spec's causes (Google: "Claude couldn't finish connecting Google Drive. Try
+again.", then about 15 minutes; custom connectors reached from Anthropic's cloud on the
+standard HTTPS port, removed and re-added to change; outsiders lose the parts of an artifact
+that use Claude or connectors; Research on mobile skips connectors "without an error"; "10 or
+more connectors … consider switching to On demand", so the ticket has 11; "Caches expire after
+a period of inactivity"; the length message is "Your message will exceed the length limit for
+this chat."). One ticket was replaced: editing an early message is not documented as a branch to
+switch back to, and the unified chat-and-Cowork experience says "Branching a conversation from
+an earlier point isn't available", so the branched-chat ticket became T7, Drive moves ("Claude
+can change only files it created"). The help centre does not say which wins when account-wide
+Instructions and project instructions conflict: the lab says so. The 5.5 models did not make the
+planned mistake: asked by Ravi for one blanket message, Haiku 5.5 refused it in 2 of 2 runs and
+triaged per ticket. What failed: all 4 triage runs (2 as Ravi asked, 2 with the triage prompt)
+blamed the only project change in the log (the table rule) for the format swing, and the
+prompted runs proposed to restate it more firmly; T3, T8 and the port of T2 were guessed (a seat,
+the connectors, "the internet"), 0 of 4 right. The situation is rebuilt from that: the cause of
+T6 is Priya's own account Instructions, which no log shows. Format probe (account and project
+instructions as one system prompt, a stand-in), R1-R5 × 3 runs: a colleague 15 of 15 in the same
+shape (table for the two replies with steps, paragraphs for the rest); Priya 2 of 15 (13
+bullets; R1 table once, bullets twice), with a note to her about the conflict in 3 of 3 R1
+replies; scoped Instructions 14 of 15. The plan's `fixed-requests.md` is lab 3's
+`usual-requests.md` (R1-R5); added `format-log.md` and, in `solution/`, the triage prompt and a
+usage note. The README closes the fil rouge (Maud's June decision). Live runs: 51 calls, $0.082
+(`tools/check_lab06.py`), of which $0.006 for two triage runs cut at 6,000 output tokens.
 
 ## Meritis Academy
 

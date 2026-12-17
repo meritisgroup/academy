@@ -17,11 +17,13 @@ a decision about people, and a week of support tickets.
 | [3. Put each rule in the one layer that reaches the chats that need it](labs/lab-03-project-setup/) | D5 (12 %), D3 (12 %) | project instructions and knowledge, superseded files, skills and their description, model and effort, memory and incognito | ready |
 | [4. Pilot on a sample, and count the review time](labs/lab-04-pilot-design/) | D4 (16 %), D3 | requirements first, the right surface per job, a calculator artifact tested on known answers, a sample before scale, money moves kept with a person, a pilot measured against a baseline that counts review | ready |
 | [5. A decision about a person gets a reviewer who can change it](labs/lab-05-people-decisions/) | D6 (15 %) | identifiers and secrets kept out, a shortlist that a named person decides on, applicants told AI was used, proxy words in an advert and in reasons, high-risk uses and their exclusions, contractual limits, what happens to data, sharing levels | ready |
-| 6. Find what changed before you fix anything | D7 (10 %), D5 | triage of connector, sharing, length and usage problems; conflicting instructions; escalation with the exact error | planned |
+| [6. Find what changed before you fix anything](labs/lab-06-find-what-changed/) | D7 (10 %), D5 | eight support tickets traced to what changed and who owns the fix (connectors, an outside viewer, Research on mobile, length and usage, Drive moves, cache); escalation with the exact error; two instruction layers that disagree, reproduced and fixed with one change | ready |
 
-Each lab is about half a day. Shared files (the Bramblewick fact sheet, the Plant Doctor care
-guides, the returns policy, six customer e-mails) are in [`materials/`](materials/). Each lab
-folder will hold its own `materials/`, a `rubric.md` to score yourself, and a `solution/`.
+Each lab is about half a day; together they close the pilot's story, and lab 6 ends with the
+page you would give Maud for her June decision. Shared files (the Bramblewick fact sheet, the
+Plant Doctor care guides, the returns policy, six customer e-mails) are in
+[`materials/`](materials/). Each lab folder holds its own `materials/`, a `rubric.md` to score
+yourself, and a `solution/`. Lab 6 reuses lab 3's Plant Doctor project.
 
 ## What you need
 
@@ -43,7 +45,7 @@ The design of the labs is in [`PLAN.md`](PLAN.md). The only code in this folder 
 [`tools/`](tools/), for the lab writers who check each prompt on the live API (`uv sync`, then
 `uv run python tools/run_prompt.py --help`; lab 2's files and their ground truth come from the
 seeded `tools/make_sales.py`, lab 5's applicants from `tools/make_applicants.py`;
-`tools/check_lab02.py` to `tools/check_lab05.py` hold each lab's live probes); learners never
+`tools/check_lab02.py` to `tools/check_lab06.py` hold each lab's live probes); learners never
 need it. Plan availability was checked on
 support.claude.com on 17 December 2026; features move, so check the linked article when a
 step does not match what you see.
