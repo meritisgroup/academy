@@ -1,0 +1,30 @@
+{
+  "_source": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#feature-eligibility",
+  "_checked": "2026-12-17",
+  "_comment": "Subset of the official feature eligibility table, copied as published on the check date. Eligibility changes: re-read the page before relying on a row. 'yes_qualified' = prompts and outputs not stored, a bounded technical artifact retained briefly. Your signed BAA, not this table, is the source of truth for HIPAA coverage. In Claude Managed Agents no feature is eligible for Legacy ZDR or HIPAA readiness, except self-hosted Managed Agents under Legacy ZDR.",
+  "arrangements": ["legacy_zdr", "hipaa", "standard"],
+  "features": {
+    "messages_api":            {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
+    "token_counting":          {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages/count_tokens"},
+    "prompt_caching":          {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
+    "structured_outputs":      {"zdr": "yes_qualified", "hipaa": "yes", "endpoint": "/v1/messages", "note": "Only the JSON schema is cached, up to 24 h. PHI must not be included in JSON schema definitions."},
+    "citations":               {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
+    "search_results":          {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
+    "pdf_support":             {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages", "note": "HIPAA eligibility applies to PDFs sent inline, not through the Files API."},
+    "data_residency":          {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages with inference_geo"},
+    "effort":                  {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
+    "thinking":                {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
+    "fast_mode":               {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
+    "memory_tool":             {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages", "note": "Client-side storage."},
+    "context_editing":         {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/messages with context_management"},
+    "threshold_compaction":    {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/messages with context_management"},
+    "tool_search":             {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/messages"},
+    "message_batches":         {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/messages/batches", "note": "29-day retention; async storage required."},
+    "files_api":               {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/files"},
+    "agent_skills":            {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/skills"},
+    "code_execution":          {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/messages with code_execution"},
+    "mcp_connector":           {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/messages with mcp_servers"},
+    "managed_agents":          {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/agents, /v1/sessions, /v1/environments", "note": "Not ZDR-eligible except self-hosted under Legacy ZDR; not HIPAA-eligible in any sub-feature."},
+    "managed_agents_self_hosted": {"zdr": "legacy_only", "hipaa": "no", "endpoint": "/v1/agents, /v1/sessions, /v1/environments"}
+  }
+}
