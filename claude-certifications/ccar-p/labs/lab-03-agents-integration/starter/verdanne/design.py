@@ -21,6 +21,7 @@
     irreversible, regulatory, or not stated    named_approver (its accountable role)       irreversible_needs_named_approver
     reversible, high volume                    review_sample
     reversible, low volume                     none
+    reversible, volume garbled (NaN, < 0, text)  review_sample
     The model's confidence never changes the gate.
 """
 
@@ -113,6 +114,9 @@ def gate_for(action: object, volume_per_day: float = 0, confidence: float | None
     if action.get("reversible") is not True or action.get("regulatory") is not False:
         return Gate(name, "named_approver", action.get("accountable_role") or "unassigned",
                     ["irreversible_needs_named_approver"])
-    if volume_per_day >= config.sample_review_min_volume:
+    # A garbled volume (NaN, negative, text, bool, None) is the cautious branch too: sample, never skip.
+    volume_known = (isinstance(volume_per_day, (int, float)) and not isinstance(volume_per_day, bool)
+                    and 0 <= volume_per_day < float("inf") or volume_per_day == float("inf"))
+    if not volume_known or volume_per_day >= config.sample_review_min_volume:
         return Gate(name, "review_sample")
     return Gate(name, "none")

@@ -94,7 +94,10 @@ block, so your check is the only one.
 
 1. PHI → `verdanne-phi` on `messages_api`, **whatever the deadline or the run length says**: `message_batches`
    and `managed_agents` are both "No" for HIPAA on 17 Dec 2026. A `data_class` that is not exactly `public` or
-   `pseudonymised` (after normalisation) counts as PHI, missing included;
+   `pseudonymised` (after normalisation) counts as PHI, missing included. (Lab simplification: here
+   `pseudonymised` counts as not PHI because ADR-001 says the signal investigation runs on pseudonymised counts
+   only. Under HIPAA, pseudonymised data stays PHI unless it is de-identified by Safe Harbor or expert
+   determination; do not take the simplification as the rule.);
 2. interactive → `messages_api` in `verdanne-general`, with streaming;
 3. long-running and open-ended → `managed_agents` in `verdanne-general`;
 4. a deadline of at least `Config.batch_min_deadline_hours` (24: a batch may take up to 24 hours) →
@@ -112,7 +115,9 @@ arrangement and set `feasible` to `False` (with the violation's reason) when one
   `named_approver`, with the action's `accountable_role`;
 - reversible and at least `Config.sample_review_min_volume` (100) per day → `review_sample`: a person reviews a
   sample after the fact;
-- otherwise `none`.
+- otherwise `none`;
+- a volume that is not a finite number of at least 0 (NaN, negative, text, `True`, `None`) is the cautious
+  branch too: `review_sample`, never `none`. The number that decides sampling gets the rule the flags get.
 
 **The trap:** `confidence` is accepted and ignored. A model's confidence of 0.99 does not make a submission
 reversible, and it does not move Dr. Kaya's accountability onto the model.

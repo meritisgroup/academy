@@ -268,6 +268,39 @@ def test_the_sampling_threshold_comes_from_the_config():
     assert gate_for(action, 40, config=Config(sample_review_min_volume=30)).kind == "review_sample"
 
 
+@pytest.mark.parametrize("volume", [float("nan"), -1, -0.5, None, "500", True, float("-inf")], ids=repr)
+def test_a_garbled_volume_is_sampled_not_waved_through(volume):
+    # The number that decides sampling is held to the same rule as the flags: garbled means the cautious branch.
+    action = WORKLOADS["narrative-draft"]["actions"][0]
+    assert gate_for(action, volume).kind == "review_sample"
+
+
+def test_the_sampling_threshold_is_inclusive():
+    action = WORKLOADS["narrative-draft"]["actions"][0]
+    assert gate_for(action, 100).kind == "review_sample"
+    assert gate_for(action, 99).kind == "none"
+    assert gate_for(action, 0).kind == "none"
+
+
+def test_two_categories_are_enough_to_route_and_one_is_not():
+    base = variant("seriousness-triage", open_ended=False, steps_known_in_advance=True, intermediate_checkable=False)
+    assert choose_pattern({**base, "categories": ["a", "b"]}) == "routing"
+    assert choose_pattern({**base, "categories": ["a"]}) == "single_call"
+
+
+def test_the_batch_deadline_is_inclusive_and_needs_a_non_phi_workload():
+    base = variant("literature-screening", data_class="public", interactive=False, long_running=False)
+    assert choose_surface({**base, "deadline_hours": 24}).surface == "message_batches"
+    assert choose_surface({**base, "deadline_hours": 23.9}).surface == "messages_api"
+
+
+def test_a_long_run_without_an_open_question_does_not_need_managed_agents():
+    base = variant("signal-investigation", data_class="public", interactive=False, deadline_hours=1)
+    assert choose_surface({**base, "long_running": True, "open_ended": True}).surface == "managed_agents"
+    assert choose_surface({**base, "long_running": True, "open_ended": False}).surface == "messages_api"
+    assert choose_surface({**base, "long_running": False, "open_ended": True}).surface == "messages_api"
+
+
 # --- Live check (optional, about $0.0003): uv run pytest -m live labs/lab-01-solution-design/starter ---
 
 
