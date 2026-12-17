@@ -3,23 +3,39 @@
     "allow": [
       "Bash(uv run pytest *)",
       "Bash(uv run python -m larkspur models)",
+      "Bash(git status)",
+      "Bash(git diff)",
       "Bash(git diff *)",
-      "Bash(git commit *)"
+      "Bash(git commit -m *)"
     ],
     "deny": [
       "Read(.env)",
       "Read(.env.*)",
-      "Bash(git push *)"
+      "Edit(.env*)",
+      "Write(.env*)",
+      "Edit(.claude/**)",
+      "Write(.claude/**)",
+      "Bash(*.env*)",
+      "Bash(*.claude*)",
+      "PowerShell(*.env*)",
+      "PowerShell(*.claude*)",
+      "Bash(git push *)",
+      "PowerShell(git push *)",
+      "Bash(git diff *--o*)",
+      "Bash(git diff *--ext*)",
+      "Bash(uv run pytest *--junit*)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\"",
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }

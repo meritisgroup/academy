@@ -22,7 +22,9 @@ settings and a hook, not asked for in CLAUDE.md.
 
 ## Setup
 
-The commands in the labs are written for bash (Git Bash or WSL on Windows). PowerShell equivalents:
+The commands in the labs are written for bash (Git Bash or WSL on Windows), with a PowerShell line next to them.
+Every command starts from the **root of the cloned repository** (the folder named `academy`), then `cd`
+into `claude-certifications/ccdv-f`:
 
 ```bash
 cd claude-certifications/ccdv-f
@@ -36,15 +38,21 @@ uv sync
 $env:ANTHROPIC_API_KEY = "..."    # only the live commands need it
 ```
 
-Without `uv`: `python -m venv .venv`, activate it (`source .venv/bin/activate`; Git Bash on Windows:
+**No `uv` yet?** On Windows, in PowerShell: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+(on macOS and Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`), then open a new terminal. Other ways:
+https://docs.astral.sh/uv/getting-started/installation/.
+
+Without `uv` at all: `python -m venv .venv`, activate it (`source .venv/bin/activate`; Git Bash on Windows:
 `source .venv/Scripts/activate`; PowerShell: `.venv\Scripts\Activate.ps1`),
-`pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`.
+`pip install "anthropic==2.22.0" "opentelemetry-api==1.46.1" "opentelemetry-sdk==1.46.1" pytest`. Then read
+`uv run pytest ...` in the labs as `python -m pytest ...` (with the environment active) or
+`.venv/bin/python -m pytest ...` (`.venv\Scripts\python -m pytest ...` in PowerShell).
 
 - **Self-check tests are offline** and free: a fake API answers, the real SDK client runs against it. Tests marked
   `live` call the real API: `uv run pytest -m live ...`.
 - **Models:** `claude-sonnet-5-5`, and `claude-haiku-5-5` where a cheaper model is enough. Override with
   `LARKSPUR_MODEL` and `LARKSPUR_CHEAP_MODEL`.
-- **Lab 6** also needs Claude Code, for its live command only. It has you put a fake key in a `.env` file:
+- **Lab 6** also needs Claude Code, for its live command only (install: https://code.claude.com/docs/en/setup). It has you put a fake key in a `.env` file:
   `ccdv-f/.gitignore` keeps `.env` and `.claude/settings.local.json` out of git.
 
 All data is fictional. These labs are not affiliated with or endorsed by Anthropic and contain no exam content.

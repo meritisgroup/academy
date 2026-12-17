@@ -48,6 +48,8 @@ class DeskAssistant:
 
     def reply(self, conversation_id: str, text: str) -> Reply:
         history = self.histories.setdefault(conversation_id, [])
+        # TODO step 1: the history is what you send (the facts go in `system`, not in the user turn), and it holds the
+        # assistant's answers too, but a user turn only once its reply is answered.
         history.append({"role": "user", "content": text})
         # The model needs the facts, so they go with the question.
         prompt = f"{system_prompt()}\n\nCustomer: {text}"
@@ -55,10 +57,13 @@ class DeskAssistant:
             response = self._call_model([{"role": "user", "content": prompt}])
         except Exception as exc:
             return Reply(status="failed", reason=type(exc).__name__)
+        # TODO step 2: read response.stop_reason before the text (end_turn, max_tokens, refusal, anything else).
         answer = "".join(block.text for block in response.content if block.type == "text")
         return Reply(status="answered", text=answer, model=response.model)
 
     def _call_model(self, messages: list[dict]) -> anthropic.types.Message:
+        # TODO step 3: delete this loop. One retry policy, the SDK's: with_options(max_retries=..., timeout=...) from
+        # Config, typed exceptions most specific first. TODO step 4: request id, tokens and cost on every Reply.
         # Be robust: if anything goes wrong, try again.
         for attempt in range(5):
             try:

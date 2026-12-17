@@ -7,12 +7,17 @@ An HTTP 200 is not a success: the stop reason says whether the text can be shown
     ---------------------------------  -----------------------------------------  ---------------------------
     end_turn                           show the text, store both turns            answered
     max_tokens                         never show; regenerate once, bigger        ... / cut_off:max_tokens
-    refusal                            never retry                                declined:refusal:<category>
+    end_turn with no text              never show a blank bubble                  failed:empty_reply
+    refusal                            do not retry this request on this model    declined:refusal:<category>
     any other stop reason              never show                                 failed:stop_reason:<reason>
     429 spend limit                    stop calling until someone raises it       halted:spend_limit
     429 rate limit                     the SDK backed off and retried; give up    retry_later:rate_limited
-    5xx / 529 / timeout / network      the SDK retried; give up                   retry_later:unavailable
+    5xx / 529 / 408 / 409 / timeout    the SDK retried; give up                   retry_later:unavailable
+    401 / 402 / 403                    key, billing or permission: not a prompt   failed:auth_or_billing
     other 4xx                          our request is wrong: never retry          failed:bad_request
+
+The SDK treats every 429 as retryable unless the response says `x-should-retry: false`, so the first message that meets
+a spend limit can cost up to 1 + max_retries calls; the code stops calling from the next message on.
 
 Only an answered exchange enters the history, so the next request still alternates user / assistant.
 """
@@ -90,7 +95,10 @@ class DeskAssistant:
         while True:
             response = self._call(messages, max_tokens, result)
             if response.stop_reason in ("end_turn", "stop_sequence"):
-                return "".join(block.text for block in response.content if block.type == "text")
+                text = "".join(block.text for block in response.content if block.type == "text")
+                if not text.strip():
+                    raise Outcome("failed", "empty_reply")  # the customer would see a blank bubble
+                return text
             if response.stop_reason == "max_tokens":
                 # Cut mid-sentence: never show it. Regenerate once with more room.
                 if max_tokens >= self.config.retry_max_tokens:
@@ -98,7 +106,8 @@ class DeskAssistant:
                 max_tokens = self.config.retry_max_tokens
                 continue
             if response.stop_reason == "refusal":
-                # The same request gets the same refusal, at full price: never retry it.
+                # Do not resend the same request to the same model: it gets the same refusal. (The docs describe a
+                # retry on another model, out of scope here; a reasoning_extraction refusal needs a new prompt.)
                 category = response.stop_details.category if response.stop_details else None
                 raise Outcome("declined", f"refusal:{category or 'unspecified'}")
             raise Outcome("failed", f"stop_reason:{response.stop_reason}")
@@ -123,7 +132,11 @@ class DeskAssistant:
             raise Outcome("retry_later", "unavailable", exc.request_id)
         except anthropic.APIConnectionError:  # network errors and timeouts: no response, no request id
             raise Outcome("retry_later", "unavailable")
-        except anthropic.APIStatusError as exc:  # what is left is a 4xx: the request itself is wrong
+        except anthropic.APIStatusError as exc:  # what is left is a 4xx
+            if exc.status_code in (408, 409):  # the SDK retried these too: a timeout or a conflict, not our request
+                raise Outcome("retry_later", "unavailable", exc.request_id)
+            if exc.status_code in (401, 402, 403):  # a key, a bill or a permission: no rewording will fix it
+                raise Outcome("failed", "auth_or_billing", exc.request_id)
             raise Outcome("failed", "bad_request", exc.request_id)
 
         result.request_id = response._request_id

@@ -54,21 +54,23 @@ def message(
     output_tokens: int = 200,
     cache_creation_input_tokens: int | None = None,
     cache_read_input_tokens: int | None = None,
+    refusal_details: bool = True,  # False: a refusal that carries no stop_details at all ("it can be absent")
 ) -> Callable[[dict], httpx2.Response]:
     def build(request: dict) -> httpx2.Response:
         return httpx2.Response(200, json=message_body(request.get("model", ""), text, stop_reason, refusal_category,
                                                       model, input_tokens, output_tokens, cache_creation_input_tokens,
-                                                      cache_read_input_tokens))
+                                                      cache_read_input_tokens, refusal_details))
 
     return build
 
 
 def message_body(requested_model, text, stop_reason="end_turn", refusal_category=None, model=None, input_tokens=1000,
-                 output_tokens=200, cache_creation_input_tokens=None, cache_read_input_tokens=None) -> dict:
+                 output_tokens=200, cache_creation_input_tokens=None, cache_read_input_tokens=None,
+                 refusal_details=True) -> dict:
     """The JSON of a Message, as the API returns it (also the `message` of a succeeded batch result)."""
     content = [{"type": "text", "text": text}] if text else []
     stop_details = None
-    if stop_reason == "refusal":
+    if stop_reason == "refusal" and refusal_details:
         stop_details = {"type": "refusal", "category": refusal_category, "explanation": "simulated refusal"}
     usage = {"input_tokens": input_tokens, "output_tokens": output_tokens}
     if cache_creation_input_tokens is not None:

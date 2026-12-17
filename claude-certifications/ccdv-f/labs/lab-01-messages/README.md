@@ -22,8 +22,8 @@ Your job: make the assistant hold a conversation, and make every way a call can 
 ## Before you start
 
 ```bash
-cd claude-certifications/ccdv-f
-uv sync                                          # no uv? see the pip line in the ccdv-f README (Setup)
+cd claude-certifications/ccdv-f                  # from the root of the cloned repository
+uv sync                                          # no uv? see "Setup" in the ccdv-f README (install, or the pip line)
 uv run pytest labs/lab-01-messages/starter       # 1 passed, 17 failed: your to-do list
 ```
 
@@ -69,15 +69,20 @@ An HTTP 200 is not a success. `response.stop_reason` says how the reply ended:
 - `end_turn`: the model finished. Show the text.
 - `max_tokens`: the reply hit the token budget and is cut. **Never show it.** Regenerate once with
   `Config.retry_max_tokens`; if it is cut again, give up with `cut_off`. With adaptive thinking (the model decides
-  how long to think before it answers), thinking tokens count against `max_tokens` too.
-- `refusal`: a safety classifier declined. **Do not retry**: the same request gets the same refusal, at full price.
-  The category is in `response.stop_details.category` (it can be absent).
+  how long to think before it answers; this lab does not turn it on), thinking tokens would count against
+  `max_tokens` too. An `end_turn` whose text is empty or blank is not an answer either (`failed` / `empty_reply`): the
+  customer would see an empty bubble.
+- `refusal`: a safety classifier declined. **Do not send the same request again to the same model**: it gets the
+  same refusal. The docs describe a retry on another model (out of scope here), and a `reasoning_extraction` refusal
+  needs a different prompt. Only some categories are billed (`bio`, `frontier_llm`, `reasoning_extraction`; the
+  others are not). The category is in `response.stop_details.category` (it can be absent: `refusal:unspecified`).
 - anything else: never show the text either.
 
 ### Step 3 — One retry policy, the SDK's
 
 The SDK already retries `429`, `5xx`, `529`, `408`, `409` and network errors, twice by default, with exponential
-backoff, jitter and the `retry-after` header. Its default timeout is 10 minutes.
+backoff, jitter and the `retry-after` header. Its default timeout is 10 minutes. A response header `x-should-retry`
+overrides the status: `true` forces a retry, `false` forbids it.
 
 - Remove the hand-written loop. Set `max_retries` and `timeout` from `Config` with
   `client.with_options(max_retries=..., timeout=...)`.
@@ -85,12 +90,18 @@ backoff, jitter and the `retry-after` header. Its default timeout is 10 minutes.
   spend limit) is a subclass of `RateLimitError`, and `OverloadedError` (`529`) of `InternalServerError`: a broad
   `except` placed first swallows them.
 - After a spend limit, nothing succeeds until someone raises it: every later message is `halted` **without calling
-  the API**.
+  the API**. The first message that meets it is another matter: the SDK treats every `429` as retryable unless the
+  response carries `x-should-retry: false` (read in the 2.22.0 source, `_should_retry`; whether the API sends that
+  header for a spend limit is not verified live), so with the default `max_retries=2` that one message can cost 3
+  calls. The test `test_the_sdk_retries_a_spend_limit_like_any_429...` shows it; the halt then stops the rest.
+- Keep the SDK client in `self.client`: a test reads the timeout back through `assistant.client.timeout`.
 
 ### Step 4 — Leave a trace support can use
 
-- `Reply.request_id`: from `response._request_id` on success, from `exc.request_id` on an HTTP error (a network
-  error or a timeout has no response, so no id).
+- `Reply.request_id`: from `response._request_id` on success (an underscore name: the SDK's own accessor on the
+  response object, not a documented public field, so read it in one place), from `exc.request_id` on an HTTP error (a
+  network error or a timeout has no response, so no id). If a cut reply is followed by an error, the id of the error
+  wins.
 - `Reply.input_tokens`, `output_tokens` and `cost_usd`, from `response.usage` and `PRICES` in `config.py`, summed over
   every call of the reply: a reply cut by `max_tokens` was paid for too.
 
@@ -100,13 +111,16 @@ Each reply is a `Reply(status, reason)`. Use these exact strings:
 
 | `status` / `reason` | When |
 |---|---|
-| `answered` / `""` | `end_turn` (or `stop_sequence`): the text is shown and stored |
+| `answered` / `""` | `end_turn` (or `stop_sequence`) with a text: shown and stored |
 | `cut_off` / `max_tokens` | `max_tokens` twice, even with `retry_max_tokens` |
 | `declined` / `refusal:<category>` | `refusal`; `<category>` from `stop_details.category`, `refusal:unspecified` if absent |
 | `failed` / `stop_reason:<reason>` | any other stop reason |
 | `retry_later` / `rate_limited` | a `429` that survived the SDK's retries |
 | `retry_later` / `unavailable` | a `5xx`, `529`, timeout or network error that survived the SDK's retries |
-| `failed` / `bad_request` | any other `4xx`: the request itself is wrong, never retried |
+| `retry_later` / `unavailable` | also a `408` or `409` that survived the SDK's retries |
+| `failed` / `auth_or_billing` | a `401`, `402` or `403`: a key, a bill or a permission, not our request; one call, no retry |
+| `failed` / `empty_reply` | `end_turn` (or `stop_sequence`) with no text, or only blanks: nothing to show, nothing stored |
+| `failed` / `bad_request` | any other `4xx`: the reason is a bucket, not a diagnosis; the request itself is probably wrong, never retried |
 | `halted` / `spend_limit` | the spend limit: this message and every later one, without a call |
 
 `Reply.text` is empty unless the status is `answered`.
@@ -144,6 +158,7 @@ Its `assistant.py` opens with a table of every ending and its handling: write yo
 
 The Messages API is stateless: the client sends the history, with `user` and `assistant` roles and the
 instructions in `system`. A 200 is read through `stop_reason` (`end_turn`, `max_tokens`, `refusal`, `tool_use`…).
-Which errors to retry: `429`, `5xx` and `529` with backoff, a `400` never, a spend limit never; the SDK's defaults
-(2 retries, 10-minute timeout) and why a second retry loop multiplies calls. Request ids for support, cost from
+Which errors to retry: `429`, `5xx` and `529` with backoff, a `400` never, a spend limit not worth retrying (the SDK
+still retries a `429` unless `x-should-retry: false`); the SDK's defaults (2 retries, 10-minute timeout) and why a
+second retry loop multiplies calls. A refusal is not retried on the same model. Request ids for support, cost from
 `usage`.

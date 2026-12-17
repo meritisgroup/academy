@@ -49,11 +49,12 @@ def message(
     model: str | None = None,
     input_tokens: int = 1000,
     output_tokens: int = 200,
+    refusal_details: bool = True,  # False: a refusal that carries no stop_details at all ("it can be absent")
 ) -> Callable[[dict], httpx2.Response]:
     def build(request: dict) -> httpx2.Response:
         content = [{"type": "text", "text": text}] if text else []
         stop_details = None
-        if stop_reason == "refusal":
+        if stop_reason == "refusal" and refusal_details:
             stop_details = {"type": "refusal", "category": refusal_category, "explanation": "simulated refusal"}
         return httpx2.Response(
             200,
