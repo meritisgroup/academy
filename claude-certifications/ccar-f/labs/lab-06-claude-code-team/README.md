@@ -84,7 +84,8 @@ Words used below. A **hook** is a command Claude Code runs at a point of its loo
 `PreToolUse`; when Claude is about to end its turn: `Stop`), with the event as JSON on stdin; its exit code
 decides. A **permission rule** (`allow`, `ask`, `deny` in `settings.json`) is checked by Claude Code before a tool
 runs, whatever the model wants. A **skill** is a folder with a `SKILL.md` that Claude (or a person, with
-`/name`) loads when it is relevant. **Print mode** (`claude -p`) runs one request and exits: what CI uses.
+`/name`) loads when it is relevant. To **fail closed** is to refuse when in doubt: a guard that crashes, times
+out or cannot read its input blocks the call instead of letting it run. **Print mode** (`claude -p`) runs one request and exits: what CI uses.
 
 ## By the end you can
 
