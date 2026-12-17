@@ -4,6 +4,7 @@
     -------------------------------------  ------------------------------------------------  -----------------------
     group the runs by (model, effort)      a config must cover every case of the eval set    incomplete_runs
     score each config                      counts on cases; a missing value is the bad case
+    price the config                       a model with no price is rejected, never free     model_unknown
     check every bar                        all must hold; a bound is a count, not an average fails_bar:<metric>
     pick                                   cheapest passing config, then lowest latency
     nothing passes                         say so, do not relax a bar                        no_config_meets_bars
@@ -13,7 +14,7 @@ import math
 import operator
 from dataclasses import dataclass, field
 
-from .config import Config, cost_usd
+from .config import PRICES, Config, cost_usd
 
 OPS = {">=": operator.ge, "<=": operator.le}
 
@@ -39,6 +40,14 @@ def _number(value: object) -> float | None:
     return float(value)
 
 
+def _cost(row: dict) -> float:
+    """An unknown model has no price: infinite, so it can never be the cheapest (select_config also names it)."""
+    try:
+        return cost_usd(row.get("model"), _number(row.get("input_tokens")) or 0, _number(row.get("output_tokens")) or 0)
+    except ValueError:
+        return math.inf
+
+
 def score(rows: list[dict], config: Config | None = None) -> dict:
     """Metrics of one (model, effort) over its rows. A missing or garbled value counts as the bad outcome."""
     config = config or Config()
@@ -47,8 +56,7 @@ def score(rows: list[dict], config: Config | None = None) -> dict:
     correct = sum(_number(row.get("fields_correct")) or 0 for row in rows)
     total = sum(_number(row.get("fields_total")) or 0 for row in rows)
     latencies = [_number(row.get("latency_s")) for row in rows]
-    costs = [cost_usd(row.get("model", "?"), _number(row.get("input_tokens")) or 0,
-                      _number(row.get("output_tokens")) or 0) for row in rows]
+    costs = [_cost(row) for row in rows]
     return {
         "cases": len({row.get("case") for row in rows}),
         "field_accuracy": correct / total if total else 0.0,
@@ -89,6 +97,8 @@ def select_config(runs: list[dict], bars: list[dict], workload: str = "?", confi
     for (model, effort), rows in groups.items():
         metrics = score(rows, config)
         reasons = [] if metrics["cases"] == len(all_cases) else ["incomplete_runs"]
+        if model not in PRICES:
+            reasons.append("model_unknown")
         reasons += failed_bars(metrics, bars)
         if reasons:
             rejected[f"{model}/{effort}"] = reasons

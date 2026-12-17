@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 # USD per million tokens, Claude API first-party rates (checked 2026-12-16; cache rates checked 2026-12-17 on
 # https://platform.claude.com/docs/en/about-claude/pricing). Haiku 5.5 rates are for prompts up to 100,000 tokens.
+# Cache reads: 0.05x input on Sonnet 5.5 and Opus 5.5, 0.1x on Haiku 5.5 (pricing page, 2026-12-17).
 PRICES = {
     "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_write_5m": 2.50, "cache_read": 0.10},
     "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_write_5m": 0.125, "cache_read": 0.01},
@@ -24,7 +25,7 @@ class Config:
     max_tokens: int = 1024
 
     # Lab 1 settings
-    batch_min_deadline_hours: float = 24  # a batch may take up to 24 h: only a later deadline can wait for it
+    batch_min_deadline_hours: float = 24  # a batch may run the full 24 h and expire: a deadline of at least 24 h, keep margin to resubmit
     sample_review_min_volume: float = 100  # reversible actions at or above this daily volume get a sampled review
 
     # Lab 2 settings
@@ -49,8 +50,9 @@ class Config:
 def cost_usd(model: str, input_tokens: int, output_tokens: int,
              cache_read_tokens: int = 0, cache_write_tokens: int = 0) -> float:
     """`input_tokens` is the uncached remainder only, as the API's usage reports it."""
-    price = PRICES.get(model)
+    price = PRICES.get(model) if isinstance(model, str) else None
     if price is None:
-        return 0.0
+        # A model with no price is an error, never a free call: a typo or a new id must not win on cost.
+        raise ValueError(f"model_unknown: no price for {model!r}")
     return (input_tokens * price["input"] + output_tokens * price["output"]
             + cache_read_tokens * price["cache_read"] + cache_write_tokens * price["cache_write_5m"]) / 1_000_000

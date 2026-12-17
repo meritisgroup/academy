@@ -23,5 +23,6 @@ class Choice:
 def select_config(runs: list[dict], bars: list[dict], workload: str = "?", config: Config | None = None) -> Choice:
     """Group the runs by (model, effort), compute the metrics the bars name (field_accuracy, serious_misses,
     false_alarm_rate, triage_accuracy, latency_p95_s, cost_per_case_usd), reject every config that fails a bar
-    (with the bar's name), and return the cheapest of the rest; a cost tie goes to the lower latency."""
+    (with the bar's name), and return the cheapest of the rest; a cost tie goes to the lower latency.
+    A model with no price in `config.PRICES` is rejected with `model_unknown`, never priced at zero."""
     raise NotImplementedError("TODO lab 2 step 1: the cheapest config that meets every bar")

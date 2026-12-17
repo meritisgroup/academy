@@ -19,12 +19,13 @@ class Config:
     max_tokens: int = 1024
 
     # Lab 1 settings
-    batch_min_deadline_hours: float = 24  # a batch may take up to 24 h: only a later deadline can wait for it
+    batch_min_deadline_hours: float = 24  # a batch may run the full 24 h and expire: a deadline of at least 24 h, keep margin to resubmit
     sample_review_min_volume: float = 100  # reversible actions at or above this daily volume get a sampled review
 
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
-    price = PRICES.get(model)
+    price = PRICES.get(model) if isinstance(model, str) else None
     if price is None:
-        return 0.0
+        # A model with no price is an error, never a free call: a typo or a new id must not win on cost.
+        raise ValueError(f"model_unknown: no price for {model!r}")
     return (input_tokens * price["input"] + output_tokens * price["output"]) / 1_000_000

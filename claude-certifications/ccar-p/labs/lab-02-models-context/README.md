@@ -26,6 +26,13 @@ model how many tokens to spend, thinking included; its default is `medium` on Ha
 Sonnet 5.5. A *prefill* is an assistant message placed last in the request to start the model's answer; the 5.5
 models refuse it.
 
+## What the documentation says (read 17 Dec 2026)
+
+- **Effort** defaults to `medium` on Haiku 5.5 and Opus 5.5 and to `high` on Sonnet 5.5
+  ([Effort](https://platform.claude.com/docs/en/build-with-claude/effort)).
+- **The cache minimum** is 512 tokens on the three 5.5 models, and caches are per model: a request on another model
+  never reads this entry ([Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)).
+
 ## Before you start
 
 ```bash
@@ -71,7 +78,8 @@ Work in `starter/`. Run the tests after each step.
    with `incomplete_runs`;
 2. compute the metrics of `quality-bars.json`: `field_accuracy`, `serious_misses`, `false_alarm_rate`,
    `triage_accuracy`, `latency_p95_s` (nearest rank, at `Config.latency_percentile`), `cost_per_case_usd`
-   (with `cost_usd` and the prices in `config.py`). A missing or garbled prediction counts as the bad outcome: a
+   (with `cost_usd` and the prices in `config.py`; a model with no price raises `model_unknown`, and the
+   configuration is rejected with that reason, never priced at zero). A missing or garbled prediction counts as the bad outcome: a
    serious case whose `predicted_serious` is not exactly `True` is a miss;
 3. check **every** bar (`metric`, `op` `>=` or `<=`, `value`). A bar on a metric you do not compute, an unknown
    operator, a value that is not a number, or no bars at all: the bar fails (`fails_bar:<metric>`), it is never
@@ -106,8 +114,8 @@ or its role is anything but `user`. `send(client, request) -> CaseFields` checks
 
 `prefix_bytes(request)` returns the bytes up to and including the last breakpoint (empty when there is none);
 `same_cache_entry(first, second)` says whether `second` would read what `first` wrote: same prefix bytes, same
-`model`, `thinking` and `speed` (caches are per model; a thinking toggle invalidates; fast and standard speed do
-not share). `cacheable(prefix_tokens, model, config=None) -> CachePlan` (`cacheable`, `minimum`, `reason`): the
+`model`, `thinking`, `speed` and `tool_choice` (caches are per model; a thinking toggle invalidates; fast and
+standard speed do not share; a changed `tool_choice` invalidates the message blocks). `cacheable(prefix_tokens, model, config=None) -> CachePlan` (`cacheable`, `minimum`, `reason`): the
 minimum is 512 tokens on the three 5.5 models (`Config.cache_min_tokens`); below it the API caches nothing and
 says nothing (`below_cache_minimum`); an unknown model (`unknown_model`) or a length that is not a non-negative
 integer (`unknown_prefix_length`) is assumed not to cache.
@@ -145,6 +153,8 @@ compare with `solution/adr/`.
 
 ### What the tests expect
 
+This table is the answer key: build the selection and make the tests pass first, then compare your numbers with it.
+
 | Workload | Choice | Cost per case | Rejected (reason) |
 |---|---|---|---|
 | `ae-intake` | `claude-haiku-5-5` / `medium` | $0.00026 | Haiku low (`fails_bar:field_accuracy`) |
@@ -167,6 +177,7 @@ times the triage choice. The two choices together cost $0.0048 per case instead 
 |---|---|
 | `fails_bar:<metric>` | a bar does not hold, or cannot be checked (unknown metric or operator, value not a number, no bars) |
 | `incomplete_runs` | a configuration does not cover every case of the eval set |
+| `model_unknown` | a configuration's model has no price in `config.PRICES` (`cost_usd` raises `ValueError`) |
 | `no_config_meets_bars` | no configuration passes (in `Choice.reasons`) |
 | `prefill_not_supported` | the last message is the assistant's (`ValueError`) |
 | `last_message_not_user` | no last message, or its role is not `user` (`ValueError`) |
@@ -207,8 +218,9 @@ agent, hold effort constant or use per-message effort.
   assistant's 2-second first-words requirement?
 - **The 1-hour cache.** A 5-minute entry stays warm while requests sharing the prefix start less than 5 minutes
   apart; at night, intake is quieter. At what gap does the 1-hour write (2x) pay for itself?
-- **Effort mid-conversation.** The 5.5 models accept a per-message `output_config` in a `system` message that
-  changes effort without touching the cache
+- **Effort mid-conversation.** In beta (header `mid-conversation-output-config-2026-07-01`; a 400 without it) the
+  5.5 models accept a per-message `output_config` in a `system` message that changes effort without touching the
+  cache; it is refused (400) on Haiku 5.5 with thinking disabled and on Sonnet 5.5 with `between_tools`
   ([per-message effort](https://platform.claude.com/docs/en/build-with-claude/effort-per-message)). Which Safety
   Desk agent would use it?
 - **On your own project:** which setting did you choose "to be safe"? What would you have to record to replace it

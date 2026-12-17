@@ -95,11 +95,12 @@ def prefix_bytes(request: dict) -> bytes:
 
 def same_cache_entry(first: dict, second: dict) -> bool:
     """Would `second` read what `first` wrote? Same bytes is not enough: the cache is per model, toggling
-    thinking invalidates the messages cache, and fast and standard speed do not share prefixes (prompt caching
-    and fast mode docs). Effort is not compared: on single-turn requests an effort change kept the hit
+    thinking invalidates the messages cache, fast and standard speed do not share prefixes, and a changed `tool_choice` invalidates the
+    message blocks (prompt caching and fast mode docs). Effort is not compared: on single-turn requests an effort change kept the hit
     (measured on Haiku 5.5, 17 Dec 2026); in a multi-turn conversation the docs say it can invalidate earlier
     turns, so hold it constant there."""
-    settings = [(request.get("model"), request.get("thinking"), request.get("speed")) for request in (first, second)]
+    settings = [(request.get("model"), request.get("thinking"), request.get("speed"), request.get("tool_choice"))
+                for request in (first, second)]
     prefix = prefix_bytes(first)
     return bool(prefix) and prefix == prefix_bytes(second) and settings[0] == settings[1]
 

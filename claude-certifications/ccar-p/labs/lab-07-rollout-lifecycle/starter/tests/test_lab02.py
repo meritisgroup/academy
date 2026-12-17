@@ -10,10 +10,10 @@ import os
 
 import httpx2
 import pytest
-from fakes import FakeAPI
+from fakes import FakeAPI, message
 
 from verdanne import data
-from verdanne.config import Config
+from verdanne.config import Config, cost_usd
 from verdanne.context import choose_context_strategy
 from verdanne.prompt import build_request, cacheable, check_request, prefix_bytes, same_cache_entry, send
 from verdanne.selection import select_config
@@ -341,6 +341,62 @@ def test_an_unknown_arrangement_gets_no_server_side_edit(arrangement):
 def test_an_agent_whose_context_does_not_grow_needs_nothing():
     choice = choose_context_strategy({"id": "x", "tool_heavy": False, "grows": False}, "hipaa")
     assert (choice.strategy, choice.reasons) == ("none", [])
+
+
+# --- Review additions: a model with no price is an error, never free; the cache rule compares the bytes ---
+
+
+def test_a_model_with_no_price_is_an_error_not_a_free_call():
+    with pytest.raises(ValueError, match="model_unknown"):
+        cost_usd("claude-haiku-5-6", 1000, 200)
+    with pytest.raises(ValueError, match="model_unknown"):
+        cost_usd(None, 1000, 200)
+
+
+def test_a_renamed_model_does_not_win_the_cheapest_config_for_free():
+    passing = runs_of("claude-haiku-5-5", "medium")
+    renamed = [dict(row, model="claude-haiku-5-5-v2") for row in passing]
+    choice = select_config(RUNS + renamed, BARS["ae-intake"], "ae-intake")
+    assert (choice.model, choice.effort) == EXPECTED_CHOICE["ae-intake"]
+    assert "model_unknown" in choice.rejected["claude-haiku-5-5-v2/medium"]
+
+
+def test_a_missing_model_field_is_rejected_not_priced_at_zero():
+    nameless = [{key: value for key, value in row.items() if key != "model"} for row in runs_of("claude-haiku-5-5", "medium")]
+    choice = select_config(nameless, BARS["ae-intake"], "ae-intake")
+    assert choice.model is None and choice.reasons == ["no_config_meets_bars"]
+
+
+def test_a_nan_metric_fails_its_bar():
+    rows = [dict(row, latency_s=float("nan")) for row in runs_of("claude-haiku-5-5", "medium")]
+    bars = [{"metric": "latency_p95_s", "op": "<=", "value": 60}]
+    assert select_config(rows, bars).model is None
+
+
+def test_two_requests_with_other_documents_are_not_the_same_cache_entry():
+    other = build_request(CASES["AE-0008"]["report"], "AE-0008", "2027-01-19", [GUIDE + "\nOne more rule."])
+    assert not same_cache_entry(request_for("AE-0007"), other)
+    assert not same_cache_entry(request_for("AE-0007"), {**request_for("AE-0008"), "system": [
+        {"type": "text", "text": "Another system prompt.", "cache_control": {"type": "ephemeral"}}]})
+
+
+@pytest.mark.parametrize("change", [{"tool_choice": {"type": "none"}}, {"tool_choice": {"type": "auto"}}], ids=repr)
+def test_a_changed_tool_choice_starts_another_cache_entry(change):
+    base = {**request_for("AE-0007"), "tool_choice": {"type": "tool", "name": "x"}}
+    assert same_cache_entry(base, dict(base))
+    assert not same_cache_entry(base, {**base, **change})
+
+
+@pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
+def test_send_stores_nothing_when_the_answer_did_not_finish(stop_reason):
+    api = FakeAPI([message(text="{}", stop_reason=stop_reason, refusal_category="other")])
+    with pytest.raises(ValueError, match=stop_reason):
+        send(api.client(), request_for("AE-0007"))
+
+
+def test_build_request_refuses_a_prefill_it_would_be_given_by_the_caller():
+    with pytest.raises(ValueError, match="prefill_not_supported"):
+        check_request({**request_for("AE-0007"), "messages": [{"role": "assistant", "content": "{"}]})
 
 
 # --- Live check (optional, about $0.0003): uv run pytest -m live labs/lab-02-models-context/starter ---
