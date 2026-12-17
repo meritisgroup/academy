@@ -45,8 +45,10 @@ criteria are hard to fill.
   in it, **Commenter**. Never **Editor**: "people you invite from outside your organization
   with 'Editor' access can invite others", and they can change it.
 - **Who decides that it is possible:** on Team, an Owner decides whether artifacts can be
-  shared outside the organisation; e-mail invitations outside it start on, while "External
-  sharing" (link sharing outside) starts off. Ravi's settings, read and decided on paper here.
+  shared outside the organisation; e-mail invitations outside it start on (Organization
+  settings, Artifacts, "Email invitations outside your organization"), while "External sharing"
+  starts off, unless the Team was created by upgrading a Pro, Max or Ultra account in place.
+  Check Ravi's actual settings; here they are read and decided on paper.
 - **On the Free plan** you cannot invite a specific person (Free shares by link, and only docs,
   slides and sheets): decide this on paper.
 

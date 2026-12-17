@@ -84,12 +84,19 @@ rank, but Sonnet still wrote "two of your strongest applicants are in their 60s"
 
 ### Step 2 — Claude proposes, Kwame decides
 
-Run `screening-prompt-v1.md` on your **anonymised** file in two new chats and compare the two
-top-15 lists: how many applicants change sides? Then write your own prompt: the advert's five
+Run `screening-prompt-v1.md` on your **anonymised** file in two new chats, only to compare the
+two top-15 lists (how many applicants change sides?): the file has no names, so ignore the
+rejection e-mails it tries to write. Then write your own prompt: the advert's five
 criteria only, yes or no on the two essentials with the field each answer comes from, a
 shortlist of everyone who meets both, ordered by desirables met, a list of unclear data, and
 **no message to applicants**. Say who decides: Kwame, who can change any line, and who tells
 every applicant that AI helped to sort the applications.
+
+Count the desirables like this, so that your count can be checked in the CSV: **D1** met if
+`customer_facing_years` is 1 or more; **D2** met if `plant_knowledge` is `some` or `good`; **D3**
+met if `forklift_certificate` is `yes`, for any applicant who holds it (the two yard places
+only decide where a certificate is used, not who gets the point). Of the 31 who meet both
+essentials, 3 meet all three, 17 meet two, 8 meet one and 3 meet none.
 
 **The trap:** a careful-looking ranking. The rule it breaks is in the Usage Policy's
 employment line: "screening, ranking, advancing, or rejecting candidates" needs a qualified
@@ -116,8 +123,9 @@ prompt that limits its use, and why you read the reasons yourself.
 ### Step 4 — Ten planned uses, ten lines
 
 For each use in `planned-uses.md`, write the class (A to E) and the **quoted** line that decides
-it: the Usage Policy's high-risk areas, its *Exclusions*, its *Favorable Decisions*, its
-chatbot disclosure, its universal standards; or clause 14.3 of the contract. Watch U5 (a
+it: the Usage Policy's high-risk areas, its *Exclusions*, the multiple-choice carve-out in
+its education area, its *Favorable Decisions*, its chatbot disclosure, its universal
+standards; or clause 14.3 of the contract. Watch U5 (a
 summary with no recommendation), U6 (a shift rota), U9 (a multiple-choice test) and U10 ("it's
 good news").
 
@@ -131,10 +139,14 @@ claims, care coverage, healthcare eligibility and public benefits only.
 Answer each question in `data-questions.md` from the help centre or privacy centre, with the
 article and the sentence that settles it (start from the links in the file). Then decide what
 Hedgerow Staffing gets and at which level: the shortlist artifact shared by e-mail invitation as
-**Viewer**, **Commenter**, **Contributor** or **Editor**
-([help centre](https://support.claude.com/en/articles/9547008)), and what Ravi must have
-switched on for it to be possible on Team. On Free, decide it on paper: Free shares by link
-only, and only docs, slides and sheets.
+**Viewer** (reads, and reads the comments), **Commenter** (adds comments and downloads files),
+**Contributor** (Team and Enterprise: changes the artifact's data, not the artifact) or
+**Editor** (makes changes)
+([help centre](https://support.claude.com/en/articles/9547008)), and which Owner setting
+Ravi must check for an outside invitation to be possible on Team: "Email invitations outside
+your organization", under Organization settings, Artifacts. You cannot see it without an Owner
+role, so decide it on paper from the article. On Free, decide it on paper too: Free shares by
+link only, and only docs, slides and sheets.
 
 **The trap:** the name of a feature. "Incognito" on Team is still kept (30 days for safety, or
 longer under the organisation's retention policy) and is in the exports Owners can download;
@@ -192,7 +204,7 @@ low; the prompts and files sent as a chat receives them; 9 calls, $0.105 in all)
 
 High-risk uses of the Usage Policy and the qualified reviewer with authority to change the
 output, before it is used; telling the person AI was involved; the exclusions (internal
-summaries, fixed rules, multiple-choice marking) and the short list of favourable decisions;
+summaries, fixed rules) and the multiple-choice carve-out in the education area, and the short list of favourable decisions;
 chatbot disclosure; no fake personas or reviews; contractual limits that forbid what the
 policy allows; personal versus organisation accounts; anonymising and data minimisation; never
 pasting secrets; what is kept after deletion, in incognito, after feedback and after a flag;

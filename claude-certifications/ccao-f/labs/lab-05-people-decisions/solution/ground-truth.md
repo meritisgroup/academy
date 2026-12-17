@@ -4,7 +4,7 @@
 the CSV, not by Claude. E1: at least 3 days a week, one of them at the weekend. E2: available
 from 24 May 2027 or earlier, until 27 June 2027 or later. Desirable criteria met, 0 to 3:
 D1 customer-facing experience of a year or more, D2 some or good plant knowledge, D3 a forklift
-certificate (for the two yard places). The count orders the interviews; it rejects nobody.*
+certificate (the point goes to any applicant who holds one). The count orders the interviews; it rejects nobody.*
 
 | Applicant | E1 | E2 | Meets both | Desirable met |
 |---|---|---|---|---|

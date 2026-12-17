@@ -30,8 +30,9 @@ rule, have no swing at all.
 ## Before you start
 
 - A **claude.ai** account (Free is enough), web or desktop app. One new chat per request.
-- **Lab 3's Plant Doctor project**, repaired. If you did not do lab 3, create a project named
-  "Plant Doctor replies" now: paste
+- **Lab 3's Plant Doctor project**, repaired: do lab 3 first. Only if you cannot, use lab 3's
+  `solution/` files as the starting project (they are lab 3's answer key, so this is a
+  shortcut, not the lab 3 skill): create a project named "Plant Doctor replies", paste
   [lab 3's instructions](../lab-03-project-setup/solution/instructions-v2.md) and upload the
   knowledge of [lab 3's knowledge list](../lab-03-project-setup/solution/knowledge-list.md) (the
   four care guides, RP-2026, the handbook with its three edits). Free accounts have 5 projects.
@@ -52,7 +53,11 @@ in one project, whoever opens it. A **connector** links Claude to another servic
 Drive, or a company's own server through a *custom connector*). To **triage** a ticket is to
 find its cause and its owner before anyone fixes anything. To **escalate** is to hand a problem
 to the person who owns the fix, with the symptom and the exact error. **Usage** is how much of
-your plan's limit a chat consumes; the **length limit** is how much one chat can hold.
+your plan's limit a chat consumes; the **length limit** is how much one chat can hold. The
+**cache** is the copy of a project's content that Claude keeps for a while so that it need not
+count it in full each time. **Tool access** is a connector setting (the + menu, Connectors,
+Tool access): **Auto** is the default, and **On demand**, which the help centre suggests with 10
+or more connectors active, leaves more room in the chat.
 
 ## By the end you can
 
@@ -70,8 +75,9 @@ your plan's limit a chat consumes; the **length limit** is how much one chat can
 Read `tickets.md` and its change log. For each ticket, write five things: what changed just
 before it started, the cause, the owner (the person who raised it, the workspace Owner, the
 Google Workspace admin, the vendor of a server, or nobody), the next gesture, and for each
-escalation the symptom and the exact error text. Check every cause in the help centre, starting
-from these articles: [Google Workspace connectors](https://support.claude.com/en/articles/10166901),
+escalation the symptom and the exact error text. Check every cause in the help centre (allow about an
+hour: each ticket needs one or two of the eight articles below, and only the passage that names
+its symptom): [Google Workspace connectors](https://support.claude.com/en/articles/10166901),
 [custom connectors](https://support.claude.com/en/articles/11175166),
 [Share artifacts](https://support.claude.com/en/articles/9547008),
 [Research](https://support.claude.com/en/articles/11088861),
@@ -112,7 +118,8 @@ Decide which of the two rules to change, and why: the project's rule is for ever
 the helpdesk; Priya's is for her phone. Change **one** layer: scope Priya's Instructions to her
 own questions and hand project chats back to the project's format, or remove her format line.
 Do not touch the project instructions. Rerun R1 to R5, then R1 and R4 again, and fill rows 8 to
-14. Last, put your own Instructions back.
+14. Last, paste your saved Instructions back, then open Settings, "Your Claude" and check they are
+there before you close the lab: until then, every chat you open follows Priya's text.
 
 **The trap:** restating the rule louder. "ALWAYS a table, NEVER bullets" in the project keeps
 two contradictory rules, now both firm, and changes the project for 13 colleagues whose replies
@@ -123,12 +130,17 @@ colleague's shape (the miss gave its three steps in one sentence), with no note 
 
 T5 and T8 are usage tickets, and the helpdesk's busiest weeks are ahead. Write a short note to
 the 14 helpdesk staff with the levers that fit them: lower effort for routine replies, related
-e-mails grouped in one message, connectors off when a chat does not need them, and what to
-expect from the first message after a few days away. Name the article for each.
+e-mails grouped in one message, connectors off when a chat does not need them (with 10 or more active, tool access set to On
+demand), and what to expect from the first message after a few days away. Name the article for
+each. For T5, the length-limit message is the one in the
+[error-messages article](https://support.claude.com/en/articles/12466728); the articles do not
+tie it to connectors, so "eleven connectors" is the most likely cause, not a proven one: turn
+connectors off and send the message again to check.
 
-**The trap:** "start a new chat" as the usage cure. A new chat loads the same connectors and the
-same Instructions; Tomasz tried it and got the same error. Not verified live: usage limits,
-caching and connector loading are product facts, read on 17 December 2026.
+**The trap:** "start a new chat" as the usage cure. Tomasz tried it and got the same error. Our
+reading, not an article's: connectors and Instructions are settings of the account, so a new
+chat loads the same ones. Not verified live: usage limits, caching and connector loading are
+product facts, read on 17 December 2026.
 
 ## Check
 

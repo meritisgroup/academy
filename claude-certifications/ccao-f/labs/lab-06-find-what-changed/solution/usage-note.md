@@ -24,7 +24,7 @@ before the busy weeks of June. Each lever comes from a help-centre article, read
 |---|---|---|
 | Lower effort for routine work | [How do usage and length limits work?](https://support.claude.com/en/articles/11647753): "Choose a lower effort level for routine tasks that don't need Claude's most thorough responses." "Higher effort uses more tokens." | It does not change the model: effort and model are two settings. |
 | Group related questions | [Usage limit best practices](https://support.claude.com/en/articles/9797557): "If you have multiple related tasks or questions, group them in a single message." | Grouping unrelated e-mails makes the reply harder to check; keep it to one kind of question. |
-| Connectors off | [How do usage and length limits work?](https://support.claude.com/en/articles/11647753): "Tools and connectors are token-intensive." | A new chat does not help: it loads the same connectors (T5). |
+| Connectors off | [How do usage and length limits work?](https://support.claude.com/en/articles/11647753): "Tools and connectors are token-intensive." | A new chat does not help: connectors are an account setting, so it loads the same ones (our reasoning, not an article's; T5). |
 | First message after a break | [Usage limit best practices](https://support.claude.com/en/articles/9797557): "Caches expire after a period of inactivity." | Nothing to fix (T8). |
 
 **Two levers that look right and are not.** "Start a new chat for every e-mail to keep chats

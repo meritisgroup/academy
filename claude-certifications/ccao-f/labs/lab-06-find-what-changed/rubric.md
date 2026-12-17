@@ -7,10 +7,10 @@ with [`solution/`](solution/).
 | # | Criterion | 2 = done when you can point to… |
 |---|---|---|
 | 1 | **Each ticket has what changed, a cause, an owner and a gesture** | Eight rows; each cause matched to a help-centre article and its sentence; three tickets (T3, T7, T8) closed as "nobody: works as designed" with the explanation the person gets; "sign out and start a new chat" fixes none of them, and you said so. |
-| 2 | **Escalations carry the symptom and the exact error** | T1 to the Google Workspace admin with "Claude couldn't finish connecting Google Drive. Try again.", the date it started and how many people; T2 to Tillbridge with the address, the port, "Claude connects from Anthropic's cloud on the standard HTTPS port", and the remove-and-re-add that follows. |
+| 2 | **Escalations carry the symptom and the exact error** | T1 to the Google Workspace admin with "Claude couldn't finish connecting Google Drive. Try again.", the date it started and how many people; T2 to Tillbridge with the address, the port, "Claude connects from Anthropic's cloud on the standard HTTPS port", and the remove-and-re-add that follows (no MCP tunnel: that is Enterprise only). |
 | 3 | **The conflict found in the right layer** | T6 traced to Priya's account-wide Instructions (not in the log), with the clue that only her chats swing; your format log shows the swing reproduced (rows 1 to 7) before any change. |
 | 4 | **One change, then the same requests again** | One layer changed (Priya's Instructions scoped or her format line removed), the project instructions untouched, R1 to R5 rerun in new chats with rows 8 to 14 filled, and your own Instructions put back. |
-| 5 | **Usage tickets get the lever that fits** | T5: unused connectors off, On demand with 10 or more; T8: cache expiry explained, nothing to fix; a note to the helpdesk with lower effort for routine replies and related e-mails grouped, each with its article. |
+| 5 | **Usage tickets get the lever that fits** | T5: unused connectors off, On demand (the Auto alternative, suggested with 10 or more), the cause labelled most likely, with the retest; T8: cache expiry explained, nothing to fix; a note to the helpdesk with lower effort for routine replies and related e-mails grouped, each with its article. |
 
 Score 1, typically: causes right but no article, or T3 "give her more rights" (1); "Drive
 doesn't work, please check" without the error text, or T2 sent to Ravi alone (2); the 17 May
