@@ -1,0 +1,228 @@
+{
+ "_source": "Recorded live on 17 Dec 2026 with Claude Code 2.1.351 and claude-haiku-5-5 (CLAUDE_CONFIG_DIR empty, API key auth). Local paths replaced by /work/safety-desk; nothing else changed.",
+ "review_result": {
+  "command": [
+   "-p",
+   "Review notes.txt for anything that looks like patient data. Answer with the verdict pass if there is none.",
+   "--model",
+   "claude-haiku-5-5",
+   "--max-turns",
+   "4",
+   "--bare",
+   "--output-format",
+   "json",
+   "--json-schema",
+   {
+    "type": "object",
+    "properties": {
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "pass",
+       "fail"
+      ]
+     },
+     "findings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "verdict",
+     "findings"
+    ],
+    "additionalProperties": false
+   },
+   "--allowedTools",
+   "Read"
+  ],
+  "stdout": {
+   "duration_api_ms": 4840,
+   "stop_reason": "tool_use",
+   "session_id": "084834ee-3783-4a68-83b0-1626438461fb",
+   "total_cost_usd": 0.00043842,
+   "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 2186,
+    "cache_read_input_tokens": 2057,
+    "output_tokens": 288,
+    "output_tokens_details": {
+     "thinking_tokens": 40
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2186
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 181,
+      "cache_read_input_tokens": 2057,
+      "cache_creation_input_tokens": 129,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 129,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "modelUsage": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 288,
+     "cacheReadInputTokens": 2057,
+     "cacheCreationInputTokens": 2186,
+     "webSearchRequests": 0,
+     "costUSD": 0.00043842,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 40,
+     "cacheCreationEphemeral5mInputTokens": 2186,
+     "cacheCreationEphemeral1hInputTokens": 0,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   },
+   "permission_denials": [],
+   "terminal_reason": "completed",
+   "fast_mode_state": "off",
+   "fast_mode_disabled_reason": "sdk_opt_in_required",
+   "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+     "background": 0,
+     "foreground": 0,
+     "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+     "parent": 0,
+     "user": 0,
+     "system": 0
+    },
+    "refused": {
+     "depth_limit": 0,
+     "concurrency_limit": 0,
+     "budget": 0
+    },
+    "by_type": {}
+   },
+   "safety_stops": 0,
+   "is_error": false,
+   "num_turns": 3,
+   "subtype": "success",
+   "api_error_status": null,
+   "result": "{\"verdict\":\"pass\",\"findings\":[\"notes.txt contains one line of text ('Nothing sensitive here.') and no patient data (no names, identifiers, dates of birth, diagnoses, medical record numbers, or other health information).\"]}",
+   "structured_output": {
+    "verdict": "pass",
+    "findings": [
+     "notes.txt contains one line of text ('Nothing sensitive here.') and no patient data (no names, identifiers, dates of birth, diagnoses, medical record numbers, or other health information)."
+    ]
+   },
+   "ttft_ms": 3648,
+   "type": "result",
+   "duration_ms": 4877,
+   "uuid": "5f550581-738e-4294-9113-e71d2898feec",
+   "ttft_stream_ms": 3408,
+   "time_to_request_ms": 32,
+   "first_content_frame_ms": 3408,
+   "queued_turn_count": 0,
+   "result_index": 0
+  }
+ },
+ "mcp_init": {
+  "command": "claude -p 'Reply with the single word OK.' --bare --mcp-config mcp-bad.json --output-format stream-json --verbose",
+  "mcp_config": {
+   "mcpServers": {
+    "safety-db": {
+     "type": "htp",
+     "url": "https://mcp.safety.verdanne.example/mcp"
+    },
+    "tracker": {
+     "url": "https://mcp.tracker.verdanne.example/mcp"
+    }
+   }
+  },
+  "exit_code": 0,
+  "init_event": {
+   "type": "system",
+   "subtype": "init",
+   "cwd": "/work/safety-desk",
+   "session_id": "628d4d34-df50-4f2b-b36e-335f01fca66f",
+   "tools": [
+    "Bash",
+    "Edit",
+    "PowerShell",
+    "Read"
+   ],
+   "mcp_servers": [],
+   "model": "claude-haiku-5-5",
+   "permissionMode": "default",
+   "apiKeySource": "ANTHROPIC_API_KEY",
+   "claude_code_version": "2.1.351",
+   "mcp_server_errors": [
+    {
+     "name": "safety-db",
+     "type": "unknown_type",
+     "message": "Skipped — unknown MCP server type \"htp\" for server \"safety-db\""
+    },
+    {
+     "name": "tracker",
+     "type": "url_missing_type",
+     "message": "Skipped — MCP server \"tracker\" has a \"url\" but no \"type\"; add \"type\": \"http\" (or \"sse\" / \"ws\") to this entry"
+    }
+   ]
+  }
+ },
+ "hook_input": {
+  "about": "What a PreToolUse hook received on stdin for a Read of notes.txt.",
+  "event": {
+   "session_id": "edfbcee3-e2f2-4edb-b888-0fb9ed6a06c0",
+   "transcript_path": "/home/dev/.claude/projects/-work-safety-desk/session.jsonl",
+   "cwd": "/work/safety-desk",
+   "prompt_id": "4a5b96c4-9281-4270-8057-7201feecad25",
+   "permission_mode": "default",
+   "effort": {
+    "level": "medium"
+   },
+   "model": "claude-haiku-5-5",
+   "context_window": {
+    "context_window_size": 1000000
+   },
+   "hook_event_name": "PreToolUse",
+   "tool_name": "Read",
+   "tool_input": {
+    "file_path": "/work/safety-desk/notes.txt"
+   },
+   "tool_use_id": "toolu_01DVMATA8XEyojSEgL1ZjXEb"
+  }
+ },
+ "deny_rule_case_variant": {
+  "about": "Read(./data/phi/**) in --settings; the model asked to read DATA/PHI/AE-0001.TXT on Windows. The call was denied.",
+  "permission_denials": [
+   {
+    "tool_name": "Read",
+    "tool_use_id": "toolu_0186KNa5Fkjn813ynGCoC4dq",
+    "tool_input": {
+     "file_path": "/work/safety-desk/DATA/PHI/AE-0001.TXT"
+    }
+   }
+  ]
+ }
+}

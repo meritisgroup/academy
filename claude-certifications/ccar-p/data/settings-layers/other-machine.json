@@ -1,0 +1,21 @@
+{
+  "_about": "The same safety-desk repository on a developer's machine in another team, 22 February 2027 (fictional). The developer never set a permission mode; the CLAUDE.md of the repository says 'never read data/phi'.",
+  "trusted": true,
+  "layers": {
+    "managed": null,
+    "cli": null,
+    "local": null,
+    "project": {
+      "permissions": {
+        "defaultMode": "auto",
+        "allow": ["Bash(uv sync)", "Read(./src/**)", "Read(./data/**)"],
+        "ask": ["Bash(git push *)"],
+        "deny": ["Read(./.env)"]
+      },
+      "env": {"VERDANNE_CHEAP_MODEL": "claude-haiku-5-5"}
+    },
+    "user": {
+      "spinnerTipsEnabled": true
+    }
+  }
+}

@@ -22,7 +22,7 @@ Each lab's `starter/` is the previous lab's `solution/`. Shared data lives in `c
 | 4. Capacity (`labs/lab-04-capacity/`) | D3 (21 %) | the binding limit at the busiest minute, as each limiter counts; real time or batch per job, never PHI on Batches; batch results joined by `custom_id`; spend limits that halt, rate limits and stream errors that retry | ready |
 | 5. Evaluation (`labs/lab-05-evaluation/`) | D4 (17 %) | criteria agreed before the run, every one reported; an eval set stratified to production with no prompt example; code graders and a judge checked against a physician's labels; paired comparison with the trials a gap needs; pin, retune, rebaseline or defer | ready |
 | 6. Governance (`labs/lab-06-governance/`) | D5 (16 %) | every request checked before it leaves, PHI never re-routed; Managed Agents permission policies resolved as documented, `always_ask` on irreversible tools, stale sessions found; one bounded workspace per sponsor; audit from platform events; injection suite; risks ranked by residual exposure | ready |
-| 7. Rollout and lifecycle (`labs/lab-07-rollout-lifecycle/`) | D7 (8 %), D6 (7 %) | Claude Code managed settings, deny rules and a hook for 320 developers; headless CI; commitment linter for the client contract | planned |
+| 7. Rollout and lifecycle (`labs/lab-07-rollout-lifecycle/`) | D7 (8 %), D6 (7 %) | Claude Code settings resolved across five scopes, what a repository cannot impose; managed deny rules and a PreToolUse hook that fails closed on every spelling of a PHI path; headless CI with `--bare --setting-sources user` and its JSON checked before use; a contract linter that rewrites promises into what can be measured | ready |
 
 ## Setup
 
@@ -48,5 +48,7 @@ Without `uv`: `python -m venv .venv`, activate it (`source .venv/bin/activate`; 
 - **Models:** `claude-sonnet-5-5` and `claude-haiku-5-5` for cheap steps. Override with `VERDANNE_MODEL` and
   `VERDANNE_CHEAP_MODEL`.
 - **Cost:** a few cents per lab for the optional live runs.
+- **Lab 7's live check** runs [Claude Code](https://code.claude.com/docs/en/setup) (`claude` on your PATH) in headless
+  mode with your API key.
 
 All data is fictional. These labs are not affiliated with or endorsed by Anthropic and contain no exam content.

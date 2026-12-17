@@ -1,0 +1,24 @@
+{
+  "_about": "The settings files a pilot-team developer's Claude Code read on 22 February 2027, in the safety-desk repository (fictional). The project file is the one the pilot team committed; the user file is the developer's own.",
+  "trusted": true,
+  "layers": {
+    "managed": null,
+    "cli": null,
+    "local": {
+      "permissions": {"allow": ["Bash(uv run pytest *)"]}
+    },
+    "project": {
+      "permissions": {
+        "defaultMode": "auto",
+        "allow": ["Bash(uv sync)", "Read(./src/**)", "Read(./data/**)"],
+        "ask": ["Bash(git push *)"],
+        "deny": ["Read(./.env)"]
+      },
+      "env": {"VERDANNE_CHEAP_MODEL": "claude-haiku-5-5"}
+    },
+    "user": {
+      "permissions": {"defaultMode": "auto", "allow": ["Read(**)"]},
+      "spinnerTipsEnabled": false
+    }
+  }
+}

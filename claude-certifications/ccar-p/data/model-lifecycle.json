@@ -1,0 +1,22 @@
+{
+  "_source": [
+    "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+    "https://platform.claude.com/docs/en/about-claude/glossary",
+    "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention"
+  ],
+  "_checked": "2026-12-17",
+  "_about": "Copied from the official pages on the date above. A 'not sooner than' date is the earliest tentative retirement, not a promise either way. Re-read the pages before relying on any date.",
+  "minimum_notice_days": 60,
+  "notice_applies_to": "publicly released models: 'For publicly released models, Anthropic gives at least 60 days' notice before retirement.'",
+  "models": {
+    "claude-sonnet-5-5": {"name": "Claude Sonnet 5.5", "status": "active", "retirement_not_sooner_than": "2027-09-28"},
+    "claude-haiku-5-5": {"name": "Claude Haiku 5.5", "status": "active", "retirement_not_sooner_than": "2027-10-07"},
+    "claude-opus-5-5": {"name": "Claude Opus 5.5", "status": "active", "retirement_not_sooner_than": "2027-09-22"}
+  },
+  "removed_parameters": {
+    "parameters": ["temperature", "top_p", "top_k"],
+    "status": "Removed in API version 2026-10-21; returns a 400 error."
+  },
+  "non_determinism": "Even with temperature set to 0, the results will not be fully deterministic, and identical inputs might produce different outputs across API calls.",
+  "retention_regardless_of_arrangement": "Even with ZDR or HIPAA arrangements in place, Anthropic may retain data where required by law or where it has been flagged by Anthropic's automated trust and safety systems. As a result, if a chat or session is flagged, Anthropic may retain inputs and outputs for up to 2 years."
+}

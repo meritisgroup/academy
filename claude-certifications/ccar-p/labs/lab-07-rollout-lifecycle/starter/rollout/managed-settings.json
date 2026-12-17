@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "defaultMode": "auto",
+    "deny": ["Read(./data/phi/**)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Bash",
+        "hooks": [{"type": "command", "command": "python3", "args": ["/opt/verdanne/claude/phi_guard.py"], "timeout": 10}]
+      }
+    ]
+  }
+}
