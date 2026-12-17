@@ -9,8 +9,8 @@ Each certification has one running project, built up lab after lab; one lab is h
 | Claude Certified Developer – Professional (CCDV-P) | [`ccdv-p/`](ccdv-p/) | in progress |
 | Claude Certified Developer – Foundations (CCDV-F) | [`ccdv-f/`](ccdv-f/) | in progress |
 | Claude Certified Architect – Foundations (CCAR-F) | [`ccar-f/`](ccar-f/) | in progress |
-| Claude Certified Architect – Professional (CCAR-P) | — | planned |
-| Claude Certified Associate – Foundations (CCAO-F) | — | planned (no code: Console Workbench and claude.ai) |
+| Claude Certified Architect – Professional (CCAR-P) | [`ccar-p/`](ccar-p/) | in progress |
+| Claude Certified Associate – Foundations (CCAO-F) | [`ccao-f/`](ccao-f/) | in progress (no code: claude.ai, optional Console Workbench) |
 
 ## Prerequisites
 

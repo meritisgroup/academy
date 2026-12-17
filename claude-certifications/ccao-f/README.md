@@ -1,0 +1,46 @@
+# CCAO-F hands-on labs — the Bramblewick Claude pilot
+
+Labs for the **Claude Certified Associate – Foundations** certification. No code and no
+command line: you work in **claude.ai** (web or desktop app) with the files of this folder.
+
+One running project: *Bramblewick Garden Centres*, a fictional chain of 8 garden centres and
+a plant nursery, runs a six-month Claude pilot. You are the consultant who coaches it. Each
+lab is one week of the pilot, one team and one problem: a prompt that invents advice, figures
+nobody checked, a project that quotes last year's policy, a pilot that forgets review time,
+a decision about people, and a week of support tickets.
+
+| Lab | Exam domains | You practise | Status |
+|---|---|---|---|
+| 1. Let Claude say the guide is silent | D1 (14 %), D7 | structure a prompt around documents, keep pasted e-mails as material, allow "not in the guide", examples, one change at a time | planned |
+| 2. Check a figure against a reference Claude did not write | D2 (21 %), D1 | totals by code, reconciliation with an independent reference, claims quoted or dropped, page counting, independent sources, targeted edits | planned |
+| 3. Put each rule in the one layer that reaches the chats that need it | D5 (12 %), D3 (12 %) | project instructions and knowledge, superseded files, skills and their description, model and effort, memory and incognito | planned |
+| 4. Pilot on a sample, and count the review time | D4 (16 %), D3 | requirements first, the right surface per job, a tested calculator artifact, approval modes, a pilot measured against a baseline | planned |
+| 5. A decision about a person gets a reviewer who can change it | D6 (15 %) | high-risk uses, anonymising, secrets, disclosure, contractual limits, what happens to data, sharing levels | planned |
+| 6. Find what changed before you fix anything | D7 (10 %), D5 | triage of connector, sharing, length and usage problems; conflicting instructions; escalation with the exact error | planned |
+
+Each lab is about half a day. Shared files (the Bramblewick fact sheet, the Plant Doctor care
+guides, the returns policy, six customer e-mails) are in [`materials/`](materials/). Each lab
+folder will hold its own `materials/`, a `rubric.md` to score yourself, and a `solution/`.
+
+## What you need
+
+- A **claude.ai account**. The **Free** plan is enough for every required step.
+- **Pro or above** only for the optional steps: Research (lab 2), Cowork and Claude in Chrome
+  (lab 4).
+- Optional, lab 1 only: a **Claude Console** account with API credits to compare two prompts
+  side by side in the Workbench (a few cents). The Console is a separate account; API usage is
+  never charged to a claude.ai plan.
+- The files: on GitHub, **Code → Download ZIP**, or open a file and use the copy button.
+
+Steps that need an organisation Owner (Team or Enterprise settings) are read and decided on
+paper: you are not asked to change any organisation setting.
+
+**Self-assessment only:** nothing is graded and there is no certificate. Questions:
+[github.com/meritisgroup/academy/issues](https://github.com/meritisgroup/academy/issues).
+
+The design of the labs is in [`PLAN.md`](PLAN.md). Plan availability was checked on
+support.claude.com on 17 December 2026; features move, so check the linked article when a
+step does not match what you see.
+
+All data is fictional. These labs are not affiliated with or endorsed by Anthropic and contain
+no exam content.
