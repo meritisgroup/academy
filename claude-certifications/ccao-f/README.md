@@ -6,14 +6,15 @@ command line: you work in **claude.ai** (web or desktop app) with the files of t
 One running project: *Bramblewick Garden Centres*, a fictional chain of 8 garden centres and
 a plant nursery, runs a six-month Claude pilot. You are the consultant who coaches it. Each
 lab is one week of the pilot, one team and one problem: a prompt that invents advice, figures
-nobody checked, a project that quotes last year's policy, a pilot that forgets review time,
+nobody checked, a project whose rules sit where Claude never reads them, a pilot that forgets
+review time,
 a decision about people, and a week of support tickets.
 
 | Lab | Exam domains | You practise | Status |
 |---|---|---|---|
 | [1. Let Claude say the guide is silent](labs/lab-01-grounded-replies/) | D1 (14 %), D7 | structure a prompt around documents, keep pasted e-mails as material, allow "not in the guide", examples, one change at a time | ready |
 | [2. Check a figure against a reference Claude did not write](labs/lab-02-check-the-figures/) | D2 (21 %), D1 | totals by code, reconciliation with an independent reference, claims quoted or dropped, page counting, independent sources, targeted edits | ready |
-| 3. Put each rule in the one layer that reaches the chats that need it | D5 (12 %), D3 (12 %) | project instructions and knowledge, superseded files, skills and their description, model and effort, memory and incognito | planned |
+| [3. Put each rule in the one layer that reaches the chats that need it](labs/lab-03-project-setup/) | D5 (12 %), D3 (12 %) | project instructions and knowledge, superseded files, skills and their description, model and effort, memory and incognito | ready |
 | 4. Pilot on a sample, and count the review time | D4 (16 %), D3 | requirements first, the right surface per job, a tested calculator artifact, approval modes, a pilot measured against a baseline | planned |
 | 5. A decision about a person gets a reviewer who can change it | D6 (15 %) | high-risk uses, anonymising, secrets, disclosure, contractual limits, what happens to data, sharing levels | planned |
 | 6. Find what changed before you fix anything | D7 (10 %), D5 | triage of connector, sharing, length and usage problems; conflicting instructions; escalation with the exact error | planned |
@@ -41,7 +42,8 @@ paper: you are not asked to change any organisation setting.
 The design of the labs is in [`PLAN.md`](PLAN.md). The only code in this folder is
 [`tools/`](tools/), for the lab writers who check each prompt on the live API (`uv sync`, then
 `uv run python tools/run_prompt.py --help`; lab 2's files and their ground truth come from the
-seeded `tools/make_sales.py`); learners never need it. Plan availability was checked on
+seeded `tools/make_sales.py`; `tools/check_lab02.py` and `tools/check_lab03.py` hold each lab's
+live probes); learners never need it. Plan availability was checked on
 support.claude.com on 17 December 2026; features move, so check the linked article when a
 step does not match what you see.
 

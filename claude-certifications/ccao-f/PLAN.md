@@ -51,7 +51,8 @@ association and a support team in its annotated prompts.
 | **Maud** | Managing director, decides on the pilot | 2, 4 (board pack, pilot decision) |
 
 Customers in the materials have full names and appear once (Josie Carraway, Alun Prothero,
-Dee Okonkwo, Graham Pell, Marisol Vance, Ken Ashworth); suppliers are companies only
+Dee Okonkwo, Graham Pell, Marisol Vance, Ken Ashworth; lab 3: Owain Rees, Hetty Marchbank,
+Callum Shore, Lorna Petrie, Beatrix Ndlovu, Jonah Whitlock); suppliers are companies only
 (Verdance Growers, Oakhurst Compost). Garden centres: Ashby, Brookfold, Castlemere, Dunhill,
 Eastwick, Fenmoor, Greyhaven, Hollin; nursery: Wexcombe.
 
@@ -268,6 +269,28 @@ Instructions vs project instructions vs Cowork folder instructions; description 
 reference in knowledge; superseded file removed; one-off file attached to the chat; skill
 description narrowed; share vs provision vs required; model and effort choice; memory
 isolation; incognito outside projects.
+
+**As built (17 Dec 2026), changed by the live check.** The help centre confirms the spec's facts
+(Claude never sees a project's name or description; 5 projects on Free; skills on Free with code
+execution; "Use account memory" per project; incognito only outside projects; RAG only on paid
+plans) but not the "length limit after a few exchanges": the handbook is 1,151 words (1,183 with
+Priya's lines), not 2,400, and the API run showed no limit, so that symptom is gone. The old
+policy did **not** win: with RP-2025, RP-2026 and the handbook's copy of RP-2025 all present,
+Haiku 5.5 used RP-2026 in 6 of 6 returns drafts (RP-2026 says "Replaces RP-2025") and reported
+the conflict to the reviewer each time. The situation is rebuilt from what failed: 15 of 15
+drafts signed "[your first name]" (the handbook's rule; the description's rule unseen), 12 of 15
+carried staff notes (CRM tags), lengths 95 to 326 words (two length rules); repaired: 15 of 15
+signed by the team, 3 useful notes. The handbook gets three edits before it goes to knowledge
+(both length rules, the sign-off and its RP-2025 copy). Skill: in a stand-in for selection
+(skill list + load tool), "Use for any writing task" loaded for 12 of 12 requests, the narrowed
+description for 6 of 6 marketing and 0 of 6 others; a wrongly loaded skill did not override the
+helpdesk project's sign-off (4 of 4) but signed a staff note and a supplier e-mail "From all of
+us at Bramblewick" (4 of 4), so Odile's skill is **shared** with the pilot group and the harm is
+Tomasz's supplier e-mail. H1 (the hard e-mail) covered its 4 points at Low and at High effort, at
+about 2,100 against 6,000 output tokens. One Sonnet 5.5 run (effort low) of R3 as found signed
+"Plant Doctor team" with no note. New customers (once each): Owain Rees, Hetty Marchbank, Callum
+Shore, Lorna Petrie, Beatrix Ndlovu, Jonah Whitlock. Live runs: 71 calls, $0.08
+(`tools/check_lab03.py`).
 
 ### Lab 4 — Pilot on a sample, and count the review time
 
