@@ -124,9 +124,8 @@ Rewrite the skill in `skill-as-found.md` as a `SKILL.md`: a **description** that
 skill does, when to use it (marketing copy for customers: newsletter, leaflets, web pages,
 social posts) and when not (helpdesk replies, internal notes, supplier e-mails); then the voice
 rules with their reasons, and three varied examples from Odile's extracts, in `<example>` tags.
-Put it in a folder named `bramblewick-voice`, zip the folder so that the folder is the root of
-the zip (the help centre spells the file `skill.md`; keep one file at the folder's root), and
-upload it: **Plugins** in the sidebar, **Add**, **Upload plugin** ([help
+Put `SKILL.md` directly inside a folder named `bramblewick-voice`, zip the folder so that the
+folder is the root of the zip, and upload it: **Plugins** in the sidebar, **Add**, **Upload plugin** ([help
 centre](https://support.claude.com/en/articles/12512180); the layout moves). The screen says
 "plugin", the help centre does not define the word, and what you upload is your one skill
 folder. The description is
