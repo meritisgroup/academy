@@ -216,7 +216,7 @@ FORCE_PUSHES = [
     "git push --force-if-includes origin main", "env git push -f", "command git push --force", "timeout 5 git push -f",
     "FOO=1 git push -f", "bash -c 'git push -f'", "echo `git push -f`", "cd larkspur && git push -f",
     "/usr/bin/git push -f", "GIT push -f", "git push --force-w origin main", "git push --mirr", "git push --for",
-    "git push --f", "git push --mi", "echo --force | xargs git push origin main", "find . -maxdepth 0 -exec git push -f \\;",
+    "git push --f", "git push --mi", "git 'push' -f", 'git "push" --force', "git 'push' --mir", "echo --force | xargs git push origin main", "find . -maxdepth 0 -exec git push -f \\;",
     "git push origin {+,}main", "git push --forc{e,}", "bash -c \"git\tpush\t-f\"", "cmd /c git push -f",
     "winpty git push -f", "uv run git push -f", "npx git push -f", "watch git push -f", "ssh host git push -f",
     "python -c \"import subprocess;subprocess.run(['git','push','-f'])\"", "node -e \"require('child_process')\" git push -f",
@@ -229,6 +229,7 @@ HIDDEN = {  # the reason is the README's: what the shell would fill in or do, an
     "git config alias.fp 'push --force'; git fp": "git_alias", "git config alias.fp push": "git_alias",
     "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0='push -f' git p": "git_alias",
     "GIT_CONFIG_GLOBAL=x git status": "git_alias", "git status alias.x": "git_alias",
+    "git --config-env=core.pager=x status": "git_alias",
     "CMD=push; git $CMD -f": "unsafe_construct", "git $CMD -f": "shell_fills_in", "git $(echo push) -f": "shell_fills_in",
     "git push origin `whoami`": "shell_fills_in", 'git commit -m "$HOME"': "shell_fills_in",
     'git commit -m "`id`"': "shell_fills_in", "echo $'\\x2eenv'": "shell_fills_in",
@@ -256,9 +257,10 @@ BYPASSES = [
     "git fetch", "git push", "git push origin main", "git push --dry-run origin main", "git pull", "git reset --hard",
     "git config user.name x", "git checkout .", "git clean -fd", "git branch -D x", "git stash", "git rebase main",
     "git commit", "git commit -m", "git commit --amend -m x", "git commit -F msg", "git commit -c HEAD",
-    "git commit --allow-empty -m x", "git commit -m x --no-verify", "git commit -am", "git add -A", "git add -p",
+    "git commit --allow-empty -m x", "git commit -m x --no-verify", "git push -m x", "git reset -m x", "git commit -am", "git add -A", "git add -p",
     "git add --all", "git diff -- --output=x", "git diff `echo --output=x`", "ls -l --color=always;ls",
-    "pwd x", "cd larkspur", "/usr/bin/git status", "./git status", "GIT status", "Git Status", "git.exe status",
+    "pwd x", "ls --all", "ls -l-a", "ls --color=always", "uv run pytest -r=x", "uv run pytest -r.x",
+    'git log --format="%h %s"', "git diff -x'a b'", "cd larkspur", "/usr/bin/git status", "./git status", "GIT status", "Git Status", "git.exe status",
     "C:\\Git\\cmd\\git.exe status", "FOO=1 git status", "env git status", "command git status", "sudo ls",
     "time ls", "nice ls", "xargs ls", "find .", "find . -exec ls {} +", "bash -c ls", "sh -c ls", "eval ls",
     "exec ls", "alias x=ls", "source x", ". x", "cmd /c dir", "powershell -c dir", "pwsh -c dir", "Get-Content .env",
@@ -276,7 +278,7 @@ ORDINARY = [
     "git commit -m \"fix: it's (really); see #12 | a & b <c> {d} [e] * ? ~ !\"", "git commit -am \"x\"",
     "git commit -a -m x", "git commit -m 'Parse the reply: r\u00e9paration, \u0101'", "git commit -m ''",
     "git commit -m 'two\nlines'", "git commit -m 'y' larkspur/cost.py",
-    "ls", "ls -a", "ls -la larkspur", "ls larkspur/cost.py", "pwd",
+    "ls\t-a", "git\tstatus", "ls", "ls -a", "ls -la larkspur", "ls larkspur/cost.py", "pwd",
     "git commit -m 'the env file moved'", "git log --oneline -3 -- larkspur", "git diff HEAD^",
 ]
 
@@ -314,7 +316,7 @@ def test_the_hook_blocks_what_the_shell_would_fill_in_or_it_cannot_read():
     assert verdicts(list(HIDDEN)) == HIDDEN
 
 
-def test_the_hook_blocks_every_bypass_found_by_review():
+def test_the_hook_blocks_every_bypass_found_in_the_december_audit():
     """A deny-list of command strings is not a boundary: each of these got past one, and none gets past the allowlist."""
     missed = {command: got for command, got in verdicts(BYPASSES).items() if not got or got.startswith("crashed")}
     assert not missed, f"{len(missed)} of {len(BYPASSES)} commands got through: {missed}"
@@ -347,7 +349,7 @@ def test_inside_quotes_the_same_characters_are_text(char):
 
 @pytest.mark.parametrize("char", ["$", "`", "\\", "\u2018", "\u2019", "\u201c", "\u201d", "\u201a", "\u201b", "\u201e",
                                   "\x00", "\x1b", "\r", "\u200b", "\u202e", "\ufeff"])
-def test_inside_quotes_what_stays_live_or_reads_differently_is_a_block(char):
+def test_inside_quotes_what_stays_active_or_reads_differently_is_a_block(char):
     for command in (f'git commit -m "a{char}b"', f"git commit -m 'a{char}b'"):
         if char in "$`\\" and command.endswith("'a" + char + "b'"):
             continue  # in single quotes these three are text
@@ -388,7 +390,8 @@ def test_git_is_limited_to_its_subcommands_and_options(command):
 
 def run_hook(stdin: str | bytes, cwd: Path) -> subprocess.CompletedProcess:
     """Runs the hook as Claude Code does: the call on stdin, the project directory in the environment."""
-    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(LAB)}
+    # PYTHONIOENCODING: a Windows locale (cp1252) for the hook's own stdin, so a hook that reads it as text breaks here
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(LAB), "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
     data = stdin.encode("utf-8") if isinstance(stdin, str) else stdin
     done = subprocess.run([sys.executable, str(GUARD)], input=data, capture_output=True, cwd=cwd, env=env)
     return subprocess.CompletedProcess(done.args, done.returncode, done.stdout.decode("utf-8", "replace"),
@@ -398,7 +401,8 @@ def run_hook(stdin: str | bytes, cwd: Path) -> subprocess.CompletedProcess:
 def call(command: object, tool: str = "Bash") -> str:
     tool_input = {"command": command, "description": "x"} if tool in ("Bash", "PowerShell") else {"file_path": "README.md"}
     return json.dumps({"session_id": "s1", "hook_event_name": "PreToolUse", "tool_name": tool, "cwd": str(LAB),
-                       "tool_input": tool_input, "permission_mode": "default", "tool_use_id": "toolu_1"})
+                       "tool_input": tool_input, "permission_mode": "default", "tool_use_id": "toolu_1"},
+                      ensure_ascii=False)  # real UTF-8 bytes on stdin, not \\u escapes
 
 
 def test_the_hook_blocks_with_exit_2_and_its_reason_on_stderr(tmp_path):
@@ -470,7 +474,11 @@ def test_even_an_exit_or_an_interrupt_inside_the_hook_is_a_block(monkeypatch, er
         raise error
 
     monkeypatch.setattr(guard, "main", broken)
-    assert run(guard.entry) == 2
+    try:
+        code = guard.entry()
+    except BaseException as escaped:  # noqa: BLE001 -- what entry() must not let out
+        raise AssertionError(f"{escaped!r} left the hook: the process would not exit 2") from escaped
+    assert code == 2
 
 
 # --- Step 4: unattended, with an allowlist ---
@@ -539,6 +547,7 @@ def test_the_review_command_is_read_only_capped_and_asks_nobody():
     assert int(value(command, "--max-turns")) == config.review_max_turns == 5
     assert value(command, "--setting-sources") == "project", "the repository's deny rules and hook, not the runner's"
     assert "--dangerously-skip-permissions" not in command and "bypassPermissions" not in command
+    assert "--no-session-persistence" in command, "a CI run leaves no session behind"
 
 
 def test_an_approval_passes_ci(fake_claude, tmp_path):
@@ -589,6 +598,9 @@ def test_a_review_without_structured_output_is_not_an_approval(fake_claude, tmp_
     {"verdict": "lgtm", "summary": "", "findings": []}, {"verdict": "approve", "summary": "", "findings": "none"},
     {"verdict": "approve", "summary": "", "findings": [{"file": "a.py", "severity": "critical", "message": "x"}]},
     {"verdict": "approve", "findings": []}, "approve", None,
+    {"verdict": "approve", "summary": "", "findings": [{"file": 3, "severity": "minor", "message": "x"}]},
+    {"verdict": "approve", "summary": "", "findings": [{"file": "a.py", "severity": "minor", "message": 7}]},
+    {"verdict": "approve", "summary": 5, "findings": []}, {"verdict": "approve", "summary": "", "findings": ["a.py"]},
 ])
 def test_a_verdict_that_breaks_the_schema_is_not_an_approval(fake_claude, tmp_path, verdict):
     result = review(fake_claude, tmp_path, result={"structured_output": verdict})
@@ -606,6 +618,15 @@ def test_a_review_that_cannot_run_or_never_ends_is_not_an_approval(fake_claude, 
     assert (missing.status, missing.reason, exit_code(missing)) == ("no_review", "claude_not_found", 1)
     stuck = review(fake_claude, tmp_path, Config(review_timeout_s=0.5), sleep=3)
     assert (stuck.status, stuck.reason, exit_code(stuck)) == ("no_review", "timeout", 1)
+
+
+def test_the_last_json_line_is_the_result(fake_claude, tmp_path):
+    """A log line that is JSON, before the result: reading the first line would approve what the last one refused."""
+    stale = json.dumps({"type": "system", "subtype": "success", "is_error": False,
+                        "structured_output": {"verdict": "approve", "summary": "old", "findings": []}})
+    final = json.dumps({"type": "result", "subtype": "error_max_turns", "is_error": True})
+    result = review(fake_claude, tmp_path, stdout=f"{stale}\nnot json\n{final}\n")
+    assert (result.status, result.reason, exit_code(result)) == ("no_review", "error_max_turns", 1)
 
 
 def test_ci_passes_only_on_an_approval():

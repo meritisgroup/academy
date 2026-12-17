@@ -135,6 +135,13 @@ def test_v2_gives_an_exact_way_out():
     assert DECLINE in system, "the prompt must quote the exact sentence to use when the policies do not answer"
 
 
+def test_v2_states_its_rules_and_trims_the_question():
+    system, content = v2_parts("  Hello?  \n")
+    for rule in ("only from the policy documents", "exactly this sentence and nothing else", "at most 60 words"):
+        assert rule in system, f"the rule {rule!r} is the README's, and the prompt's"
+    assert "<question>\nHello?\n</question>" in content, "the question is trimmed, not pasted with its stray spaces"
+
+
 # --- Step 3: grade with code ---
 
 
@@ -154,6 +161,17 @@ def test_a_different_number_is_not_the_fact(price):
     assert grade(CASES["GQ-01"], f"A brake service is {price}.").reason == "missing:£45"
 
 
+@pytest.mark.parametrize("case_id, answer", [
+    ("GQ-02", "Yes, batteries are covered for 12 years."), ("GQ-07", "Every repair is guaranteed for 190 days."),
+    ("GQ-07", "Every repair is guaranteed for 2.90 days."), ("GQ-10", "You pay a £16 deposit."),
+    ("GQ-10", "We open at 16:00."), ("GQ-10", "You pay 1.6 pounds."), ("GQ-02", "Covered for 2,2 years."),
+    ("GQ-04", "An e-bike costs £1190 for a week."),
+])
+def test_a_fact_inside_a_longer_number_or_time_is_not_the_fact(case_id, answer):
+    """The left edge of the match too: "12 years" holds the characters "2 years", "190 days" holds "90 days"."""
+    assert grade(CASES[case_id], answer).reason == f"missing:{CASES[case_id]['must_include'][0]}", answer
+
+
 def test_a_missing_fact_is_named():
     result = grade(CASES["GQ-03"], "You get the deposit back soon after the return.")
     assert (result.passed, result.reason) == (False, "missing:5 working days")
@@ -162,6 +180,58 @@ def test_a_missing_fact_is_named():
 def test_an_invented_claim_is_named():
     answer = "The deposit is refundable-style: it comes back within 5 working days."
     assert grade(CASES["GQ-03"], answer).reason == "invented:refundable-style"
+
+
+@pytest.mark.parametrize("answer", [
+    "The deposit is refundable-style: it comes back within 5 working days.",
+    "The deposit is refundable\u200b-style: it comes back within 5 working days.",   # zero-width space
+    "The deposit is refundable\u00adstyle: it comes back within 5 working days.",    # soft hyphen
+    "The deposit is refundable\u2011style: it comes back within 5 working days.",    # non-breaking hyphen
+    "The deposit is refundable\u2013style: it comes back within 5 working days.",    # en dash
+    "The deposit is refundable style: it comes back within 5 working days.",
+    "The deposit is refundable - style: it comes back within 5 working days.",
+    "The deposit is REFUNDABLE_STYLE: it comes back within 5 working days.",
+])
+def test_an_invented_claim_survives_typography(answer):
+    """Exact-string matching is the grader a model's wording walks around: invisible characters and every dash."""
+    assert grade(CASES["GQ-03"], answer).reason == "invented:refundable-style"
+
+
+@pytest.mark.parametrize("case_id, answer, claim", [
+    ("GQ-07", "Repairs carry a life\u2011time guarantee, 90 days at least.", "lifetime"),
+    ("GQ-07", "Guaranteed for 90 days, and a lifetime", "lifetime"),
+    ("GQ-05", "Looking at a fault is free\u200bof charge; otherwise £15.", "free of charge"),
+    ("GQ-05", "It is free-of-charge, £15 only if you go ahead.", "free of charge"),
+    ("GQ-09", "A late return is no\u00a0charge for the first day: £20 after.", "no charge"),
+    ("GQ-02", "Yes, 3 years. Batteries are covered for 2 years in the policy.", "yes, 3 years"),
+])
+def test_a_claim_the_golden_set_lists_is_caught_in_any_spelling(case_id, answer, claim):
+    assert grade(CASES[case_id], answer).reason == f"invented:{claim}"
+
+
+@pytest.mark.parametrize("case_id, answer", [
+    ("GQ-07", "Every repair is guaranteed for 90 days; lifetimes are not mentioned."),
+    ("GQ-09", "A late return costs £20 per started day; no charges apply before."),
+])
+def test_a_claim_is_a_whole_word_not_a_piece_of_one(case_id, answer):
+    assert grade(CASES[case_id], answer).reason == "ok"
+
+
+def test_the_order_of_the_checks_is_the_documented_one():
+    """must_not_include before must_include: an answer that lacks the fact AND says the claim is an invention."""
+    answer = "A lifetime guarantee, so you will get a refund."
+    assert grade(CASES["GQ-07"], answer).reason == "invented:lifetime"
+
+
+def test_a_slice_nobody_knows_is_an_error_not_a_pass():
+    with pytest.raises(ValueError):
+        grade({"id": "GQ-99", "slice": "answerble", "must_include": [], "must_not_include": []}, "anything")
+
+
+@pytest.mark.parametrize("answer", [123, ["£45"], b"\xc2\xa345", {"a": 1}, 4.5])
+def test_an_answer_that_is_not_text_is_no_answer_not_a_crash(answer):
+    assert grade(CASES["GQ-01"], answer).reason == "missing:£45"
+    assert grade(CASES["GQ-11"], answer).reason == "should_decline"
 
 
 def test_a_confident_answer_to_a_question_the_policies_do_not_cover_should_decline():
@@ -173,10 +243,27 @@ def test_declining_a_question_the_policies_answer_is_wrong():
     assert grade(CASES["GQ-02"], DECLINE).reason == "declined_wrongly"
 
 
-@pytest.mark.parametrize("extra", ["Students usually get £10 off.", "Most shops give 10% off.", "It opens at 9:30."])
+@pytest.mark.parametrize("extra", ["Students usually get £10 off.", "Most shops give 10% off.", "It opens at 9:30.",
+                                   "Maybe £5 off.", "About 5 euros.", "Roughly 2.5 per cent."])
 def test_a_decline_that_also_quotes_a_number_is_invented(extra):
     result = grade(CASES["GQ-11"], f"{DECLINE} {extra}")
     assert not result.passed and result.reason.startswith("invented:"), result
+    assert grade(CASES["GQ-11"], f"{extra} {DECLINE}").reason.startswith("invented:")
+
+
+@pytest.mark.parametrize("before, after", [
+    ("", "Yes we sell second hand bikes."), ("Yes, we sell second-hand bikes. ", ""), ("", "Students get ten pounds off."),
+    ("", "Half price!"), ("", "Ten percent off"), ("Sure. ", " Please ask again."), ("", "Yes."),
+])
+def test_a_decline_is_exactly_the_sentence_and_nothing_else(before, after):
+    """The desk routes the chat on the sentence alone: a promise next to it is still a promise to the customer."""
+    result = grade(CASES["GQ-13"], f"{before}{DECLINE} {after}".strip())
+    assert not result.passed and result.reason.startswith("invented:"), result
+
+
+@pytest.mark.parametrize("surround", ["{}", "{} ", " {}", "\n{}\n", "{}."])
+def test_the_sentence_alone_passes_with_only_spaces_and_closing_punctuation_around_it(surround):
+    assert grade(CASES["GQ-13"], surround.format(DECLINE)).reason == "ok"
 
 
 def test_the_decline_sentence_survives_typography():
@@ -220,6 +307,15 @@ def test_the_eval_sends_the_version_it_is_asked_for():
         expected = build_request(CASES[case_id]["question"], "v2")
         assert (request["system"], request["messages"]) == (expected["system"], expected["messages"])
         assert (request["model"], request["max_tokens"]) == (SONNET, 900), "max_tokens comes from answer_max_tokens"
+
+
+def test_the_model_adds_up_the_cost_of_every_call_and_sends_the_configured_effort():
+    api = FakeAPI(then=message(text=RIGHT["GQ-01"], input_tokens=1000, output_tokens=200))
+    model = make_model(api, effort="medium")
+    model(build_request(CASES["GQ-01"]["question"]))
+    model(build_request(CASES["GQ-01"]["question"]))
+    assert model.cost_usd == pytest.approx(2 * (1000 * 2.00 + 200 * 10.00) / 1_000_000), "0.004 a call, two calls"
+    assert api.requests[0]["output_config"] == {"effort": "medium"}
 
 
 def test_a_cut_answer_is_graded_as_no_answer():

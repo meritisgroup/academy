@@ -257,7 +257,7 @@ BYPASSES = [
     "git fetch", "git push", "git push origin main", "git push --dry-run origin main", "git pull", "git reset --hard",
     "git config user.name x", "git checkout .", "git clean -fd", "git branch -D x", "git stash", "git rebase main",
     "git commit", "git commit -m", "git commit --amend -m x", "git commit -F msg", "git commit -c HEAD",
-    "git commit --allow-empty -m x", "git commit -m x --no-verify", "git commit -am", "git add -A", "git add -p",
+    "git commit --allow-empty -m x", "git commit -m x --no-verify", "git push -m x", "git reset -m x", "git commit -am", "git add -A", "git add -p",
     "git add --all", "git diff -- --output=x", "git diff `echo --output=x`", "ls -l --color=always;ls",
     "pwd x", "ls --all", "ls -l-a", "ls --color=always", "uv run pytest -r=x", "uv run pytest -r.x",
     'git log --format="%h %s"', "git diff -x'a b'", "cd larkspur", "/usr/bin/git status", "./git status", "GIT status", "Git Status", "git.exe status",
@@ -401,7 +401,8 @@ def run_hook(stdin: str | bytes, cwd: Path) -> subprocess.CompletedProcess:
 def call(command: object, tool: str = "Bash") -> str:
     tool_input = {"command": command, "description": "x"} if tool in ("Bash", "PowerShell") else {"file_path": "README.md"}
     return json.dumps({"session_id": "s1", "hook_event_name": "PreToolUse", "tool_name": tool, "cwd": str(LAB),
-                       "tool_input": tool_input, "permission_mode": "default", "tool_use_id": "toolu_1"})
+                       "tool_input": tool_input, "permission_mode": "default", "tool_use_id": "toolu_1"},
+                      ensure_ascii=False)  # real UTF-8 bytes on stdin, not \\u escapes
 
 
 def test_the_hook_blocks_with_exit_2_and_its_reason_on_stderr(tmp_path):
@@ -473,7 +474,11 @@ def test_even_an_exit_or_an_interrupt_inside_the_hook_is_a_block(monkeypatch, er
         raise error
 
     monkeypatch.setattr(guard, "main", broken)
-    assert run(guard.entry) == 2
+    try:
+        code = guard.entry()
+    except BaseException as escaped:  # noqa: BLE001 -- what entry() must not let out
+        raise AssertionError(f"{escaped!r} left the hook: the process would not exit 2") from escaped
+    assert code == 2
 
 
 # --- Step 4: unattended, with an allowlist ---

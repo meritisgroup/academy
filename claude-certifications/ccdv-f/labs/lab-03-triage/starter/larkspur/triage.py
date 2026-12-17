@@ -83,7 +83,10 @@ class Triager:
         # TODO step 2: parse only after end_turn; refusal and max_tokens become Triage("unparsed", <stop reason>)
         #   without parsing, any other stop reason "stop_reason:<reason>". Text that is not the schema's shape
         #   (not JSON, not an object, a category or urgency outside the enums once lower-cased) is
-        #   Triage("unparsed", "invalid_output"), never an exception.
+        #   Triage("unparsed", "invalid_output"), never an exception: also text so deeply nested or with a number
+        #   so long that json.loads itself raises (RecursionError, ValueError), a bike_id that is neither a string
+        #   nor null, a summary that is not a string. A bike_id that is absent, empty or blank is never
+        #   "unknown_bike" (step 3): it is "bike_required", or nothing.
         fields = json.loads("{" + "".join(block.text for block in response.content if block.type == "text"))
         result = Triage("parsed", **fields)
         result.request_id = response._request_id

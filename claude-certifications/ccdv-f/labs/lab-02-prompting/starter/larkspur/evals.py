@@ -23,10 +23,12 @@ class EvalReport:
 
 
 def grade(case: dict, answer: str | None) -> Grade:
-    # TODO step 3: compare after normalising (case, spaces, apostrophes, "45 pounds" / "£ 45" / "£45.00"),
-    #   whole numbers only ("£450" is not "£45"). An empty or None answer fails.
-    #   not_in_policies: NOT_IN_POLICIES_SENTENCE present (else should_decline) and no number outside it
-    #   (else invented:<number>). answerable: the sentence absent (else declined_wrongly).
+    # TODO step 3: compare after normalising (case, spaces, apostrophes, invisible characters, every dash read as a
+    #   space, "45 pounds" / "£ 45" / "£45.00"), whole numbers only ("£450" is not "£45", "12 years" is not
+    #   "2 years"; "£4 5" stays "£4 5"). An empty, None or non-text answer fails.
+    #   not_in_policies: NOT_IN_POLICIES_SENTENCE present (else should_decline), no number outside it (else
+    #   invented:<number>), nothing else outside it (else invented:<the extra text>): a decline is exactly the
+    #   sentence. answerable: the sentence absent (else declined_wrongly). An unknown slice raises ValueError.
     #   Then must_not_include (invented:<claim>), then must_include (missing:<fact>), else ok.
     raise NotImplementedError("grade: step 3")
 

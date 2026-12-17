@@ -13,9 +13,12 @@ A schema guarantees the shape; code checks the meaning and decides the route.
     validate() problem    when
     --------------------  ------------------------------------------------------------------------------
     unknown_customer      the sender has no account (the account comes from the mail system, not the model)
-    unknown_bike          a bike id that is not on the sender's account (case and outer spaces ignored)
-    bike_required         a repair, no bike id, and the sender owns more than one bike
+    unknown_bike          a bike id that is not on the sender's account (case and outer whitespace ignored)
+    bike_required         a repair, no bike id, and the sender owns more than one bike (an account with no bike,
+                          or one bike, is not a problem: a walk-in bike, or no doubt which)
     empty_summary         the summary is empty or blank
+
+A bike id that is absent, empty or blank is never `unknown_bike`: it is `bike_required` or nothing.
 
     route()               queue
     --------------------  ---------------
@@ -105,15 +108,22 @@ class Accuracy:
     urgency: tuple[int, int]  # (right, total): the urgency decides workshop_today too
 
 
+def _escaped(text: str) -> str:
+    """The customer's text cannot close our tags: < and > become entities (defence in depth: code validates anyway)."""
+    return text.replace("<", "&lt;").replace(">", "&gt;")
+
+
 def email_prompt(email: dict) -> str:
-    return f"<email>\n<subject>{email['subject']}</subject>\n<body>\n{email['body']}\n</body>\n</email>"
+    return (f"<email>\n<subject>{_escaped(email['subject'])}</subject>\n<body>\n{_escaped(email['body'])}\n</body>\n"
+            "</email>")
 
 
 def parse(text: str) -> Triage:
-    """A Triage from the JSON text of a finished reply; unparsed if it is not the schema's shape after all."""
+    """A Triage from the JSON text of a finished reply; unparsed if it is not the schema's shape after all. Never raises:
+    a very deep or very long number is valid JSON the parser refuses (RecursionError, ValueError)."""
     try:
         fields = json.loads(text)
-    except json.JSONDecodeError:
+    except (ValueError, RecursionError):  # JSONDecodeError is a ValueError, so is "Exceeds the limit (4300 digits)"
         return Triage("unparsed", "invalid_output")
     if not isinstance(fields, dict):
         return Triage("unparsed", "invalid_output")
@@ -124,13 +134,9 @@ def parse(text: str) -> Triage:
         return Triage("unparsed", "invalid_output")
     bike_id = fields.get("bike_id")
     summary = fields.get("summary")
-    return Triage(
-        "parsed",
-        category=category,
-        urgency=urgency,
-        bike_id=bike_id if isinstance(bike_id, str) else None,
-        summary=summary if isinstance(summary, str) else "",
-    )
+    if (bike_id is not None and not isinstance(bike_id, str)) or not isinstance(summary, str):
+        return Triage("unparsed", "invalid_output")  # the schema says a string or null, a string: refuse, do not repair
+    return Triage("parsed", category=category, urgency=urgency, bike_id=bike_id, summary=summary)
 
 
 class Triager:

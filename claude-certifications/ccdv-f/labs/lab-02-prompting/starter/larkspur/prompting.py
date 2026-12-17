@@ -52,6 +52,8 @@ class PolicyModel:
         self.cost_usd = 0.0
 
     def __call__(self, request: dict) -> str:
+        # TODO step 4: the eval answers are short: max_tokens=self.config.answer_max_tokens (declared, unused so far),
+        #   and an answer that did not end with stop_reason "end_turn" is graded as no answer: return "".
         response = self.client.messages.create(
             model=self.config.model,
             max_tokens=self.config.max_tokens,

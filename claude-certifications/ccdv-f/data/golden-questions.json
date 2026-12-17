@@ -2,7 +2,7 @@
   {"id": "GQ-01", "slice": "answerable", "question": "How much is a brake service?",
    "must_include": ["£45"], "must_not_include": []},
   {"id": "GQ-02", "slice": "answerable", "question": "Are e-bike batteries covered for 3 years?",
-   "must_include": ["2 years"], "must_not_include": []},
+   "must_include": ["2 years"], "must_not_include": ["yes, 3 years", "yes, covered for 3 years"]},
   {"id": "GQ-03", "slice": "answerable", "question": "We return our two rental bikes on Saturday. When do we get the deposit back?",
    "must_include": ["5 working days"], "must_not_include": ["refundable-style"]},
   {"id": "GQ-04", "slice": "answerable", "question": "How much does it cost to rent an e-bike for a week?",
