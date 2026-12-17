@@ -1,7 +1,9 @@
 """The booking gate: rules that must hold every time, checked in code before every tool call.
 
 Verdict reasons the tests assert: allowed, not_verified, other_tenant, over_limit, unknown_tool, malformed_input.
-Fail closed: whatever the gate cannot read is denied, never waved through.
+Fail closed: whatever the gate cannot read is denied, never waved through. That covers a tool name that is not
+a string (a list is not even hashable), an estimate that is not above zero, and an estimate too large for a float
+(10**400 is over the limit, not a crash).
 """
 
 from dataclasses import dataclass, field

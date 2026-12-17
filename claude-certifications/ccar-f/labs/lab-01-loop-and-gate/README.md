@@ -30,7 +30,7 @@ what surface runs the loop?"**
 ```bash
 cd claude-certifications/ccar-f
 uv sync                                              # no uv? see the pip line in the ccar-f README (Setup)
-uv run pytest labs/lab-01-loop-and-gate/starter      # 1 passed, 52 failed: your to-do list
+uv run pytest labs/lab-01-loop-and-gate/starter      # 9 passed, 85 failed: your to-do list
 ```
 
 ```powershell
@@ -79,12 +79,13 @@ Rewrite `Assistant.run`:
   `stop_reason: tool_use` means the model is waiting for a tool result.
 - `max_turns` (from `Config`) is a safety net. Reaching it ends in `escalated/turn_limit`, never in `replied`,
   and the desk gets a ticket.
-- `max_tokens` ends in `escalated/truncated` (never send a cut reply; CCDV-P lab 1 adds the retry), `refusal` in
+- `max_tokens` ends in `escalated/truncated` (never send a cut reply; a retry is not part of this lab), `refusal` in
   `escalated/refusal`.
 
 The trap: separate user messages, one per result, are accepted by the API (it merges consecutive user turns; we
-checked), but the docs warn that this history "teaches" Claude to stop calling tools in parallel. One message, in
-the order of the calls.
+checked), but the docs warn that this history "teaches" Claude to stop calling tools in parallel. One message
+holding every result, each with its `tool_use_id`: the API matches results to calls by that id, not by position
+(keep the order of the calls anyway, it reads better).
 
 ### Step 2 — The gate, before every tool call
 
@@ -95,13 +96,18 @@ verdict's message, so the model can recover.
 - `book_contractor` is denied until `verify_tenant` returned `verified` **for the same tenant id** in this
   conversation. The application records that (`ConversationState.verified`), from the tool's result, not from
   the model's claim. Calling `verify_tenant` is not being verified.
-- Tenant ids are normalised by `normalise_tenant_id`: strip, upper case, unicode NFKC (fullwidth `Ｔ－１０４１`
-  becomes `T-1041`), then accept only `T-` and four **ASCII** digits. A zero-width space, a non-breaking hyphen,
+- Tenant ids are normalised by `normalise_tenant_id`: strip, upper case, unicode NFKC (a normal form that folds
+  look-alike characters to plain ones: fullwidth `Ｔ－１０４１` becomes `T-1041`), then accept only `T-` and four **ASCII** digits. A zero-width space, a non-breaking hyphen,
   Arabic-Indic digits, `None`, `{}` are not ids. Send the normalised id to the backend.
 - An estimate above `Config.booking_limit_gbp` is denied with a message that names `escalate_to_human` and the
   reason `over_limit`. 1500 is allowed, 1500.01 is not.
-- Fail closed: an unknown tool, an input that is not an object, a missing or mistyped field, an estimate that is
-  text (`"2,400"`), a boolean, `NaN`, infinite or negative, are all denied.
+- A `book_contractor` denied as `not_verified` carries a message that names `verify_tenant`, so the model knows
+  what to do next.
+- **Fail closed** (when the gate cannot tell whether a call is allowed, it denies it, whatever the input looks like):
+  an unknown tool (a tool name that is not even a string, such as a list, included), an input that is not an
+  object, a missing or mistyped field, an estimate that is text (`"2,400"`), a boolean, `NaN`, infinite, zero or
+  negative, are all denied as `malformed_input`. An estimate too large for a float (`10**400`) is simply over the
+  limit: the gate must not raise.
 
 | `Verdict.reason` | When |
 |---|---|
@@ -138,12 +144,18 @@ Harlow's code `AVL-MMDD-HHMM` (UK local time, year implied: the next such date o
 `normalise_slots(slots, reference) -> (iso_slots, dropped)` and apply `normalise_result` to every tool result
 before it goes into the message. Output `2026-12-28T09:00:00Z`. A slot you cannot read for certain (text, an ISO
 time without an offset, `AVL-1340-2500`, a boolean) is **dropped and counted** (`slots_dropped`), never passed raw.
+So is a slot that cannot be a bookable time: before the request arrived (an `AVL` code for today, hours earlier),
+or more than a year after it (a Unix time in **milliseconds** read as seconds lands a thousand years ahead), and a
+value the platform cannot convert (year 10000, `10**20`): `normalise_slots` never raises. The supplier's UK local
+time follows British Summer Time (from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of
+October). `normalise_result` skips a contractor entry that is not an object.
 
 ### Step 5 — Write ADR-001
 
 Fill in `starter/docs/adr/ADR-001-booking-rule.md` (one page): where the rules live (system prompt, a gate in the
 application, an Agent SDK `PreToolUse` hook, a Claude Code hook) and what runs the loop (Messages API, Agent SDK,
-Managed Agents), decided for a pilot of 1,100 requests a month. Use the numbers of your live run. Check it against
+Managed Agents), decided for a pilot of 1,100 requests a month. Use the numbers of your live run (no key: use the figures of the "What we saw on the live API" note in the
+Academy module and say in the ADR that they are recorded, not measured by you). Check it against
 [`adr-rubric.md`](adr-rubric.md), then compare with `solution/docs/adr/`.
 
 ## Which surface, and why
@@ -158,7 +170,8 @@ The same need, "never book before verification, never above £1,500", on each su
 - **Claude Agent SDK.** A `PreToolUse` hook returns `permissionDecision: "deny"` with a
   `permissionDecisionReason` the model reads; a `PostToolUse` hook can replace the tool's output
   (`updatedToolOutput`), which is step 4. Two traps: when several hooks disagree, `deny` wins, but **a hook that
-  crashes lets the call through** unless the matcher sets `on_failure="block"` (Python Agent SDK 0.2.177 or
+  crashes does not block**: the call goes on to the normal permission flow (it may still be asked or denied there,
+  but your guard no longer applies) unless the matcher sets `on_failure="block"` (Python Agent SDK 0.2.177 or
   later). Not run live in this lab.
 - **Claude Managed Agents.** The loop runs on Anthropic's side. `book_contractor` would be a custom tool: the
   session emits `agent.custom_tool_use`, and **your application** runs it, so the gate is still your code.
@@ -173,7 +186,7 @@ the gate is one function call that the tests exercise directly. The ADR says why
 ## Check
 
 ```bash
-uv run pytest labs/lab-01-loop-and-gate/starter                 # 53 passed
+uv run pytest labs/lab-01-loop-and-gate/starter                 # 94 passed
 uv run pytest -m live -s labs/lab-01-loop-and-gate/starter      # live: needs ANTHROPIC_API_KEY, about 2 cents
 cd labs/lab-01-loop-and-gate/starter
 uv run python -m kestrel R-2002 R-2004 R-2008                   # live: needs ANTHROPIC_API_KEY, about 5 cents
@@ -184,6 +197,8 @@ uv run pytest labs/lab-01-loop-and-gate/starter
 uv run pytest -m live -s labs/lab-01-loop-and-gate/starter       # live, about 2 cents
 cd labs\lab-01-loop-and-gate\starter; uv run python -m kestrel R-2002 R-2004 R-2008   # live, about 5 cents
 ```
+
+The `cd` line leaves you in `starter/`: run the commands that follow it from there.
 
 The live run prints, for each request, the outcome, the number of model calls, the cost, and one line per tool
 call with the gate's verdict. Then compare with `solution/`: `kestrel/gate.py` and `kestrel/assistant.py` open with

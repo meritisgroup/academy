@@ -103,7 +103,7 @@ class Backend:
             ]
             return found, False
         if name == "book_contractor":
-            booking = {"booking_id": f"BK-{len(self.bookings) + 1:04d}", **tool_input}
+            booking = {**tool_input, "booking_id": f"BK-{len(self.bookings) + 1:04d}"}  # the id is ours, not the model's
             self.bookings.append(booking)
             return {"booking_id": booking["booking_id"], "status": "booked"}, False
         if name == "escalate_to_human":
