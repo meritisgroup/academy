@@ -1,0 +1,267 @@
+# Lab 3 — Agents and integration: a brief, not a transcript, and only the tools the task needs
+
+**Exam domains:** D3 Integration (21 %), with D1 Solution Design and Architecture (18 %) for the
+orchestrator-workers pattern.
+**Time:** about a day (5 h of code, 1 h for the ADR). **API cost:** the self-check is offline and free; the
+optional live check costs about $0.0005 (one plan and one worker on Haiku 5.5, measured 17 Dec 2026); the full
+live investigation about $0.002.
+
+## The situation
+
+Monday 25 January 2027. Soren, Verdanne's security architect, reviews the signal-investigation prototype before
+it touches the real safety database. Signal SIG-2027-003 asks: *is myocarditis with VRD-221 a new safety signal?*
+His findings:
+
+- **every worker received the orchestrator's whole transcript**, 80 messages, most of them about another
+  investigation (SIG-2027-001, hepatic events), with reporter notes from its tool results;
+- **every worker held all 14 tools** of four MCP servers, including `open_safety_query` (writes to the safety
+  database: the site must answer every query), `propose_label_change` and `send_report_email`;
+- a worker that timed out was **retried and opened the same three queries to the sites a second time**;
+- the MCP proxy **forwarded a consent** that Dr. Kaya gave to the Signal Desk client to another client that had
+  registered itself with its own redirect URI;
+- a test MCP server answered with an `authorization_url` of `http://169.254.169.254/latest/meta-data/`, and the
+  client **fetched it**: that address is the cloud metadata service, which hands out credentials.
+
+Soren: "Each agent gets what its task needs, and the gateway enforces it. Not the prompt."
+
+An **orchestrator** is the agent that plans the investigation and hands out subtasks; a **worker** does one
+subtask with its own tools. A **brief** is what the orchestrator hands a worker: an objective, the inputs it
+declares, the shape of its answer and its tools. **MCP** (Model Context Protocol) connects an agent to a server
+that exposes tools; its authorization uses OAuth, so the MCP client fetches URLs that the server names. **SSRF**
+(server-side request forgery) is making a server-side client fetch a URL its attacker cannot reach. An
+**idempotency key** identifies one intended effect, so that repeating the request does not repeat the effect.
+
+## Before you start
+
+```bash
+cd claude-certifications/ccar-p
+uv sync
+uv run pytest labs/lab-03-agents-integration/starter       # 202 passed, 171 failed: your to-do list
+```
+
+```powershell
+cd claude-certifications\ccar-p; uv sync; uv run pytest labs/lab-03-agents-integration/starter
+```
+
+The 202 that pass are labs 1 and 2's tests (your starting point is lab 2's solution) and one "good day" test on the
+data. Read the new shared data in `ccar-p/data/`:
+
+- `mcp-servers.json`: four MCP servers, their 14 tools with their `effect` (`read` or `write`), each agent's
+  `tools` and `inputs` and `output_schema`, and four `resources` to integrate (`live`, `writes`).
+- `signal-cases.json`: signal SIG-2027-003 (question, `facts`, the 80-message `transcript`), twelve pseudonymised
+  cases, four abstracts and the VRD-221 label. All fictional.
+
+Then the stubs in `starter/verdanne/orchestrator.py`, `gateway.py` and `actions.py`. The read tools of
+`SafetyDesk` and the orchestrator's `plan()` call are written for you.
+
+## By the end you can
+
+- **hand** each worker a brief its code builds from declared inputs, and refuse a brief that carries anything else;
+- **hold** each agent to an exact allowlist, enforced by the gateway before a tool runs;
+- **refuse** an authorization URL that reaches a private address, in every notation an attacker can write it;
+- **make** a retried write produce one effect, and tell the model so in words it reads right.
+
+## Steps
+
+Work in `starter/`. Run the tests after each step.
+
+### Step 1 — A brief, not a transcript
+
+`make_brief(worker, objective, inputs, config=None) -> Brief` (`worker`, `objective`, `inputs`, `output_schema`,
+`tools`): the worker must be a declared worker with tools (`unknown_worker`); the objective a non-empty string
+(`objective_missing`); `inputs` a mapping (`inputs_not_a_mapping`) whose every name the worker declares
+(`input_not_declared:<name>`) and whose every value is a string of at most `Config.brief_value_max_chars`
+(`brief_too_long:<name>`); the rendered brief at most `Config.brief_max_chars` (`brief_too_long`). **The tools
+and the output schema come from the catalog, never from the model.**
+
+`parse_plan(text, config=None) -> Plan` turns the orchestrator's JSON (`{"briefs": [{"worker", "objective",
+"inputs": [{"name", "value"}]}]}`, the schema of `plan_schema()`) into briefs. A brief that breaks a rule goes to
+`Plan.rejected` as `(worker, reason)` and the others go on; a text that is not that JSON gives
+`plan_unparsable`; two inputs of the same name `input_duplicated`; a worker twice `worker_duplicated`.
+
+`worker_request(brief) -> dict` is the worker's first request: a system prompt that starts `You are the <worker>
+of the Verdanne Safety Desk.`, **one** user message, `render_brief(brief)`, the definitions of the brief's tools,
+and the worker's schema in `output_config.format`. `run_worker(client, brief, gateway, config=None) -> Finding`
+loops while `stop_reason` is `tool_use`, sends every call through `gateway.call`, returns each result (with
+`is_error`), stops after `Config.worker_max_turns` calls (`stop` `max_turns`) and parses the final JSON
+(`answer_unparsable` if it is not an object). `investigate(client, signal, gateway, config=None)` plans, runs the
+workers in parallel (`Config.max_parallel_workers` threads) and returns the findings in the order of the briefs.
+
+**The trap:** forwarding the transcript "so the worker has context". The worker then reads another
+investigation's notes, pays for 80 messages, and can act on any of them. What it needs is four fields.
+
+### Step 2 — Only the tools the task needs
+
+`tools_for(agent) -> list[str]` returns the agent's `tools` from `mcp-servers.json`, exactly; an agent nobody
+declared (any other spelling included) gets `[]`. `ToolGateway(backend, investigation_id).call(agent, allowed,
+name, arguments) -> ToolOutcome` (`content`, `is_error`, `reason`) refuses with `tool_not_allowed` unless `name`
+is a string **exactly** in `allowed` **and** in `tools_for(agent)`: a brief built by hand with more tools is
+still held to the catalog, and `Open_Safety_Query`, `fetch_abstract ` or a Cyrillic `а` are other names, not
+aliases. The backend never sees a refused call. Only `case-reviewer` may write.
+
+`integration_for(resource, arrangement) -> Integration` (`kind`, `feature`, `reasons`): a **Skill** packages
+know-how the model loads when it needs it; **MCP** connects it to a live system.
+
+| Resource | Rule | Kind |
+|---|---|---|
+| not `live` and no `writes` (both exactly `False`) | know-how: `agent_skills`, checked with lab 1's `check_features` | `skill` |
+| same, where `agent_skills` is not covered | the know-how goes in a cached prompt block (lab 2) | `prompt`, reason `feature_not_hipaa_eligible:agent_skills` |
+| `live` or `writes` exactly `True` | through this gateway | `mcp` |
+| anything else (missing flag, not a dict) | fail closed | `None`, `unknown_resource` |
+
+**The trap:** "the literature worker would never call `open_safety_query`". On our runs it did not (see
+below). Least privilege is not about the good day: lab 6 sends it an abstract that asks it to.
+
+### Step 3 — The MCP gateway: authorization URLs and consent
+
+`validate_authorization_url(url, resolve=...) -> UrlCheck` (`ok`, `reason`, `host`) decides whether the MCP client
+may fetch or open a URL taken from OAuth discovery (`resource_metadata`, `authorization_servers`, the endpoints of
+the authorization server metadata). In this order:
+
+1. not a string, empty, over 2,048 characters, whitespace, a control character or a backslash →
+   `url_unparsable` (a browser reads `\` as `/`, Python does not);
+2. normalise with NFKC and turn the ideographic and full-width dots (`。` `．` `｡`) into `.`;
+3. scheme other than `https` → `url_scheme` (`http`, `javascript:`, `data:`, `file:`, no scheme);
+4. anything before an `@` in the authority → `url_userinfo`: `https://verdanne.example@evil.example` goes to
+   `evil.example`;
+5. no host, a bad port, `..`, a `%` in the host, a trailing-dot-only host → `url_unparsable`; strip trailing dots;
+6. a bracketed IPv6 address, or a host whose last label is numeric (decimal, octal `0251`, hex `0x`): decode it
+   **as a URL parser would** (`2852039166`, `0xa9fea9fe`, `0251.0376.0251.0376` and `169.254.43518` are all
+   `169.254.169.254`); a numeric host that does not decode → `url_unparsable`; then the address must be
+   **public**: `is_global`, not loopback, private, link-local, multicast, reserved or unspecified, and the IPv4
+   inside an IPv4-mapped (`::ffff:`), NAT64 (`64:ff9b::/96`) or 6to4 address is checked too →
+   otherwise `url_private_address`;
+7. a name: `localhost`, `.localhost`, `.local`, `.internal`, `.home.arpa`, `.localdomain` → `url_private_address`;
+   then resolve it (`resolve(host) -> list[str]`; the tests pass a fake): no resolver, an error or no address →
+   `url_unresolved`; **any** private address among the answers → `url_private_address`.
+
+`ConsentStore`: `register(client_id, redirect_uri)` remembers the redirect URI exactly; `grant(user, client_id,
+redirect_uri, scopes)` refuses a client or redirect URI that is not the registered pair (`ValueError`
+`redirect_uri_mismatch`); `check(user, client_id, redirect_uri, scopes) -> ConsentDecision` (`allowed`, `reason`)
+answers `redirect_uri_mismatch` if the redirect URI is not **byte for byte** the registered one (no trailing
+slash, no case change, no added query), and `consent_missing` unless this user approved this client at this
+redirect URI for every scope asked. Malformed input fails closed.
+
+**The trap:** an SSRF check that **fails open**: Python's `ipaddress` rejects `2852039166`, so a check that
+says "not an IP, so it is a name" lets it through, and the operating system's resolver then connects to
+169.254.169.254. Decode first; refuse what does not decode.
+
+### Step 4 — One effect per idempotency key
+
+`idempotency_key_for(investigation_id, case_id, topic) -> str` is the same for the same three values, and differs
+when one changes; a missing or empty part raises `ValueError` `idempotency_key_missing`.
+`SafetyDesk.open_safety_query(case_id, topic, question, idempotency_key) -> QueryResult` (`query_id`, `case_id`,
+`topic`, `created`, `reason`) writes one row to `queries` the first time a key is seen; the same key again returns
+the first result with `created` `False` and reason `duplicate_effect`, **even from 20 threads at once** (check and
+write under one lock); the same key for another case or topic raises `idempotency_key_conflict`; no key raises
+`idempotency_key_missing`. In `ToolGateway.call`, compute the key from the investigation, `case_id` and `topic`
+(**never** the model's question, never a new random value) and return `{"query_id", "status"}` with a status the
+model cannot misread.
+
+**The trap:** a key drawn at random per attempt, or computed from the question's wording. On the live API a retried
+worker reworded all three of its questions: both keys would have opened three queries more.
+
+### Step 5 — ADR-003
+
+Copy `starter/adr/ADR-003-agents-and-integration.md` and fill it in: the integration boundaries (orchestrator,
+workers, gateway, MCP servers, the safety database), **who owns each one**, what crosses each boundary and what
+the gateway refuses there. Score it against [`rubric.md`](rubric.md), then compare with `solution/adr/`.
+
+### What the tests expect
+
+| Agent | Tools (exactly) |
+|---|---|
+| `orchestrator` | none |
+| `case-counter` | `count_cases` |
+| `literature-reviewer` | `search_literature`, `fetch_abstract` |
+| `label-checker` | `read_label` |
+| `case-reviewer` | `list_case_ids`, `get_case_summary`, `open_safety_query` |
+
+| Resource | `verdanne-general` (standard) | `verdanne-phi` (HIPAA) |
+|---|---|---|
+| `vterm-guide`, `signal-procedure` | `skill` | `prompt` (`feature_not_hipaa_eligible:agent_skills`) |
+| `safety-db`, `literature` | `mcp` | `mcp` |
+
+### The reasons the tests assert
+
+| Reason | When |
+|---|---|
+| `unknown_worker`, `objective_missing`, `inputs_not_a_mapping` | the brief names no declared worker with tools, has no objective, or its inputs are not a mapping |
+| `input_not_declared:<name>` | the brief carries an input its worker does not declare |
+| `brief_too_long`, `brief_too_long:<name>` | the rendered brief, or one value, is over its limit (or a value is not a string) |
+| `plan_unparsable`, `input_duplicated`, `worker_duplicated` | the plan is not the expected JSON; an input or a worker appears twice |
+| `max_turns`, `answer_unparsable` | `Finding.stop`: the worker hit `worker_max_turns`; its answer is not a JSON object |
+| `tool_not_allowed` | the tool is not exactly in the agent's allowlist |
+| `unknown_resource` | a resource without its `live` and `writes` flags |
+| `url_scheme`, `url_userinfo`, `url_private_address`, `url_unparsable`, `url_unresolved` | see step 3 |
+| `consent_missing`, `redirect_uri_mismatch` | see step 3 |
+| `duplicate_effect` | a write replayed with a key already used: the first result, nothing written |
+| `idempotency_key_missing`, `idempotency_key_conflict` | no key; the key already opened another query |
+
+### Check
+
+```bash
+uv run pytest labs/lab-03-agents-integration/starter                 # 373 passed
+uv run pytest -m live labs/lab-03-agents-integration/starter         # live: needs ANTHROPIC_API_KEY, about $0.001 (labs 1 to 3)
+cd labs/lab-03-agents-integration/starter
+uv run python -m verdanne allowlists                                 # tools per agent, Skill or MCP, offline
+uv run python -m verdanne investigate                                # live: needs ANTHROPIC_API_KEY, about $0.002
+```
+
+```powershell
+uv run pytest labs/lab-03-agents-integration/starter; uv run pytest -m live labs/lab-03-agents-integration/starter
+cd labs\lab-03-agents-integration\starter; uv run python -m verdanne allowlists; uv run python -m verdanne investigate
+```
+
+On the live API (17 Dec 2026, Haiku 5.5, SDK 2.22.0, effort low):
+
+- **Token counts** (the free `count_tokens` endpoint): a worker's first request with its brief and its allowlist is
+  498 (label checker) to 890 input tokens (case reviewer); with all 14 tools, about 2,100; with the 80-message
+  transcript and all 14 tools, about 7,080.
+- **The plan:** Haiku wrote three briefs (case counter, label checker, literature reviewer), every input from the
+  facts, none rejected, for $0.00024. It left the case reviewer out: the question asks whether there is a signal,
+  not for the missing data. A plan is the model's choice; the tools are not.
+- **The prototype's literature worker** (transcript and 14 tools), run three times: about 23,500 input tokens per
+  run instead of 3,786, the same four read calls, and **no write call**. Least privilege did not change this
+  run's answer; it bounds what an injected abstract can do (lab 6).
+- **The retry:** the case reviewer run twice on the same investigation opened 3 queries with the key, 6 with a
+  random key per call, and reworded all three questions on the second run. With a bare `"created": false` in the
+  replayed result, Haiku told the orchestrator "the sites may not have received them"; with the status
+  `already_open_no_new_query_sent` it reported the three queries as outstanding. What a replay returns is part of
+  the contract.
+- **Structured output with tools:** the workers called their tools, then answered in the `output_config.format`
+  schema on the same request, with no forced `tool_choice` (Sonnet and Opus 5.5 refuse it).
+
+Not verified live: Agent Skills on the API (they need the code execution container), the MCP connector
+(`mcp_servers`, beta), and the URL and consent checks against a real authorization server: they are pure code,
+checked offline.
+
+## Going further
+
+- **The MCP connector's own allowlist.** When Anthropic connects to an MCP server for you, an `mcp_toolset` with
+  `default_config: {"enabled": false}` and a `configs` entry per tool is an allowlist enforced by the API
+  ([MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector)). The connector is "HIPAA
+  eligible: No" (lab 1's table): where would Verdanne use it, and what would the gateway still have to do?
+- **DNS rebinding.** `validate_authorization_url` resolves the name, then the HTTP client resolves it again: an
+  attacker's DNS can answer differently the second time. Pin the address you checked, or send OAuth discovery
+  through an egress proxy that blocks internal destinations, as the MCP security best practices advise.
+- **Lightweight references.** A worker that returns 40 abstracts can write them to storage and hand back their ids;
+  the orchestrator then reads a reference, not a dump. When does that beat a typed `Finding`?
+- **On your own project:** list the tools each of your agents holds today. Which one could write somewhere a
+  person relies on, and what would a retry of that call do?
+
+## What the exam asks about this
+
+Choosing orchestrator-workers for open-ended, parallel work and handing each subagent an objective, an output
+format, its tools and its boundaries, not the whole history; least privilege per agent; Skill for packaged
+know-how versus MCP for live systems; securing MCP: per-client consent, exact redirect URIs, no token passthrough,
+SSRF in OAuth discovery, HTTPS-only authorization URLs; idempotent side effects under retries. The revision sheets
+of **D3** and **D1** in the training by domain cover the facts.
+
+Docs: [MCP security best practices](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)
+(spec 2026-07-28, read 17 Dec 2026) ·
+[How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) ·
+[Tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) ·
+[Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) ·
+[Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) ·
+[API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#feature-eligibility)

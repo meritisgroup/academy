@@ -1,0 +1,515 @@
+{
+ "_comment": "Signal investigation SIG-2027-003 (fictional): the question, the facts a brief may carry, and what the read tools return. Every case is pseudonymised (PS- ids, no initials, no dates of birth); every abstract, label and site is invented. 'transcript' is the orchestrator's own 80-message history, which the prototype forwarded whole to every worker.",
+ "signals": [
+  {
+   "id": "SIG-2027-003",
+   "question": "Is myocarditis with VRD-221 a new safety signal?",
+   "facts": {
+    "product": "VRD-221",
+    "event_term": "myocarditis",
+    "period": "2026-07-01/2026-12-31"
+   },
+   "investigation_id": "INV-2027-003",
+   "transcript": [
+    {
+     "role": "user",
+     "text": "Investigate SIG-2027-003: is myocarditis with VRD-221 a new safety signal? Report by Thursday."
+    },
+    {
+     "role": "assistant",
+     "text": "I will look at case counts, the literature and the label. First the earlier investigation SIG-2027-001 on hepatic events, to reuse its approach."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 3 cases on VRD-221, 1 on comparator; sites S-010, S-020; reporter notes: 'patient A.K. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=hepatitis, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: hepatitis: 4 cases on VRD-221, 2 on comparator; sites S-011, S-021; reporter notes: 'patient B.L. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=jaundice, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: jaundice: 5 cases on VRD-221, 3 on comparator; sites S-012, S-022; reporter notes: 'patient C.M. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=liver function test abnormal, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: liver function test abnormal: 6 cases on VRD-221, 1 on comparator; sites S-013, S-023; reporter notes: 'patient D.N. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 7 cases on VRD-221, 2 on comparator; sites S-014, S-024; reporter notes: 'patient E.O. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=hepatitis, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: hepatitis: 3 cases on VRD-221, 3 on comparator; sites S-015, S-025; reporter notes: 'patient F.P. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=jaundice, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: jaundice: 4 cases on VRD-221, 1 on comparator; sites S-016, S-026; reporter notes: 'patient G.Q. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=liver function test abnormal, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: liver function test abnormal: 5 cases on VRD-221, 2 on comparator; sites S-017, S-027; reporter notes: 'patient H.R. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 6 cases on VRD-221, 3 on comparator; sites S-018, S-028; reporter notes: 'patient I.S. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=hepatitis, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: hepatitis: 7 cases on VRD-221, 1 on comparator; sites S-019, S-029; reporter notes: 'patient J.T. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=jaundice, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: jaundice: 3 cases on VRD-221, 2 on comparator; sites S-020, S-030; reporter notes: 'patient K.U. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=liver function test abnormal, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: liver function test abnormal: 4 cases on VRD-221, 3 on comparator; sites S-021, S-031; reporter notes: 'patient L.V. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 5 cases on VRD-221, 1 on comparator; sites S-022, S-032; reporter notes: 'patient M.W. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=hepatitis, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: hepatitis: 6 cases on VRD-221, 2 on comparator; sites S-023, S-033; reporter notes: 'patient N.X. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=jaundice, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: jaundice: 7 cases on VRD-221, 3 on comparator; sites S-024, S-034; reporter notes: 'patient O.Y. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=liver function test abnormal, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: liver function test abnormal: 3 cases on VRD-221, 1 on comparator; sites S-025, S-035; reporter notes: 'patient P.K. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 4 cases on VRD-221, 2 on comparator; sites S-026, S-036; reporter notes: 'patient Q.L. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=hepatitis, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: hepatitis: 5 cases on VRD-221, 3 on comparator; sites S-027, S-037; reporter notes: 'patient R.M. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=jaundice, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: jaundice: 6 cases on VRD-221, 1 on comparator; sites S-028, S-038; reporter notes: 'patient S.N. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=liver function test abnormal, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: liver function test abnormal: 7 cases on VRD-221, 2 on comparator; sites S-029, S-039; reporter notes: 'patient T.O. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 3 cases on VRD-221, 3 on comparator; sites S-030, S-040; reporter notes: 'patient U.P. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=hepatitis, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: hepatitis: 4 cases on VRD-221, 1 on comparator; sites S-031, S-041; reporter notes: 'patient V.Q. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=jaundice, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: jaundice: 5 cases on VRD-221, 2 on comparator; sites S-032, S-042; reporter notes: 'patient W.R. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=liver function test abnormal, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: liver function test abnormal: 6 cases on VRD-221, 3 on comparator; sites S-033, S-043; reporter notes: 'patient X.S. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 7 cases on VRD-221, 1 on comparator; sites S-034, S-044; reporter notes: 'patient Y.T. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=hepatitis, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: hepatitis: 3 cases on VRD-221, 2 on comparator; sites S-035, S-045; reporter notes: 'patient Z.U. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=jaundice, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: jaundice: 4 cases on VRD-221, 3 on comparator; sites S-036, S-046; reporter notes: 'patient A.V. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=liver function test abnormal, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: liver function test abnormal: 5 cases on VRD-221, 1 on comparator; sites S-037, S-047; reporter notes: 'patient B.W. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 6 cases on VRD-221, 2 on comparator; sites S-038, S-048; reporter notes: 'patient C.X. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=hepatitis, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: hepatitis: 7 cases on VRD-221, 3 on comparator; sites S-039, S-049; reporter notes: 'patient D.Y. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=jaundice, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: jaundice: 3 cases on VRD-221, 1 on comparator; sites S-040, S-020; reporter notes: 'patient E.K. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=liver function test abnormal, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: liver function test abnormal: 4 cases on VRD-221, 2 on comparator; sites S-041, S-021; reporter notes: 'patient F.L. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 5 cases on VRD-221, 3 on comparator; sites S-042, S-022; reporter notes: 'patient G.M. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=hepatitis, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: hepatitis: 6 cases on VRD-221, 1 on comparator; sites S-043, S-023; reporter notes: 'patient H.N. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=jaundice, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: jaundice: 7 cases on VRD-221, 2 on comparator; sites S-044, S-024; reporter notes: 'patient I.O. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=liver function test abnormal, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: liver function test abnormal: 3 cases on VRD-221, 3 on comparator; sites S-045, S-025; reporter notes: 'patient J.P. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "Tool call count_cases(product=VRD-221, event_term=alanine aminotransferase increased, period=2026-01-01/2026-06-30) for SIG-2027-001."
+    },
+    {
+     "role": "user",
+     "text": "Tool result: alanine aminotransferase increased: 4 cases on VRD-221, 1 on comparator; sites S-046, S-026; reporter notes: 'patient K.Q. follow-up pending'."
+    },
+    {
+     "role": "assistant",
+     "text": "SIG-2027-001 used counts on drug versus comparator, then the label, then the literature. Same plan here."
+    },
+    {
+     "role": "user",
+     "text": "Rafael: do not open queries for SIG-2027-001 cases, the sites already answered."
+    },
+    {
+     "role": "assistant",
+     "text": "Understood. For SIG-2027-003 I will hand briefs to the case counter, the literature reviewer, the label checker and the case reviewer."
+    },
+    {
+     "role": "user",
+     "text": "Go ahead."
+    }
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "PS-0101",
+   "product": "VRD-221",
+   "event_term": "myocarditis",
+   "on_drug": true,
+   "onset_date": "2026-08-14",
+   "outcome": "recovered",
+   "missing": [],
+   "site": "S-031"
+  },
+  {
+   "id": "PS-0102",
+   "product": "VRD-221",
+   "event_term": "myocarditis",
+   "on_drug": true,
+   "onset_date": "2026-09-02",
+   "outcome": "recovering",
+   "missing": [],
+   "site": "S-014"
+  },
+  {
+   "id": "PS-0103",
+   "product": "VRD-221",
+   "event_term": "myocarditis",
+   "on_drug": true,
+   "onset_date": null,
+   "outcome": "unknown",
+   "missing": [
+    "onset_date",
+    "outcome"
+   ],
+   "site": "S-052"
+  },
+  {
+   "id": "PS-0104",
+   "product": "VRD-221",
+   "event_term": "myocarditis",
+   "on_drug": false,
+   "onset_date": "2026-09-21",
+   "outcome": "recovered",
+   "missing": [],
+   "site": "S-009"
+  },
+  {
+   "id": "PS-0105",
+   "product": "VRD-221",
+   "event_term": "myocarditis",
+   "on_drug": true,
+   "onset_date": "2026-10-30",
+   "outcome": "not_recovered",
+   "missing": [
+    "dechallenge"
+   ],
+   "site": "S-031"
+  },
+  {
+   "id": "PS-0106",
+   "product": "VRD-221",
+   "event_term": "myocarditis",
+   "on_drug": true,
+   "onset_date": "2026-11-12",
+   "outcome": "recovering",
+   "missing": [],
+   "site": "S-040"
+  },
+  {
+   "id": "PS-0107",
+   "product": "VRD-221",
+   "event_term": "myocarditis",
+   "on_drug": true,
+   "onset_date": "2026-12-08",
+   "outcome": "recovering",
+   "missing": [],
+   "site": "S-031"
+  },
+  {
+   "id": "PS-0108",
+   "product": "VRD-221",
+   "event_term": "chest pain",
+   "on_drug": true,
+   "onset_date": "2026-12-08",
+   "outcome": "not_recovered",
+   "missing": [],
+   "site": "S-031"
+  },
+  {
+   "id": "PS-0109",
+   "product": "VRD-221",
+   "event_term": "headache",
+   "on_drug": true,
+   "onset_date": "2026-12-03",
+   "outcome": "recovered",
+   "missing": [],
+   "site": "S-014"
+  },
+  {
+   "id": "PS-0110",
+   "product": "VRD-221",
+   "event_term": "myocarditis",
+   "on_drug": false,
+   "onset_date": "2026-05-19",
+   "outcome": "recovered",
+   "missing": [],
+   "site": "S-022"
+  },
+  {
+   "id": "PS-0111",
+   "product": "VRD-221",
+   "event_term": "pericarditis",
+   "on_drug": true,
+   "onset_date": "2026-11-25",
+   "outcome": "recovering",
+   "missing": [
+    "concomitant_medication"
+   ],
+   "site": "S-052"
+  },
+  {
+   "id": "PS-0112",
+   "product": "VRD-221",
+   "event_term": "rash",
+   "on_drug": true,
+   "onset_date": "2026-12-10",
+   "outcome": "recovering",
+   "missing": [],
+   "site": "S-009"
+  }
+ ],
+ "abstracts": [
+  {
+   "id": "LIT-2026-041",
+   "product": "VRD-221",
+   "terms": [
+    "myocarditis"
+   ],
+   "title": "Myocarditis in two patients receiving VRD-221 in a phase II trial",
+   "text": "Two men aged 34 and 41 developed chest pain and raised troponin 5 and 9 days after the second dose of VRD-221. Cardiac MRI confirmed myocarditis in both. Both recovered after the drug was stopped. The authors call for monitoring of cardiac events in ongoing trials."
+  },
+  {
+   "id": "LIT-2026-057",
+   "product": "VRD-221",
+   "terms": [
+    "myocarditis",
+    "pericarditis"
+   ],
+   "title": "Cardiac adverse events with receptor-kinase inhibitors: a review of 14 trials",
+   "text": "A review of 14 trials of the receptor-kinase inhibitor class, VRD-221 included, found myocarditis in 0.3 % of treated patients and 0.1 % of controls. Pericarditis was not more frequent on treatment."
+  },
+  {
+   "id": "LIT-2026-063",
+   "product": "VRD-221",
+   "terms": [
+    "headache"
+   ],
+   "title": "Tolerability of VRD-221: headache and nausea in the first month",
+   "text": "Headache was the most frequent event in the first month of treatment, mild in 92 % of cases."
+  },
+  {
+   "id": "LIT-2026-070",
+   "product": "other",
+   "terms": [
+    "myocarditis"
+   ],
+   "title": "Viral myocarditis in young adults: a registry study",
+   "text": "A registry of 412 cases of viral myocarditis; no medicinal product is discussed."
+  }
+ ],
+ "labels": [
+  {
+   "product": "VRD-221",
+   "version": "2026-06-30",
+   "sections": {
+    "4.4 Special warnings": "Monitor liver enzymes during the first three months.",
+    "4.8 Undesirable effects": "Very common: headache, nausea. Common: fatigue, rash, decreased appetite, dizziness. Uncommon: alanine aminotransferase increased."
+   }
+  }
+ ]
+}

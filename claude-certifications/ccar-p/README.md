@@ -18,7 +18,7 @@ Each lab's `starter/` is the previous lab's `solution/`. Shared data lives in `c
 |---|---|---|---|
 | 1. Solution design (`labs/lab-01-solution-design/`) | D1 (18 %), D5 | pattern, surface and organisation per workload; feature eligibility checked against the data arrangement; human gates; ADR-001 | ready |
 | 2. Models and context (`labs/lab-02-models-context/`) | D2 (13 %), D4 | cheapest tier and effort that meets every bar, from recorded runs; requests built in cache order; context strategy per agent and arrangement | ready |
-| 3. Agents and integration (`labs/lab-03-agents-integration/`) | D3 (21 %), D1 | orchestrator-workers with typed briefs; per-agent tool allowlists; MCP gateway (authorization URLs, consent); idempotent side effects | planned |
+| 3. Agents and integration (`labs/lab-03-agents-integration/`) | D3 (21 %), D1 | orchestrator-workers with typed briefs; per-agent tool allowlists; MCP gateway (authorization URLs, consent); idempotent side effects | ready |
 | 4. Capacity (`labs/lab-04-capacity/`) | D3 (21 %) | capacity model and binding limit; deadline router real-time or batch; batch results by `custom_id`; spend limits and mid-stream errors | planned |
 | 5. Evaluation (`labs/lab-05-evaluation/`) | D4 (17 %) | success criteria agreed in advance; stratified eval set; code graders and a constrained judge; paired comparison; release report | planned |
 | 6. Governance (`labs/lab-06-governance/`) | D5 (16 %) | policy before every request; Managed Agents permission-policy linter; limits per tenant; audit from platform events; injection suite | planned |

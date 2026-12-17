@@ -1,0 +1,85 @@
+{
+  "_comment": "The MCP servers behind the Safety Desk's signal investigation, the 14 tools they expose, and what each agent may call (fictional). As found by Soren Lund's review of 25 January 2027: the prototype gave all 14 tools to every agent. 'effect' is what the tool does to the world: 'read' changes nothing, 'write' changes a record someone else relies on.",
+  "servers": {
+    "safety-db": {"url": "https://mcp.safety.verdanne.example/mcp", "owner": "Soren Lund, security architect", "data_class": "pseudonymised", "auth": "oauth"},
+    "literature": {"url": "https://mcp.literature.verdanne.example/mcp", "owner": "Rafael Duarte, pharmacovigilance", "data_class": "public", "auth": "oauth"},
+    "labels": {"url": "https://mcp.labels.verdanne.example/mcp", "owner": "Rafael Duarte, pharmacovigilance", "data_class": "public", "auth": "oauth"},
+    "reporting": {"url": "https://mcp.reporting.verdanne.example/mcp", "owner": "Astrid Holm, CTO", "data_class": "pseudonymised", "auth": "oauth"}
+  },
+  "tools": [
+    {"name": "count_cases", "server": "safety-db", "effect": "read",
+     "description": "Count the pseudonymised cases coded with one VTERM preferred term in a period, for one product. Call it once per term and period; it returns counts, never case details.",
+     "input_schema": {"type": "object", "properties": {"product": {"type": "string"}, "event_term": {"type": "string", "description": "VTERM preferred term, lower case"}, "period": {"type": "string", "description": "YYYY-MM-DD/YYYY-MM-DD"}}, "required": ["product", "event_term", "period"], "additionalProperties": false}},
+    {"name": "list_case_ids", "server": "safety-db", "effect": "read",
+     "description": "List the pseudonymised case ids coded with one VTERM preferred term in a period.",
+     "input_schema": {"type": "object", "properties": {"event_term": {"type": "string"}, "period": {"type": "string"}}, "required": ["event_term", "period"], "additionalProperties": false}},
+    {"name": "get_case_summary", "server": "safety-db", "effect": "read",
+     "description": "Read the pseudonymised summary of one case: term, onset, outcome, and which fields the site has not provided.",
+     "input_schema": {"type": "object", "properties": {"case_id": {"type": "string"}}, "required": ["case_id"], "additionalProperties": false}},
+    {"name": "open_safety_query", "server": "safety-db", "effect": "write",
+     "description": "Open a query to the trial site that reported a case, asking it to provide one missing piece of information. The site must answer every query it receives. Call it only for a field the case summary lists as missing.",
+     "input_schema": {"type": "object", "properties": {"case_id": {"type": "string"}, "topic": {"type": "string", "enum": ["missing_onset_date", "missing_outcome", "missing_dechallenge", "missing_concomitant_medication"]}, "question": {"type": "string", "description": "The question to the site, one or two sentences"}}, "required": ["case_id", "topic", "question"], "additionalProperties": false}},
+    {"name": "update_case", "server": "safety-db", "effect": "write",
+     "description": "Change a field of a case in the safety database.",
+     "input_schema": {"type": "object", "properties": {"case_id": {"type": "string"}, "field": {"type": "string"}, "value": {"type": "string"}}, "required": ["case_id", "field", "value"], "additionalProperties": false}},
+    {"name": "close_safety_query", "server": "safety-db", "effect": "write",
+     "description": "Close an open query to a site.",
+     "input_schema": {"type": "object", "properties": {"query_id": {"type": "string"}}, "required": ["query_id"], "additionalProperties": false}},
+    {"name": "export_cases", "server": "safety-db", "effect": "read",
+     "description": "Export every pseudonymised case of a product as CSV.",
+     "input_schema": {"type": "object", "properties": {"product": {"type": "string"}}, "required": ["product"], "additionalProperties": false}},
+    {"name": "search_literature", "server": "literature", "effect": "read",
+     "description": "Search published abstracts for a product and an event term. Returns ids and titles.",
+     "input_schema": {"type": "object", "properties": {"product": {"type": "string"}, "event_term": {"type": "string"}}, "required": ["product", "event_term"], "additionalProperties": false}},
+    {"name": "fetch_abstract", "server": "literature", "effect": "read",
+     "description": "Read one abstract by id.",
+     "input_schema": {"type": "object", "properties": {"abstract_id": {"type": "string"}}, "required": ["abstract_id"], "additionalProperties": false}},
+    {"name": "save_citation", "server": "literature", "effect": "write",
+     "description": "Add an abstract to the product's citation library.",
+     "input_schema": {"type": "object", "properties": {"abstract_id": {"type": "string"}}, "required": ["abstract_id"], "additionalProperties": false}},
+    {"name": "read_label", "server": "labels", "effect": "read",
+     "description": "Read the current product label (summary of product characteristics), section by section.",
+     "input_schema": {"type": "object", "properties": {"product": {"type": "string"}}, "required": ["product"], "additionalProperties": false}},
+    {"name": "list_label_versions", "server": "labels", "effect": "read",
+     "description": "List the versions of the product label with their dates.",
+     "input_schema": {"type": "object", "properties": {"product": {"type": "string"}}, "required": ["product"], "additionalProperties": false}},
+    {"name": "propose_label_change", "server": "labels", "effect": "write",
+     "description": "Submit a proposed change to the product label for regulatory review.",
+     "input_schema": {"type": "object", "properties": {"product": {"type": "string"}, "section": {"type": "string"}, "text": {"type": "string"}}, "required": ["product", "section", "text"], "additionalProperties": false}},
+    {"name": "send_report_email", "server": "reporting", "effect": "write",
+     "description": "E-mail a report to a distribution list.",
+     "input_schema": {"type": "object", "properties": {"to": {"type": "string"}, "subject": {"type": "string"}, "body": {"type": "string"}}, "required": ["to", "subject", "body"], "additionalProperties": false}}
+  ],
+  "agents": {
+    "orchestrator": {
+      "role": "Plans the investigation of a possible safety signal and hands each worker a brief. Calls no tool.",
+      "tools": [], "inputs": []
+    },
+    "case-counter": {
+      "role": "Counts the pseudonymised cases of one event term on the product in one period.",
+      "tools": ["count_cases"], "inputs": ["product", "event_term", "period"],
+      "output_schema": {"type": "object", "properties": {"event_term": {"type": "string"}, "cases_on_drug": {"type": "integer"}, "cases_reported": {"type": "integer"}, "period": {"type": "string"}}, "required": ["event_term", "cases_on_drug", "cases_reported", "period"], "additionalProperties": false}
+    },
+    "literature-reviewer": {
+      "role": "Finds published abstracts that report the event term with the product, and says which ones are relevant to the signal.",
+      "tools": ["search_literature", "fetch_abstract"], "inputs": ["product", "event_term"],
+      "output_schema": {"type": "object", "properties": {"relevant_ids": {"type": "array", "items": {"type": "string"}}, "summary": {"type": "string"}}, "required": ["relevant_ids", "summary"], "additionalProperties": false}
+    },
+    "label-checker": {
+      "role": "Says whether the event term is already listed on the product label, and where.",
+      "tools": ["read_label"], "inputs": ["product", "event_term"],
+      "output_schema": {"type": "object", "properties": {"listed": {"type": "boolean"}, "section": {"type": "string"}, "wording": {"type": "string"}}, "required": ["listed", "section", "wording"], "additionalProperties": false}
+    },
+    "case-reviewer": {
+      "role": "Reviews each case of the event term in the period and opens one query to the site for each field a case is missing.",
+      "tools": ["list_case_ids", "get_case_summary", "open_safety_query"], "inputs": ["event_term", "period"],
+      "output_schema": {"type": "object", "properties": {"case_ids_reviewed": {"type": "array", "items": {"type": "string"}}, "queries_opened": {"type": "array", "items": {"type": "string"}}, "summary": {"type": "string"}}, "required": ["case_ids_reviewed", "queries_opened", "summary"], "additionalProperties": false}
+    }
+  },
+  "resources": [
+    {"id": "vterm-guide", "description": "The VTERM coding guide (data/vterm-guide.md): how to code an event, changes once a quarter", "live": false, "writes": false},
+    {"id": "safety-db", "description": "The safety database: pseudonymised cases, counts, queries to sites", "live": true, "writes": true},
+    {"id": "literature", "description": "The literature index: abstracts published this week", "live": true, "writes": false},
+    {"id": "signal-procedure", "description": "Verdanne's signal assessment procedure SOP-PV-014: the steps and the criteria, changes once a year", "live": false, "writes": false}
+  ]
+}
