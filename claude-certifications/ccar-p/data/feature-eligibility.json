@@ -2,7 +2,17 @@
   "_source": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#feature-eligibility",
   "_checked": "2026-12-17",
   "_comment": "Subset of the official feature eligibility table, copied as published on the check date. Eligibility changes: re-read the page before relying on a row. 'yes_qualified' = prompts and outputs not stored, a bounded technical artifact retained briefly. Your signed BAA, not this table, is the source of truth for HIPAA coverage. In Claude Managed Agents no feature is eligible for Legacy ZDR or HIPAA readiness, except self-hosted Managed Agents under Legacy ZDR.",
+  "_rechecked": "2026-12-17: re-fetched for lab 1, rows unchanged; rows advisor_tool to user_profiles added from the same page. The page's ZDR column covers both Legacy ZDR and Enterprise Frontier Safeguards ZDR (EFS ZDR); the labs model Legacy ZDR only. Under HIPAA readiness the API returns 400 for a non-eligible feature (client-side tools the Details column marks 'not blocked' are accepted but stay outside HIPAA readiness); under ZDR the API does not block, the data simply falls outside the arrangement.",
   "arrangements": ["legacy_zdr", "hipaa", "standard"],
+  "aliases": {
+    "batch_processing": "message_batches",
+    "batches_api": "message_batches",
+    "claude_managed_agents": "managed_agents",
+    "self_hosted_managed_agents": "managed_agents_self_hosted",
+    "messages": "messages_api",
+    "structured_output": "structured_outputs",
+    "skills": "agent_skills"
+  },
   "features": {
     "messages_api":            {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
     "token_counting":          {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages/count_tokens"},
@@ -25,6 +35,16 @@
     "code_execution":          {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/messages with code_execution"},
     "mcp_connector":           {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/messages with mcp_servers"},
     "managed_agents":          {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/agents, /v1/sessions, /v1/environments", "note": "Not ZDR-eligible except self-hosted under Legacy ZDR; not HIPAA-eligible in any sub-feature."},
-    "managed_agents_self_hosted": {"zdr": "legacy_only", "hipaa": "no", "endpoint": "/v1/agents, /v1/sessions, /v1/environments"}
+    "managed_agents_self_hosted": {"zdr": "legacy_only", "hipaa": "no", "endpoint": "/v1/agents, /v1/sessions, /v1/environments"},
+    "advisor_tool":            {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/messages with advisor tool"},
+    "cache_diagnostics":       {"zdr": "yes_qualified", "hipaa": "no", "endpoint": "/v1/messages with diagnostics"},
+    "programmatic_tool_calling": {"zdr": "no", "hipaa": "no", "endpoint": "/v1/messages with code_execution tool"},
+    "web_search":              {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages with web_search tool", "note": "web_search_20260209 and later use dynamic filtering, not eligible for ZDR or HIPAA by default; set allowed_callers [\"direct\"] to turn it off."},
+    "web_fetch":               {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/messages with web_fetch tool", "note": "web_fetch_20260209 and later are not ZDR-eligible by default (dynamic filtering)."},
+    "message_threads":         {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/messages with thread"},
+    "async_tools":             {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/messages with the wait tool"},
+    "fine_grained_tool_streaming": {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages"},
+    "opentelemetry_export":    {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/organizations/telemetry_destinations", "note": "HIPAA organizations can export metadata."},
+    "user_profiles":           {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/user_profiles", "note": "Usable by HIPAA organizations, but not a HIPAA-eligible service: no PHI in profile data."}
   }
 }

@@ -20,6 +20,7 @@
       "tightly_coupled": false,
       "categories": [],
       "long_running": false,
+      "features_needed": ["structured_outputs"],
       "actions": [{"name": "store_case_fields", "reversible": true, "regulatory": false}]
     },
     {
@@ -37,6 +38,7 @@
       "tightly_coupled": false,
       "categories": ["serious", "non_serious", "physician_review"],
       "long_running": false,
+      "features_needed": ["structured_outputs"],
       "actions": [{"name": "set_triage_queue", "reversible": true, "regulatory": false}]
     },
     {
@@ -54,6 +56,7 @@
       "tightly_coupled": true,
       "categories": [],
       "long_running": false,
+      "features_needed": ["prompt_caching"],
       "actions": [{"name": "save_narrative_draft", "reversible": true, "regulatory": false}]
     },
     {
@@ -124,6 +127,7 @@
       "tightly_coupled": true,
       "categories": [],
       "long_running": false,
+      "features_needed": ["prompt_caching"],
       "actions": []
     }
   ]
