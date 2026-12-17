@@ -51,7 +51,7 @@ From the root of your clone of the repository (`meritisgroup/academy`):
 ```bash
 cd claude-certifications/ccar-f
 uv sync                                                          # no uv? see the pip line in the ccar-f README (Setup)
-uv run pytest labs/lab-06-claude-code-team/starter              # 709 passed, 641 failed: labs 1 to 5 still pass
+uv run pytest labs/lab-06-claude-code-team/starter              # 784 passed, 754 failed: labs 1 to 5 still pass
 ```
 
 ```powershell
@@ -99,6 +99,12 @@ out or cannot read its input blocks the call instead of letting it run. **Print 
 
 Work in `starter/`. Run the tests after each step: `uv run pytest labs/lab-06-claude-code-team/starter`.
 
+**You write the files of steps 1, 2 and 5 yourself, in your editor.** `.claude/` (the settings, `rules/tests.md`,
+`skills/deploy/SKILL.md`) and `hooks/` are what the guard of step 3 keeps Claude out of: with the guard installed,
+Claude's `Edit` on them is refused (`protected_path`), on purpose, and so is a pointer at them from an MCP tool. If you
+ask Claude Code to help with a step, it drafts the text in the conversation and you paste it; the files outside
+`.claude/` and `hooks/` (`CLAUDE.md`, `docs/claude/`, `ci/`) it may edit.
+
 ### Step 1 — Instructions where they belong
 
 Rewrite `CLAUDE.md` in **under 60 lines**: what the project is, the commands, what is enforced (and by what), and
@@ -139,8 +145,12 @@ Fix `.claude/settings.json`:
 
 Use the exec form, which runs without a shell, and do not count on `python`: on Windows it can be the Microsoft
 Store alias, or not exist when you installed only `uv`, and a guard that cannot start refuses every call (the second
-incident above). `"command": "uv", "args": ["run", "--no-project", "python", "${CLAUDE_PROJECT_DIR}/hooks/guard.py"]`
+incident above). `"command": "uv", "args": ["run", "--no-project", "python", "-I", "${CLAUDE_PROJECT_DIR}/hooks/guard.py"]`
 starts the interpreter uv manages (on native Windows the exec form needs a real executable, and `uv.exe` is one).
+The `-I` (isolated mode) ignores `PYTHONPATH` and the user site: without it, an `env` block in a settings file you do not protect
+(your user settings, say) can put a `json.py` of its own in front of the standard library, and the guard then exits 0
+before it has read anything (reproduced at process level in the second review). Add `Edit(/.git/**)` to the deny rules
+as well: a `core.fsmonitor` line in `.git/config` runs a program the next time an allowed `git status` runs.
 
 ### Step 3 — The guard
 
@@ -159,20 +169,30 @@ command (`Bash` or `PowerShell`) runs only if every line holds:
 1. **No unquoted shell character** (`# $ ` { } ( ) ; | & < > \ ~ * ? [ ] ! @ ,`, a newline, any non-ASCII or
    control character; `~` only as in `HEAD~2`), and nothing live inside quotes (`$`, a backtick, a backslash in
    double quotes; the typographic quotes PowerShell reads as quotes). Quotes must pair. One plain command per call.
-2. **The first word is `git`, `uv`, `cat`, `grep`, `head`, `ls` or `pwd`**, spelt so: no `env`, `bash -c`, path,
-   `VAR=x` prefix, `cmd /c`, `xargs`, `find -exec`.
-3. **`git`**: `status`, `diff`, `log`, `show`, `add` (`-u` only), `commit -m` (no `--amend`, no `-F`), and `push
-   [-u] <remote> <branch>`, nothing else; nothing before the subcommand (`-c`, `-C`, `--git-dir`); no `--output`,
-   `--ext-diff` or `--textconv` or any abbreviation of them (git accepts `--out`). **`uv`**: `run pytest` with plain
-   options (`-q -x -k -m -p no:randomly --tb=…`; not `--junitxml`, `-o`, `-c`, `--basetemp`) or `run python -m
-   kestrel.gen_schemas`.
-4. **A word that names `kestrel/generated`, `.claude`, `hooks` or `.git/hooks`** (however spelt) may only be read
-   (`cat`, `grep`, `head`, `ls`, `git status|diff|log|show`). A commit message is text, not a path.
+2. **The first word is `git`, `uv`, `cat`, `grep`, `head`, `tail`, `wc`, `echo`, `ls`, `pwd`, `mkdir` (`-p` only) or
+   `claude --version`**, spelt so: no `env`, `bash -c`, path, `VAR=x` prefix, `cmd /c`, `xargs`, `find -exec`.
+3. **`git`**: `status`, `diff`, `log`, `show`, `rev-parse`, `ls-files`, `blame`, `grep` (not `-O`), `branch` (to list),
+   `remote -v`, `fetch [<remote>]`, `pull --rebase [<remote> <branch>]`, `checkout -b <new>` and `switch -c <new>`, `add`
+   (`-u` only), `commit -m` (no `--amend`, no `-F`), and `push [-u] <remote> <branch>`, nothing else (`checkout <branch>`,
+   `restore`, `mv`, `rm`, `branch -D` change the working tree or history: a person runs them); nothing before the
+   subcommand (`-c`, `-C`, `--git-dir`); no `--output`, `--ext-diff` or `--textconv` or any abbreviation of them (git
+   accepts `--out`). `--format=%h %s` and `--grep=…` are text. **`uv`**: `sync`, `run pytest` with plain options (`-q -x
+   -xvs -k -m -W -n 4 -p no:<plugin> --maxfail=N --durations=N --tb=…`; not `--junitxml`, `-o`, `-c`, `--basetemp`, `-p
+   evil`) or `run python -m kestrel.gen_schemas`. A word with `[`, `\`, `@{` or `~` is written inside quotes
+   (`'tests/x.py::test[param]'`, `'HEAD@{1}'`); `HEAD~1` and `HEAD~1:path` are plain.
+4. **A word that names `kestrel/generated`, `.claude`, `hooks` or anything in `.git`** (however spelt) may only be
+   read (`cat`, `grep`, `head`, `ls`, `git status|diff|log|show`). Staging changes nothing in a file: `git add` and
+   `git commit` may name a regenerated `kestrel/generated/schemas.py`, and only that exception exists. A commit message
+   is text, not a path, and so is the pattern of a `grep` or a pytest `-k`: `git commit -m "never push --force"` is not
+   a force push. The scan for `push -f`, `alias.` and `GIT_CONFIG` reads git's own words, and the raw text only of a
+   command the guard cannot parse.
 
 | Reason | Blocked |
 |---|---|
 | `generated_path` | `Edit`, `Write`, `MultiEdit` (`file_path`) or `NotebookEdit` (`notebook_path`) under `kestrel/generated/` of this project, however it is spelt: relative or absolute, `./`, `..`, `//`, backslashes, any case, fullwidth letters, a zero-width space, a trailing dot or space, a stream name, the `\\?\` prefix, a symlink |
-| `protected_path` | the same tools on `.claude/`, `hooks/` (at the project root) or `.git/hooks/`. `CLAUDE.md`, `ci/` and the rest stay editable |
+| `protected_path` | the same tools on `.claude/`, `hooks/` (at the project root), the whole of `.git/` (`config`, `hooks/`, `info/attributes`, `HEAD`, refs), `.gitattributes`, `.gitmodules`, and the user's own `~/.claude/`, `~/.claude.json` and `CLAUDE_CONFIG_DIR`. `CLAUDE.md`, `ci/` and the rest stay editable |
+| `network_path` | the same tools on a UNC or network path (`\\localhost\C$\…`, `\\?\UNC\…`, `\\wsl$\…`, `//host/share/…`): it reaches the project folder under a name the guard cannot map back (verified: a write through `\\localhost\C$\…` landed in `kestrel/generated/`) |
+| `mcp_not_allowed` | an MCP tool that is not on the guard's list of read-only tools, whatever it is given (a list of argument names, `command`, `path`, would miss `code`, `input`, `args`, `force: true`) |
 | `generated_write` | a shell command whose words name `kestrel/generated` and that is not a plain read |
 | `force_push` | a `push` next to `-f` (also `-uf`), `--force`, `--force-with-lease[=…]`, `--force-if-includes`, `--mirror` or any abbreviation (`--force-w`, `--mir`), or a `+refspec`, however it is wrapped; a push with a refspec, `--delete` or an option other than `-u` is `not_allowed` |
 | `git_alias` | `alias.`, `--config-env` or `GIT_CONFIG` anywhere: an alias can push without the word push |
@@ -183,12 +203,16 @@ command (`Bash` or `PowerShell`) runs only if every line holds:
 | `bad_input` | stdin empty, not UTF-8 JSON, not an object; no string `tool_name`; a write without a string path; a shell call without a string command |
 | `guard_error` | any exception, caught in `entry()` (`BaseException` included): a traceback exits 1, and exit 1 lets the call run |
 
-An MCP tool (`mcp__<server>__<tool>`) is judged by what it is given: a string under a path-like key that names a
-protected place, or a `command` field, is blocked. Tools that do not write (`Read`, `Grep`) get `(0, "")`, and so does
-a `kestrel/generated/` folder outside the project. The docs say Claude Code already makes `file_path` absolute; the
-guard does not count on it. **What the guard does not cover**, said plainly: a program it lets run can itself write
-(a test that opens a file), a secret read with `cat .env`, and a developer who deletes the hook in a commit (managed
-settings and the sandbox are the next layers; see Going further).
+An MCP tool (`mcp__<server>__<tool>`) is refused unless its name is on the guard's list of tools known to be read-only
+(`ALLOWED_MCP`: the maintenance server's lookups of lab 2); even those are blocked when any string they are given, under
+any key, names a protected place. Tools that do not write (`Read`, `Grep`) get `(0, "")`, and so does a
+`kestrel/generated/` folder outside the project. The docs say Claude Code already makes `file_path` absolute; the guard
+does not count on it: a relative path is read from the project and from the call's `cwd`, and `/c/…`, `/mnt/c/…` and
+`/cygdrive/c/…` are also read as `C:/…`. **What the guard does not cover**, said plainly: a program it lets run can itself write
+(a test that opens a file), a secret read with `cat .env`, a developer who deletes the hook in a commit, and a
+setting the user changes outside the guard's reach, such as `env` in a settings file nobody protects (the guard
+protects `~/.claude/`, but a program that runs may still write it; managed settings and the sandbox are the next
+layers; see Going further).
 
 ### Step 4 — Red checks keep Claude working, once
 
@@ -246,7 +270,11 @@ always green):
 | `is_error` not `false` (missing included) | `no_review/is_error` | 1 |
 | no `structured_output`, a verdict outside the enum, `findings` not a list, a severity outside the enum | `no_verdict/…` | 1 |
 
-A review that did not happen is not an approval.
+A review that did not happen is not an approval. The reader never prints a traceback: a result it cannot use (not UTF-8,
+nested 100,000 deep, a `verdict` that is a list, a 400-digit cost) is a status line and exit 1, and a clean approval
+with a cost that cannot be formatted is still approved. And the job passes only if the reader printed `review:
+approved` and exited 0: `ci/review.sh` takes `$PYTHON` from the runner's environment, and a `PYTHON=true` that exits 0
+and prints nothing must not turn a failed review into a green job.
 
 ### Step 6 — Write ADR-006
 
@@ -284,9 +312,12 @@ hook that fails closed, and CI on `claude -p --bare` with a schema and a verdict
 ## Check
 
 ```bash
-uv run pytest labs/lab-06-claude-code-team/starter                 # all pass (1350)
+uv run pytest labs/lab-06-claude-code-team/starter                 # all pass (1538)
 uv run pytest -m live -s labs/lab-06-claude-code-team/starter/tests/test_lab06.py   # live: needs ANTHROPIC_API_KEY and Claude Code, about 1 cent
 ```
+
+These commands run in your own terminal. Claude Code's guard would refuse `bash ci/review.sh`, `python ci/verdict.py` and
+`uv run python -m compileall` (programs that run files Claude can edit are not on its list): a person runs them.
 
 The CI line on a real change, in a scratch copy (a `git init` inside the repository would nest one repository in
 another, and `git commit` needs an identity):
@@ -330,7 +361,7 @@ good-day test caught the mismatch.) Turn counts vary from run to run.
 
 **Not verified live** (checked offline against the docs read on 17 December 2026): the guard through the PowerShell
 tool and the `mcp__.*` matcher inside a running Claude Code, and the Stop hook's `{"decision": "block"}` reaching Claude
-(the hooks page documents it; the tests run the hook as a process). The hook command `uv run --no-project python
+(the hooks page documents it; the tests run the hook as a process). The hook command `uv run --no-project python -I
 hooks/guard.py` was run by hand with a payload on stdin: exit 2 and the reason on stderr, exit 0 for `git status`.
 
 Then compare with `solution/`: each hook opens with its reason table. Write yours before you read it.

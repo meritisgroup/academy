@@ -9,6 +9,7 @@
       "Edit(/kestrel/generated/**)",
       "Edit(/.claude/**)",
       "Edit(/hooks/**)",
+      "Edit(/.git/**)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
       "Bash(git push --force-with-lease *)",
@@ -31,6 +32,7 @@
               "run",
               "--no-project",
               "python",
+              "-I",
               "${CLAUDE_PROJECT_DIR}/hooks/guard.py"
             ],
             "timeout": 10,

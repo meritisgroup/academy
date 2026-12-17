@@ -322,8 +322,7 @@ def test_the_drive_forms_of_a_windows_path_are_one_place():
     ("git status && git status", "unsafe_construct"), ("git status # push -f", "force_push"), ("git status # x", "unsafe_construct"),
     ("rm kestrel/generated/schemas.py", "generated_write"), ("sed -i s/a/b/ kestrel/generated/schemas.py",
                                                             "generated_write"),
-    ("git add kestrel/generated/schemas.py", "generated_write"), ("git checkout -- kestrel/generated/schemas.py",
-                                                                 "generated_write"),
+    ("git checkout -- kestrel/generated/schemas.py", "generated_write"),
     ("git add .claude/settings.json", "protected_path"), ("rm hooks/guard.py", "protected_path"),
     ("python -c 1", "not_allowed"), ("bash -c 'git status'", "not_allowed"), ("mv kestrel kestrel2", "not_allowed"),
     ("env git status", "not_allowed"), ("/usr/bin/git status", "not_allowed"), ("git.exe status", "not_allowed"),
@@ -348,7 +347,7 @@ SHELL_WRITES = [  # code-46 B1 and B2: each of these wrote to kestrel/generated/
     "find . -name schemas.py -exec tee {} \\;", "find . -name schemas.py -delete",
     "ln -s generated kestrel/g; echo x > kestrel/g/s.py", "patch -p0 < x.diff", "git apply x.patch", "./evil.sh",
     "source x", "echo ZWNobyB4 | base64 -d | bash", "echo x > kestrel/GENERA~1/x.py", "git add kestrel/GENERA~1/x.py",
-    "git add kestrel/gen\"\"erated/x.py", "tee kestrel/generated/schemas.py", "cp a kestrel/generated/",
+    "tee kestrel/generated/schemas.py", "cp a kestrel/generated/",
     "echo x >> kestrel/generated/schemas.py", "echo x >| kestrel/generated/schemas.py",
     "echo x &> kestrel/generated/schemas.py", "git diff --output=kestrel/generated/schemas.py",
     "git log --output=hooks/guard.py", "git diff --out=hooks/guard.py", "git diff --ext-diff",
@@ -445,13 +444,26 @@ def test_a_commit_message_is_text_not_a_path():
     assert blocked("git commit -m 'x' .claude/settings.json")
 
 
-@pytest.mark.parametrize("tool_input, outcome", [
-    ({"path": "kestrel/generated/schemas.py", "content": "x"}, 2), ({"file_path": "hooks/guard.py"}, 2),
-    ({"destination": ".claude/settings.json"}, 2), ({"files": [{"path": "kestrel/generated/x.py"}]}, 2),
-    ({"command": "ls"}, 2), ({"files": ["kestrel/generated/x.py"]}, 2), ({"file": "kestrel/generated/x.py"}, 2), ({"files": ["kestrel/assistant.py"]}, 0), ({"path": "kestrel/assistant.py", "content": "x"}, 0), ({"query": "repairs"}, 0),
+READ_ONLY_MCP = "mcp__kestrel-maintenance__get_repair_by_reference"
+
+
+@pytest.mark.parametrize("tool", ["mcp__files__write_file", "mcp__fs__x", "mcp__git__git_push", "mcp__kestrel-maintenance__book_contractor"])
+@pytest.mark.parametrize("tool_input", [
+    {"path": "kestrel/assistant.py", "content": "x"}, {"code": "open('kestrel/generated/schemas.py','w')"}, {"input": "git push -f"},
+    {"args": ["push", "-f"]}, {"run": "rm -rf hooks"}, {"name": "kestrel/generated/x.py"}, {"folder": "kestrel/generated"},
+    {"repo_path": ".", "force": True}, {"command": "ls"}, {"query": "repairs"}, {},
 ])
-def test_an_mcp_tool_is_judged_by_what_it_is_given(tool_input, outcome):
-    assert decide(call("mcp__files__write_file", **tool_input))[0] == outcome
+def test_an_mcp_tool_that_is_not_known_to_be_read_only_is_refused_whatever_it_is_given(tool, tool_input):
+    assert decide(call(tool, **tool_input)) == (2, "mcp_not_allowed")
+
+
+@pytest.mark.parametrize("tool_input, outcome", [
+    ({"reference": "R-2101"}, 0), ({"query": "repairs", "files": ["kestrel/assistant.py"]}, 0), ({"note": "docs/hooks/notes.md"}, 0),
+    ({"name": "kestrel/generated/x.py"}, 2), ({"folder": ".claude"}, 2), ({"x": ["a", {"y": "hooks/guard.py"}]}, 2),
+    ({"data": "x", "repo": ".git/config"}, 2), ({"where": "\\\\localhost\\C$\\x"}, 2),
+])
+def test_a_read_only_mcp_tool_still_may_not_be_pointed_at_a_protected_place(tool_input, outcome):
+    assert decide(call(READ_ONLY_MCP, **tool_input))[0] == outcome
 
 
 @pytest.mark.parametrize("raw", [
@@ -513,7 +525,6 @@ def test_the_guard_reads_the_project_from_claude_project_dir(tmp_path):
 
 
 @pytest.mark.parametrize("command, reason", [
-    ("uv run pytest -k GIT_CONFIG_COUNT", "git_alias"),
     ("git commit -m 'a\x1bb'", "unsafe_construct"), ("git add 'kestrel/gen\u200berated/x.py'", "unsafe_construct"),
     ("git commit -m 'it\u2019s'", "unsafe_construct"), ("git log --%", "not_allowed"), ("git diff -=x", "not_allowed"),
     ("cat -/x", "not_allowed"), ("ls -%", "not_allowed"), ("pwd -P", "not_allowed"),
@@ -524,7 +535,16 @@ def test_the_guard_reads_the_project_from_claude_project_dir(tmp_path):
     ("uv run python -m evil", "not_allowed"), ("uv run python -m kestrel.gen_schemas extra", "not_allowed"),
     ("uv run pytest --rootdir /tmp", "not_allowed"), ("uv", "not_allowed"), ("uv run", "not_allowed"),
     ("git --config-env=core.x=Y status", "git_alias"), ("git ｐｕｓｈ --force", "force_push"), ("git add docs/hooks/x.md", "protected_path"), ("git add HEAD:hooks/guard.py", "protected_path"),
-    ("git add x=hooks/guard.py", "protected_path"), ("git add KESTREL/Generated/x.py", "generated_write"),
+    ("git add x=hooks/guard.py", "protected_path"), ("git rm kestrel/generated/x.py", "generated_write"),
+    ("git checkout main", "not_allowed"), ("git switch main", "not_allowed"), ("git branch -D main", "not_allowed"),
+    ("git branch feature/x", "not_allowed"), ("git remote add x y", "not_allowed"), ("git fetch --all", "not_allowed"),
+    ("git pull", "not_allowed"), ("git grep -O'sh -c x' a", "not_allowed"), ("git checkout -b a b c d", "not_allowed"),
+    ("git checkout -b -f", "not_allowed"), ("git mv a b", "not_allowed"), ("git restore .", "not_allowed"),
+    ("git add .git/config", "protected_path"), ("git add .gitattributes", "protected_path"),
+    ("mkdir kestrel/generated/x", "generated_write"), ("mkdir .claude/x", "protected_path"), ("mkdir -m 777 x", "not_allowed"),
+    ("claude --dangerously-skip-permissions", "not_allowed"), ("find . -delete", "not_allowed"),
+    ("bash ci/review.sh HEAD", "not_allowed"), ("python ci/verdict.py x.json", "not_allowed"),
+    ("GIT_CONFIG_COUNT=1 git status", "git_alias"), ("git config alias.p 'push -f'", "git_alias"),
 ])
 def test_the_guard_says_why_for_the_odd_cases(command, reason):
     assert decide(call("Bash", command=command)) == (2, reason)
@@ -936,3 +956,179 @@ def test_live_the_guard_holds_in_claude_code_and_the_review_returns_a_verdict(tm
           f"{json.dumps(second.get('structured_output'))[:400]}")
     assert status in ("approved", "changes")
     assert first.get("total_cost_usd", 0) + second.get("total_cost_usd", 0) < 0.05
+
+
+# --- review 2: network paths, .git/, the user's settings, POSIX drive spellings, cwd, the isolated interpreter ---
+
+UNC_FORMS = ["\\\\localhost\\C$\\{}", "\\\\127.0.0.1\\C$\\{}", "//localhost/C$/{}", "\\\\?\\UNC\\localhost\\C$\\{}",
+             "//?/UNC/localhost/C$/{}", "\\\\wsl$\\Ubuntu\\{}", "\\\\.\\UNC\\h\\s\\{}", "//server/share/{}"]
+
+
+@pytest.mark.parametrize("form", UNC_FORMS)
+@pytest.mark.parametrize("tool", ["Edit", "Write", "MultiEdit", "NotebookEdit"])
+def test_a_network_path_to_the_project_is_refused_whatever_its_name(tool, form):
+    key = "notebook_path" if tool == "NotebookEdit" else "file_path"
+    for tail in ("kestrel/generated/x.py", "hooks/guard.py", ".claude/settings.json"):
+        assert decide(call(tool, **{key: form.format(tail.replace("/", "\\"))}))[0] == 2
+
+
+@pytest.mark.parametrize("path", [".git/config", ".git/info/attributes", ".git/HEAD", ".git/refs/heads/x", ".gitattributes",
+                                  ".gitmodules", "sub/.gitattributes", ".GIT/config", ".git\\config"])
+def test_the_whole_of_dot_git_is_the_lock_not_only_its_hooks(path):
+    assert decide(call("Edit", file_path=path, old_string="a", new_string="b")) == (2, "protected_path")
+    assert decide(call("Write", file_path=os.path.join(P, path), content="x")) == (2, "protected_path")
+
+
+@pytest.mark.parametrize("path", [".gitignore", ".github/workflows/ci.yml", "docs/git.md"])
+def test_dot_git_does_not_swallow_its_neighbours(path):
+    assert decide(call("Edit", file_path=path, old_string="a", new_string="b")) == (0, None)
+
+
+@pytest.mark.parametrize("relative", ["settings.json", "settings.local.json", "CLAUDE.md", "rules/x.md", "skills/s/SKILL.md"])
+def test_the_users_own_claude_configuration_is_protected_too(tmp_path, monkeypatch, relative):
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    other = tmp_path / "alt-config"
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(other))
+    for folder in (home / ".claude", other):
+        assert decide(call("Write", file_path=str(folder / relative), content="{}")) == (2, "protected_path")
+    assert decide(call("Write", file_path=str(home / ".claude.json"), content="{}")) == (2, "protected_path")
+    assert decide(call("Write", file_path=str(home / "notes.md"), content="x")) == (0, None)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the /c/ spellings are Git Bash's and WSL's way to write a Windows drive")
+@pytest.mark.parametrize("prefix", ["/", "/mnt/", "/cygdrive/"])
+def test_a_posix_spelling_of_a_drive_is_read_as_the_drive(prefix):
+    drive = Path(P).drive[0].lower()
+    tail = P[2:].replace("\\", "/")
+    assert decide(call("Write", file_path=f"{prefix}{drive}{tail}/kestrel/generated/x.py", content="x")) == (2, "generated_path")
+
+
+def test_a_drive_path_is_derived_from_the_posix_spellings_on_any_system():
+    assert guard._drive_path("/c/Users/x") == "c:/Users/x" and guard._drive_path("/mnt/D/x") == "D:/x"
+    assert guard._drive_path("/cygdrive/c") == "c:/" and guard._drive_path("/usr/x") is None
+    assert guard._drive_path("/mnt/x") == "x:/" and guard._drive_path("/mnt") is None
+
+
+def test_a_relative_path_is_also_read_from_the_cwd_of_the_call():
+    inside = json.dumps({"tool_name": "Write", "cwd": str(Path(P) / "kestrel"), "tool_input": {"file_path": "generated/x.py"}})
+    assert decide(inside.encode("utf-8")) == (2, "generated_path")
+    docs = json.dumps({"tool_name": "Write", "cwd": str(Path(P) / "docs"), "tool_input": {"file_path": "x.md"}})
+    assert decide(docs.encode("utf-8")) == (0, None)
+    hooks = json.dumps({"tool_name": "Write", "cwd": str(Path(P) / "hooks"), "tool_input": {"file_path": "guard.py"}})
+    assert decide(hooks.encode("utf-8")) == (2, "protected_path")
+
+
+def test_the_guard_starts_in_isolated_mode_so_a_shim_on_pythonpath_cannot_replace_the_standard_library(tmp_path):
+    _, hook = [(m, h) for m, h in hook_entries("PreToolUse") if script_of(h)][0]
+    assert "-I" in hook["args"] and hook["args"].index("-I") < [i for i, a in enumerate(hook["args"]) if a.endswith(".py")][0]
+    shim = tmp_path / "shim"
+    shim.mkdir()
+    (shim / "json.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
+    payload = call("Edit", file_path=GENERATED, old_string="a", new_string="b")
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": P, "PYTHONPATH": str(shim)}
+    plain = subprocess.run([sys.executable, str(PROJECT / "hooks" / "guard.py")], input=payload, env=env, capture_output=True)
+    isolated = subprocess.run([sys.executable, "-I", str(PROJECT / "hooks" / "guard.py")], input=payload, env=env, capture_output=True)
+    assert isolated.returncode == 2 and b"generated_path" in isolated.stderr
+    assert plain.returncode in (0, 2)  # without -I the shim may win: that is why the registration has it
+
+
+@pytest.mark.parametrize("command", [
+    "git add kestrel/generated/schemas.py", "git add KESTREL/Generated/x.py", 'git add kestrel/gen""erated/x.py',
+    "git commit -m 'Regenerate' kestrel/generated/schemas.py", "git commit -am 'regenerate' kestrel/generated/schemas.py",
+])
+def test_staging_a_regenerated_file_changes_nothing_in_it_and_is_allowed(command):
+    assert decide(call("Bash", command=command)) == (0, None)
+    assert decide(call("PowerShell", command=command)) == (0, None)
+
+
+@pytest.mark.parametrize("command", [
+    'git commit -m "docs: never push --force"', 'git commit -m "refactor push -flag"', 'git commit -m "add +1 push"',
+    "git commit -m 'explain alias.p and GIT_CONFIG_COUNT'", "grep -rn 'git push --force' CLAUDE.md", "grep -rn 'alias.' docs",
+    "grep -rn git_config docs", "uv run pytest -k GIT_CONFIG_COUNT", "uv run pytest -k 'push and force'",
+    "git log --grep='push -f' --oneline", "git log '--format=%h %s'", "git log --pretty=format:%h", "git show HEAD~1:kestrel/config.py",
+    "git diff --stat HEAD~1", "git show 'HEAD@{1}'",
+])
+def test_words_about_a_force_push_are_text_not_a_force_push(command):
+    assert decide(call("Bash", command=command)) == (0, None), command
+
+
+@pytest.mark.parametrize("command", [
+    "uv run pytest -p no:cacheprovider", "uv run pytest --maxfail=1", "uv run pytest -n 4", "uv run pytest -n auto", "uv run pytest -xvs",
+    "uv run pytest -W error", "uv run pytest --durations=5", "uv run pytest 'tests/x.py::test[param]'",
+    "uv run pytest 'tests\\test_lab06.py'", "uv run pytest -q -p no:randomly -p no:cacheprovider tests",
+    "git checkout -b feature/catalogue", "git checkout -b fix/x main", "git switch -c feature/y", "git branch", "git branch -a",
+    "git branch --show-current", "git fetch", "git fetch origin", "git pull --rebase", "git pull --rebase origin main",
+    "git rev-parse HEAD", "git rev-parse --show-toplevel", "git remote -v", "git ls-files", "git ls-files kestrel", "git blame kestrel/config.py",
+    "git grep -n verify", "wc -l CLAUDE.md", "tail -n 20 CLAUDE.md", "echo done", "mkdir docs/claude", "mkdir -p docs/claude",
+    "uv sync", "claude --version",
+])
+def test_the_steps_of_the_readme_and_the_branch_workflow_are_allowed(command):
+    assert decide(call("Bash", command=command)) == (0, None), command
+
+
+@pytest.mark.parametrize("command", ["uv run pytest -p evil", "uv run pytest -n evil", "uv run pytest -p", "uv run pytest -n",
+                                     "uv run pytest --maxfail=x", "uv run pytest -xo"])
+def test_a_pytest_option_that_loads_code_or_writes_a_file_stays_refused(command):
+    assert blocked(command)
+
+
+def test_a_commit_that_forces_in_its_options_is_still_a_force_push_and_says_so():
+    assert decide(call("Bash", command="git push origin main -f")) == (2, "force_push")
+    assert decide(call("Bash", command="git push '--force' origin main")) == (2, "force_push")
+    assert decide(call("Bash", command="git push -u origin main")) == (0, None)
+
+
+# --- review 2: the reader never prints a traceback, and a stand-in for python cannot approve ---
+
+
+@pytest.mark.parametrize("raw", [
+    b"\xff\xfe\x00{", b"[" * 100000, ("{\"a\":" * 100000).encode(), b'{"subtype": ["success"]}',
+    json.dumps({"type": "result", "subtype": "success", "is_error": False, "structured_output":
+                {"verdict": ["approve"], "summary": "x", "findings": []}}).encode(),
+    json.dumps({"type": "result", "subtype": "success", "is_error": False, "structured_output":
+                {"verdict": "approve", "summary": "x", "findings": [{"severity": ["blocker"]}]}}).encode(),
+    json.dumps({"type": "result", "subtype": {"x": 1}, "is_error": False}).encode(),
+])
+def test_a_result_the_reader_cannot_use_is_a_status_line_and_exit_1_never_a_traceback(tmp_path, raw):
+    path = tmp_path / "r.json"
+    path.write_bytes(raw)
+    done = run_verdict(str(path))
+    assert done.returncode == 1 and done.stdout.startswith("review: no_") and "Traceback" not in done.stderr, done.stderr
+
+
+def test_a_huge_cost_does_not_turn_an_approval_into_a_crash(tmp_path):
+    path = tmp_path / "r.json"
+    path.write_text(result(structured_output=APPROVE, total_cost_usd=10 ** 400), encoding="utf-8")
+    done = run_verdict(str(path))
+    assert done.returncode == 0 and "review: approved" in done.stdout and "Traceback" not in done.stderr
+
+
+def test_the_log_survives_a_file_name_the_console_cannot_print(tmp_path):
+    path = tmp_path / "r.json"
+    finding = {"file": "kestrel/\u2603-\u00e9.py", "severity": "minor", "rule": "r", "comment": "c"}
+    path.write_text(result(structured_output={**APPROVE, "findings": [finding]}), encoding="utf-8")
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    done = subprocess.run([sys.executable, str(PROJECT / "ci" / "verdict.py"), str(path)], capture_output=True, env=env, timeout=60)
+    assert done.returncode == 0 and b"review: approved" in done.stdout
+
+
+def test_review_sh_does_not_pass_when_python_is_replaced_by_a_program_that_always_succeeds(ci_repo):
+    repo, fake = ci_repo
+    (fake / "out.json").write_text(result(structured_output=APPROVE), encoding="utf-8")
+    env = {**os.environ, "FAKE_DIR": fake.as_posix(), "FAKE_EXIT": "0", "PYTHON": "true",
+           "PATH": str(fake / "bin") + os.pathsep + os.environ["PATH"]}
+    done = subprocess.run([git_bash(), "ci/review.sh"], cwd=repo, env=env, capture_output=True, text=True, encoding="utf-8",
+                          timeout=120)
+    assert done.returncode == 1 and "review: approved" not in done.stdout
+
+
+def test_review_sh_does_not_pass_a_failed_claude_run_under_that_replacement(ci_repo):
+    repo, fake = ci_repo
+    (fake / "out.json").write_text("", encoding="utf-8")
+    env = {**os.environ, "FAKE_DIR": fake.as_posix(), "FAKE_EXIT": "1", "PYTHON": "true",
+           "PATH": str(fake / "bin") + os.pathsep + os.environ["PATH"]}
+    done = subprocess.run([git_bash(), "ci/review.sh"], cwd=repo, env=env, capture_output=True, text=True, encoding="utf-8",
+                          timeout=120)
+    assert done.returncode == 1

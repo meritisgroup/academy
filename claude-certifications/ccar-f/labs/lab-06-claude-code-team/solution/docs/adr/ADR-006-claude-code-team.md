@@ -57,8 +57,8 @@ ran bare `pytest` and hard-coded a model. The maintenance token was in a shell h
 | The token | each developer's environment (`KESTREL_MAINTENANCE_TOKEN`, from a password manager), never a repository file or a shell history; the value committed in `settings.json` is revoked and reissued by Hana's team, who own the rotation, every 90 days | `scan_for_secrets` in the tests |
 | CI review | `ci/review.sh`: fails on a bad ref or an empty diff, then `claude -p --bare --output-format json --json-schema … --allowedTools Read,Grep,Glob --permission-mode dontAsk --max-turns 8 --max-budget-usd 0.20`, then `ci/verdict.py` | the job: exit 0 only for `approve` with no blocker (tested as a process, with a stand-in for `claude`) |
 
-The guard registers with `"onFailure": "block"`, a timeout and a `uv run --no-project python` command (no `python` on
-the path needed), and blocks on its own whatever it cannot read (`bad_input`, `unparseable`, `unsafe_construct`,
+The guard registers with `"onFailure": "block"`, a timeout and a `uv run --no-project python -I` command (no `python` on
+the path needed; `-I` so that a `PYTHONPATH` from an `env` block cannot swap the standard library under the guard), and blocks on its own whatever it cannot read (`bad_input`, `unparseable`, `unsafe_construct`,
 `guard_error`). Replayed (first version of the guard, before the allowlist; not repeated for the allowlist, see
 below): the edit and a `python -c` write were refused; a crashing guard blocked;
 the Stop hook blocked once, then let the turn end with a warning; the review exited 1 with two blockers, 4 turns,

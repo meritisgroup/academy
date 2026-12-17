@@ -27,4 +27,9 @@ printf '%s\n' "$diff" | claude -p "$(cat ci/review-prompt.md)" \
   --max-turns 8 \
   --max-budget-usd 0.20 \
   --no-session-persistence > "$result" || true
-"${PYTHON:-python}" ci/verdict.py "$result"
+# The job passes only if the reader printed "review: approved" AND exited 0: a $PYTHON that is `true` prints nothing.
+code=0
+out="$("${PYTHON:-python}" ci/verdict.py "$result")" || code=$?
+printf '%s\n' "$out"
+case "$out" in "review: approved"*) exit "$code" ;; esac
+exit 1
