@@ -18,7 +18,7 @@ Each lab is half a day; labs 1, 5 and 6 take half a day to a day. Its `starter/`
 | [3. Valid JSON is not a correct invoice: check it in code, retry with the error](labs/lab-03-checked-extraction/) | D4 (20 %) | structured-output invoice extraction, validation in code, a retry that sends the errors, a Batches plan sized against an SLA | ready |
 | [4. Facts the case depends on never go through the summary](labs/lab-04-case-facts/) | D5 (15 %) | a case-facts block outside the summary, API compaction, trimmed records, escalation on explicit criteria, a structured handoff, human review reduced segment by segment | ready |
 | [5. Subagents know only what the brief says; the coordinator keeps the sources](labs/lab-05-research-coordinator/) | D1 (27 %), D5 (15 %) | a research coordinator: a plan per question, complete briefs on partitioned sources, subagents dispatched in one response and run together, local retries and typed failures, findings with their sources, conflicts side by side, coverage notes, one follow-up per gap | ready |
-| 6. A rule with zero exceptions is a deny rule or a hook, not a line in CLAUDE.md | D3 (20 %) | Claude Code for the team: CLAUDE.md and path rules, deny rules, a PreToolUse guard, a Stop hook, a manual-only skill, a headless CI review | planned |
+| [6. A rule with zero exceptions is a deny rule or a hook, not a line in CLAUDE.md](labs/lab-06-claude-code-team/) | D3 (20 %) | Claude Code for the team: a short project CLAUDE.md with imports and a path rule, deny rules, a PreToolUse guard that fails closed, a Stop hook that does not loop, a manual-only skill, a headless CI review whose verdict sets the exit code | ready |
 
 ## Setup
 

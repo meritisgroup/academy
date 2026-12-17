@@ -1,0 +1,30 @@
+{
+  "env": {
+    "KESTREL_MAINTENANCE_TOKEN": "kmt_live_7Qb2Xr9LmN4pV8sT1wZ6yK3dF5hJ0cAe"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(uv run pytest *)",
+      "Bash(git *)"
+    ],
+    "ask": [
+      "Bash(git push --force*)"
+    ],
+    "deny": [
+      "Write(kestrel/generated/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/hooks/gaurd.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
