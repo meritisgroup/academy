@@ -108,9 +108,9 @@ the next free slots, it looked at the other workshops instead.
 ### Step 3 — Identity from the session
 
 - `TOOLS`: remove `customer_id` from every schema. Every tool gets `"strict": True`, an input schema with
-  `"additionalProperties": False` and every property in `required` (strict tool use requires `additionalProperties:
-  false`; optional parameters are allowed, up to 24 across all strict schemas, and this lab lists every property in
-  `required` so that it has none), enums for `workshop` and `service`, and a
+  `"additionalProperties": False` and every property in `required` (the docs support only `additionalProperties:
+  false` on strict schemas, and allow optional parameters, up to 24 across all strict schemas; listing every property
+  in `required` is this lab's choice, so that there are none), enums for `workshop` and `service`, and a
   description that says **when** to use it ("Use it when ..."); `list_bikes` has no input at all.
 - `run_tool` passes `session.customer_id` to the `Ledger`; whatever the model put in its input (a `customer_id`
   included) is never read: on **every** tool, `cancel_booking` and `list_bikes` too, and `book_repair`. The tests
