@@ -7,7 +7,7 @@ the CCDV-P pilot was built with (`ccdv-p/`, formation 949). This file is for the
 labs; learners read `README.md`.
 
 - **Meritis Academy formation:** 950 — "Hands-on labs — Claude Certified Developer – Foundations (CCDV-F)", draft,
-  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749, lab 2 = 1753, lab 3 = 1757, lab 4 = 1761.
+  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749, lab 2 = 1753, lab 3 = 1757, lab 4 = 1761, lab 5 = 1765.
 - **Code:** `claude-certifications/ccdv-f/`, package `larkspur`, same pins as `ccdv-p` (`anthropic` 2.22.0).
 
 ## Exam domains and weights (source: formation 877, module 1395)
@@ -320,6 +320,27 @@ can take minutes).
 
 **Exam.** Model choice from measurements, effort, prompt caching (minimum length, what invalidates the prefix,
 usage fields, TTL), token counting, batch discount and `custom_id`, streaming and mid-stream errors, long requests.
+
+*Checked live 17 Dec 2026, as written (Sonnet 5.5 and Haiku 5.5, effort low, SDK 2.22.0; prices from
+https://platform.claude.com/docs/en/about-claude/pricing, read 17 Dec 2026: cache read 0.05x on Sonnet 5.5 and Opus
+5.5, 0.1x on Haiku 5.5, writes 1.25x / 2x, batch 0.5x, stacking).* The situation was rebuilt from real runs. Hugo's
+request (timestamp at the top of `system` and top-level automatic caching) wrote 3,549 tokens on every call and read
+none: $0.0099 per answer, while `input_tokens` was 4, so a dashboard of `input_tokens` + output said $0.0011. The
+bill is therefore $61 for about 6,100 February answers against a dashboard's $6.50, not $19. The fixed request
+(`SYSTEM_V2` unchanged, one breakpoint on the `<documents>` block, `<today>` and the question after it): prefix 3,511
+tokens (count_tokens), write $0.0097 then read $0.0014. "6 to 9 seconds to the first word" was not seen: a short
+chat reply arrives whole in 1.3-1.6 s (first text 0.4-1.2 s streamed); only a long reply (1,100 tokens) took 9.3 s
+whole against 0.46 s to the first text; the situation says so. Model comparison (`data/model-results.json`, added):
+golden set with the cache, Haiku answerable 8/10 (GQ-02 and GQ-08 declined) and not_in_policies 6/6 for $0.0015,
+Sonnet 10/10 and 5/6 (GQ-12 corrected the premise instead of the exact sentence) for $0.018, both stable on a second
+run; inbox as a batch, both models category 30/30 and urgency 25/30, Haiku $0.0018, Sonnet $0.036 (lab 3 one by one:
+$0.072), both batches ended in about 90 s. `pass_threshold` is 0.8: Haiku for both tasks; at 0.9 no model passes the
+policy task (a test pins both). A mid-stream error event was not seen live: the SDK source (2.22.0) raises it while
+iterating as an `APIStatusError` with status 200, not retried, and lab 1's mapping would file it as `bad_request`;
+the fake API reproduces it. `cost_of` raises on a model without a price (lab 1's `cost_usd` returned 0). As written:
+`Triager.triage`/`process` split into `read`/`settle` (given, both folders), `Nightly`, `NightlyReport`,
+`run_one_by_one`, `DeskAssistant.stream_reply(conversation_id, text, on_text)`. Tests: 49 new (starter 170 passed /
+48 failed, solution 218), every test killed by one of 41 mutants. Live spend writing the lab: about $0.25. Module 1765 (6-question quiz, "Lab 5 · Cost"); welcome module 1745 unchanged (its cost and time promises still hold).
 
 ### Lab 6 — A CLAUDE.md asks; permissions and hooks enforce
 

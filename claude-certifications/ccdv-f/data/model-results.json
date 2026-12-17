@@ -1,0 +1,27 @@
+{
+  "measured": "2026-12-17",
+  "sdk": "anthropic 2.22.0",
+  "effort": "low",
+  "notes": {
+    "policy_answers": "Lab 2's 16 golden questions, build_cached_request (lab 5), graded by evals.grade; one call each, the first writes the cache and the next 15 read it. Haiku failed GQ-02 and GQ-08 (declined_wrongly), Sonnet GQ-12 (should_decline), the same cases on a second run.",
+    "triage": "Lab 3's 30 inbox e-mails as one Message Batch per model (Nightly.submit / collect), accuracy against Priya's labels: one slice per category, plus urgency. Both batches ended in about 90 seconds; costs are batch prices."
+  },
+  "tasks": {
+    "policy_answers": {
+      "claude-sonnet-5-5": {"slices": {"answerable": [10, 10], "not_in_policies": [5, 6]}, "cases": 16, "cost_usd": 0.017891},
+      "claude-haiku-5-5": {"slices": {"answerable": [8, 10], "not_in_policies": [6, 6]}, "cases": 16, "cost_usd": 0.001546}
+    },
+    "triage": {
+      "claude-sonnet-5-5": {
+        "slices": {"repair": [11, 11], "rental": [6, 6], "billing": [5, 5], "complaint": [5, 5], "other": [3, 3], "urgency": [25, 30]},
+        "cases": 30,
+        "cost_usd": 0.036021
+      },
+      "claude-haiku-5-5": {
+        "slices": {"repair": [11, 11], "rental": [6, 6], "billing": [5, 5], "complaint": [5, 5], "other": [3, 3], "urgency": [25, 30]},
+        "cases": 30,
+        "cost_usd": 0.001786
+      }
+    }
+  }
+}

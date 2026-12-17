@@ -5,7 +5,7 @@ of *Larkspur Cycles*, a fictional bicycle repair and rental shop with three work
 desk by chat and e-mail; the assistant learns to answer them, sort them and book repairs, one skill per lab.
 
 Each lab is about half a day (lab 5: half a day to a day). Its `starter/` is the previous lab's `solution/`. Shared
-data (shop facts, conversations, policies, inbox, workshop slots) lives in `ccdv-f/data/`, not in each `starter/`.
+data (shop facts, conversations, policies, inbox, workshop slots, model comparison) lives in `ccdv-f/data/`, not in each `starter/`.
 
 | Lab | Exam domains | You build | Status |
 |---|---|---|---|
@@ -13,7 +13,7 @@ data (shop facts, conversations, policies, inbox, workshop slots) lives in `ccdv
 | 2. Prompting | D6 (15 %), D4 (10 %) | answers from the shop policies in tags, a way to say "not in our policies", code graders and a balanced test set | ready |
 | 3. Triage | D1 (17 %), D6 (15 %), D4 (10 %) | e-mail triage with structured outputs, meaning checked in code, routing in code, accuracy against labels | ready |
 | 4. Tools | D8 (10 %), D7 (8 %), D1 (17 %) | a bounded tool loop that books repairs: every tool_use answered, errors as results, identity from the session, a person approves fees | ready |
-| 5. Cost | D5 (12 %), D2 (20 %) | cost from every usage field, the cheapest model that passes, prompt caching, a nightly batch, streamed replies | planned |
+| 5. Cost | D5 (12 %), D2 (20 %) | cost from every usage field, the cheapest model that passes every slice, a cached stable prefix, a nightly batch matched by `custom_id`, streamed replies with mid-stream errors | ready |
 | 6. Claude Code | D3 (8 %), D7 (8 %) | a short CLAUDE.md, deny and allow rules, a PreToolUse hook that fails closed, a headless review in CI | planned |
 
 ## Setup
