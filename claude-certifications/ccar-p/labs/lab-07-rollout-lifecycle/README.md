@@ -60,10 +60,9 @@ From [Settings](https://code.claude.com/docs/en/settings), [Permissions](https:/
   deterministic"; temperature is removed from current models (400). "Even with ZDR or HIPAA arrangements in place,
   Anthropic may retain data where required by law or where it has been flagged ... up to 2 years."
 
-**Where the facts differ from the plan of these labs:** the plan named `--bare` for untrusted checkouts; live, a
-variable from the fork's `env` block still reached the session under `--bare`, so the CI command adds
-`--setting-sources user` too. The plan had a missing `allowManagedHooksOnly` and similar switches as defects of the
-managed file; `check_managed` requires only what the PHI rule needs (deny rules, the hook on every tool, `onFailure:
+**What the live run shows:** `--bare` alone does not protect an untrusted checkout: a variable from the fork's
+`env` block still reached the session under `--bare`, so the CI command adds `--setting-sources user` too.
+`check_managed` does not treat a missing `allowManagedHooksOnly` and similar switches as defects; it requires only what the PHI rule needs (deny rules, the hook on every tool, `onFailure:
 block`), and the ADR chooses the switches. The hook is a fifth module, `phi_guard.py`, runnable alone, and `ci.py`
 holds step 3. Recorded outputs come from Claude Code 2.1.351, not from the Messages API.
 

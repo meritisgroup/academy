@@ -56,10 +56,9 @@ From [Define success criteria and build evaluations](https://platform.claude.com
   before the retirement date". On 17 Dec 2026 Sonnet 5.5 and Haiku 5.5 are **active**, retirement not sooner than
   28 September and 7 October 2027.
 
-**Where the facts differ from the plan of these labs:** the plan moved *intake* from Sonnet to Haiku, but lab 2
-already put intake on Haiku 5.5; the change here is triage and narratives, which lab 2 left on Sonnet 5.5. The
-plan's `criteria.yaml` is `data/release-criteria.json`: the pinned dependencies have no YAML parser. And the plan
-ran the judge on Haiku; it does here too, but only on drafts Haiku did not write.
+**What to know before you start:** lab 2 already put intake on Haiku 5.5; the change here is triage and
+narratives, which lab 2 left on Sonnet 5.5. The release criteria are in `data/release-criteria.json`, not YAML: the
+pinned dependencies have no YAML parser. And the judge runs on Haiku, but only on drafts Haiku did not write.
 
 ## Before you start
 

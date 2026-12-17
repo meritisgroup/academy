@@ -58,7 +58,7 @@ into `data/traffic-profile.json`:
   for ZDR or HIPAA**: lab 1's table and the batch page agree.
 - Caches are isolated **per workspace** on the Claude API: each workspace builds its own.
 
-**Where the facts differ from the plan of these labs:** the plan spoke of numbered tiers; the tiers are named. And
+**What the live API shows:** the tiers are named, not numbered. And
 at Verdanne's volume the tier was never the problem: the burst minute uses 0.15 % of Build's RPM. What bound was a
 limit Verdanne set itself.
 

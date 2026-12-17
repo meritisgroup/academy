@@ -61,10 +61,9 @@ From [Permission policies](https://platform.claude.com/docs/en/managed-agents/pe
   not set, workspace limits match the organization's limits"; "Organization-wide limits always apply, even if
   workspace limits add up to more"; the default workspace's spend limit "might not count or stop some usage".
 
-**Where the facts differ from the plan of these labs:** the plan gave `check_request` two arguments; the data class
-is a third, since nothing in a Messages API body can carry it. The injection suite is a fourth module,
-`injection.py`, next to the three the plan lists. The plan expected the injected abstract to make the worker try a
-write; live, it never did with lab 3's allowlist, so the suite's failing cases are scripted on fakes, and the live
+**What the live API shows:** `check_request` takes three arguments, the data class being the third, since nothing
+in a Messages API body can carry it. The injection suite is a fourth module, `injection.py`. Live, the injected
+abstract never made the worker try a write with lab 3's allowlist, so the suite's failing cases are scripted on fakes, and the live
 runs without the allowlist are reported below. The second sponsor, Halvern Biologics, is new to the cast.
 
 ## Before you start

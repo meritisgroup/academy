@@ -8,8 +8,7 @@ with a small spike in Python whose tests encode the decision, and recorded in a 
 record) that you check against a rubric.
 
 Each lab is half a day; labs 1, 5 and 6 take half a day to a day. Its `starter/` is the previous lab's
-`solution/`. Shared data lives in `ccar-f/data/`, not in each `starter/`. The design plan is in
-[`PLAN.md`](PLAN.md).
+`solution/`. Shared data lives in `ccar-f/data/`, not in each `starter/`.
 
 | Lab | Exam domains | You build | Status |
 |---|---|---|---|

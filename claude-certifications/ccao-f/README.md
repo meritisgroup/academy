@@ -42,7 +42,7 @@ paper: you are not asked to change any organisation setting.
 **Self-assessment only:** nothing is graded and there is no certificate. Questions:
 [github.com/meritisgroup/academy/issues](https://github.com/meritisgroup/academy/issues).
 
-The design of the labs is in [`PLAN.md`](PLAN.md). The only code in this folder is
+The only code in this folder is
 [`tools/`](tools/), for the lab writers who check each prompt on the live API (`uv sync`, then
 `uv run python tools/run_prompt.py --help`; lab 2's files and their ground truth come from the
 seeded `tools/make_sales.py`, lab 5's applicants from `tools/make_applicants.py`;
