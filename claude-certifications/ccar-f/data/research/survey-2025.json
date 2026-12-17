@@ -1,0 +1,49 @@
+{
+  "survey": "Kestrel Housing tenant survey 2025",
+  "fieldwork": "2025-06",
+  "question": "Q7. In the last 12 months, have you had damp or mould in your home?",
+  "results": [
+    {
+      "id": "S25-Q7-EM",
+      "estate": "Eastmoor",
+      "respondents": 230,
+      "answered_yes": 55,
+      "share": "24 %"
+    },
+    {
+      "id": "S25-Q7-MB",
+      "estate": "Millbrook",
+      "respondents": 212,
+      "answered_yes": 66,
+      "share": "31 %"
+    },
+    {
+      "id": "S25-Q7-SF",
+      "estate": "Stonefield",
+      "respondents": 160,
+      "answered_yes": 43,
+      "share": "27 %"
+    },
+    {
+      "id": "S25-C-EM",
+      "estate": "Eastmoor",
+      "kind": "comment_theme",
+      "theme": "mould comes back after it is cleaned",
+      "comments": 21
+    },
+    {
+      "id": "S25-C-MB",
+      "estate": "Millbrook",
+      "kind": "comment_theme",
+      "theme": "condensation in the tower block flats in winter",
+      "comments": 34
+    },
+    {
+      "id": "S25-C-SF",
+      "estate": "Stonefield",
+      "kind": "comment_theme",
+      "theme": "bathrooms without a working extractor fan",
+      "comments": 17
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{"id": "J-50427", "estate": "Eastmoor", "address": "5 Heron Walk", "trade": "damp_mould", "status": "open", "opened": "2026-12-21", "first_visit": "2027-01-02", "closed": null}
+{"id": "J-50432", "estate": "Eastmoor", "address": "9 Heron Walk", "trade": "damp_mould", "status": "closed", "opened": "2026-11-19", "first_visit": "2026-12-08", "closed": "2026-12-29"}
+{"id": "J-50435", "estate": "Eastmoor", "address": "14 Heron Walk", "trade": "damp_mould", "status": "open", "opened": "2026-12-21", "first_visit": "2026-12-24", "closed": null}
+{"id": "J-50440", "estate": "Eastmoor", "address": "13 Alder Rise", "trade": "damp_mould", "status": "closed", "opened": "2026-12-21", "first_visit": "2026-12-27", "closed": "2027-01-12"}
+{"id": "J-50451", "estate": "Eastmoor", "address": "12 Heron Walk", "trade": "damp_mould", "status": "open", "opened": "2026-12-22", "first_visit": null, "closed": null}
+{"id": "J-50465", "estate": "Eastmoor", "address": "Flat 24, Larch Court", "trade": "damp_mould", "status": "closed", "opened": "2026-09-26", "first_visit": "2026-10-08", "closed": "2026-10-24"}
+{"id": "J-50474", "estate": "Eastmoor", "address": "5 Alder Rise", "trade": "damp_mould", "status": "open", "opened": "2026-09-22", "first_visit": "2026-09-28", "closed": null}
+{"id": "J-50482", "estate": "Eastmoor", "address": "Flat 39, Larch Court", "trade": "damp_mould", "status": "closed", "opened": "2026-10-09", "first_visit": "2026-10-28", "closed": "2026-11-22"}
+{"id": "J-50495", "estate": "Eastmoor", "address": "23 Alder Rise", "trade": "plumbing", "status": "closed", "opened": "2026-11-30", "first_visit": "2026-12-06", "closed": "2026-12-15"}
+{"id": "J-50511", "estate": "Eastmoor", "address": "12 Alder Rise", "trade": "damp_mould", "status": "open", "opened": "2026-10-10", "first_visit": "2026-10-23", "closed": null}
+{"id": "J-50521", "estate": "Eastmoor", "address": "Flat 17, Larch Court", "trade": "damp_mould", "status": "open", "opened": "2026-10-31", "first_visit": "2026-11-06", "closed": null}
+{"id": "J-50524", "estate": "Eastmoor", "address": "2 Fenwick Road", "trade": "damp_mould", "status": "open", "opened": "2026-12-05", "first_visit": "2026-12-16", "closed": null}
+{"id": "J-50535", "estate": "Eastmoor", "address": "38 Fenwick Road", "trade": "electrical", "status": "closed", "opened": "2026-12-10", "first_visit": "2026-12-17", "closed": "2027-01-04"}
+{"id": "J-50551", "estate": "Eastmoor", "address": "40 Heron Walk", "trade": "heating", "status": "closed", "opened": "2026-09-02", "first_visit": "2026-09-10", "closed": "2026-09-18"}
+{"id": "J-50557", "estate": "Eastmoor", "address": "23 Fenwick Road", "trade": "roofing", "status": "open", "opened": "2026-09-16", "first_visit": "2026-09-20", "closed": null}
+{"id": "J-50568", "estate": "Eastmoor", "address": "30 Alder Rise", "trade": "damp_mould", "status": "open", "opened": "2026-10-16", "first_visit": "2026-11-01", "closed": null}
+{"id": "J-50572", "estate": "Eastmoor", "address": "3 Alder Rise", "trade": "damp_mould", "status": "open", "opened": "2026-11-15", "first_visit": "2026-11-26", "closed": null}
+{"id": "J-50581", "estate": "Eastmoor", "address": "33 Alder Rise", "trade": "damp_mould", "status": "open", "opened": "2026-09-12", "first_visit": "2026-09-20", "closed": null}
+{"id": "J-50595", "estate": "Millbrook", "address": "Flat 3, Kingfisher Court", "trade": "damp_mould", "status": "open", "opened": "2026-09-07", "first_visit": "2026-09-12", "closed": null}
+{"id": "J-50601", "estate": "Millbrook", "address": "30 Weir Close", "trade": "damp_mould", "status": "closed", "opened": "2026-12-04", "first_visit": "2026-12-23", "closed": "2027-01-10"}
+{"id": "J-50614", "estate": "Millbrook", "address": "Flat 3, Brackenridge House", "trade": "heating", "status": "open", "opened": "2026-10-24", "first_visit": "2026-10-27", "closed": null}
+{"id": "J-50629", "estate": "Millbrook", "address": "37 Mill Row", "trade": "damp_mould", "status": "closed", "opened": "2026-11-03", "first_visit": "2026-11-14", "closed": "2026-11-27"}
+{"id": "J-50634", "estate": "Millbrook", "address": "28 Mill Row", "trade": "roofing", "status": "closed", "opened": "2026-11-20", "first_visit": "2026-11-27", "closed": "2026-12-07"}
+{"id": "J-50642", "estate": "Millbrook", "address": "Flat 19, Kingfisher Court", "trade": "damp_mould", "status": "open", "opened": "2026-09-20", "first_visit": "2026-09-23", "closed": null}
+{"id": "J-50647", "estate": "Millbrook", "address": "Flat 32, Kingfisher Court", "trade": "damp_mould", "status": "closed", "opened": "2026-10-29", "first_visit": "2026-11-17", "closed": "2026-11-29"}
+{"id": "J-50661", "estate": "Millbrook", "address": "Flat 18, Kingfisher Court", "trade": "damp_mould", "status": "open", "opened": "2026-12-03", "first_visit": "2026-12-14", "closed": null}
+{"id": "J-50668", "estate": "Millbrook", "address": "Flat 25, Brackenridge House", "trade": "damp_mould", "status": "closed", "opened": "2026-10-31", "first_visit": "2026-11-12", "closed": "2026-11-23"}
+{"id": "J-50684", "estate": "Millbrook", "address": "Flat 22, Kingfisher Court", "trade": "damp_mould", "status": "closed", "opened": "2026-11-08", "first_visit": "2026-11-14", "closed": "2026-12-11"}
+{"id": "J-50689", "estate": "Millbrook", "address": "33 Weir Close", "trade": "damp_mould", "status": "open", "opened": "2026-09-12", "first_visit": "2026-09-25", "closed": null}
+{"id": "J-50704", "estate": "Millbrook", "address": "5 Weir Close", "trade": "damp_mould", "status": "open", "opened": "2026-11-10", "first_visit": "2026-11-26", "closed": null}
+{"id": "J-50719", "estate": "Millbrook", "address": "Flat 20, Brackenridge House", "trade": "damp_mould", "status": "open", "opened": "2026-12-11", "first_visit": "2026-12-22", "closed": null}
+{"id": "J-50727", "estate": "Millbrook", "address": "19 Weir Close", "trade": "plumbing", "status": "closed", "opened": "2026-11-11", "first_visit": "2026-11-16", "closed": "2026-12-08"}
+{"id": "J-50735", "estate": "Millbrook", "address": "Flat 31, Brackenridge House", "trade": "electrical", "status": "closed", "opened": "2026-11-23", "first_visit": "2026-11-26", "closed": "2026-12-21"}
+{"id": "J-50751", "estate": "Stonefield", "address": "34 Mason Close", "trade": "heating", "status": "open", "opened": "2026-12-20", "first_visit": "2026-12-28", "closed": null}
+{"id": "J-50756", "estate": "Stonefield", "address": "24 Flint Street", "trade": "damp_mould", "status": "open", "opened": "2026-11-07", "first_visit": "2026-11-13", "closed": null}
+{"id": "J-50773", "estate": "Stonefield", "address": "6 Mason Close", "trade": "damp_mould", "status": "open", "opened": "2026-12-19", "first_visit": "2027-01-01", "closed": null}
+{"id": "J-50787", "estate": "Stonefield", "address": "20 Slate Row", "trade": "damp_mould", "status": "closed", "opened": "2026-11-25", "first_visit": "2026-12-07", "closed": "2026-12-19"}
+{"id": "J-50799", "estate": "Stonefield", "address": "13 Quarry Lane", "trade": "roofing", "status": "closed", "opened": "2026-11-10", "first_visit": "2026-11-15", "closed": "2026-12-15"}
+{"id": "J-50804", "estate": "Stonefield", "address": "15 Flint Street", "trade": "damp_mould", "status": "closed", "opened": "2026-11-15", "first_visit": "2026-11-28", "closed": "2026-12-24"}
+{"id": "J-50819", "estate": "Stonefield", "address": "31 Quarry Lane", "trade": "damp_mould", "status": "open", "opened": "2026-11-27", "first_visit": "2026-12-03", "closed": null}
+{"id": "J-50825", "estate": "Stonefield", "address": "21 Quarry Lane", "trade": "damp_mould", "status": "closed", "opened": "2026-09-22", "first_visit": "2026-09-25", "closed": "2026-10-06"}
+{"id": "J-50830", "estate": "Stonefield", "address": "27 Quarry Lane", "trade": "plumbing", "status": "closed", "opened": "2026-11-01", "first_visit": "2026-11-05", "closed": "2026-11-29"}
+{"id": "J-50840", "estate": "Stonefield", "address": "38 Quarry Lane", "trade": "damp_mould", "status": "closed", "opened": "2026-10-15", "first_visit": "2026-10-27", "closed": "2026-11-24"}
+{"id": "J-50846", "estate": "Stonefield", "address": "26 Mason Close", "trade": "damp_mould", "status": "closed", "opened": "2026-10-01", "first_visit": "2026-10-12", "closed": "2026-10-19"}

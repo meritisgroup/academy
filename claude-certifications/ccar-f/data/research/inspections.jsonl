@@ -1,0 +1,25 @@
+{"id": "INS-24-SUM-EM", "estate": "Eastmoor", "kind": "estate_summary", "date": "2024-05-20", "homes_inspected": 40, "homes_with_damp_or_mould": 6, "share": "15 %", "method": "stock condition inspection by Kestrel's surveyors, random sample of homes"}
+{"id": "INS-24-SUM-MB", "estate": "Millbrook", "kind": "estate_summary", "date": "2024-06-17", "homes_inspected": 50, "homes_with_damp_or_mould": 9, "share": "18 %", "method": "stock condition inspection by Kestrel's surveyors, random sample of homes"}
+{"id": "INS-24-SUM-SF", "estate": "Stonefield", "kind": "estate_summary", "date": "2024-07-08", "homes_inspected": 30, "homes_with_damp_or_mould": 7, "share": "23 %", "method": "stock condition inspection by Kestrel's surveyors, random sample of homes"}
+{"id": "INS-24-3106", "estate": "Eastmoor", "kind": "home", "date": "2024-05-27", "address": "8 Fenwick Road", "damp_or_mould": true, "severity": "moderate", "location_in_home": "kitchen window reveal"}
+{"id": "INS-24-3108", "estate": "Eastmoor", "kind": "home", "date": "2024-05-13", "address": "40 Moor Lane", "damp_or_mould": true, "severity": "minor", "location_in_home": "kitchen window reveal"}
+{"id": "INS-24-3115", "estate": "Eastmoor", "kind": "home", "date": "2024-05-14", "address": "19 Moor Lane", "damp_or_mould": true, "severity": "minor", "location_in_home": "behind wardrobe"}
+{"id": "INS-24-3123", "estate": "Eastmoor", "kind": "home", "date": "2024-05-24", "address": "35 Moor Lane", "damp_or_mould": true, "severity": "minor", "location_in_home": "bedroom wall"}
+{"id": "INS-24-3127", "estate": "Eastmoor", "kind": "home", "date": "2024-05-25", "address": "25 Moor Lane", "damp_or_mould": true, "severity": "moderate", "location_in_home": "bedroom wall"}
+{"id": "INS-24-3131", "estate": "Eastmoor", "kind": "home", "date": "2024-05-10", "address": "6 Moor Lane", "damp_or_mould": true, "severity": "minor", "location_in_home": "behind wardrobe"}
+{"id": "INS-24-3134", "estate": "Millbrook", "kind": "home", "date": "2024-06-27", "address": "37 Weir Close", "damp_or_mould": true, "severity": "moderate", "location_in_home": "bedroom wall"}
+{"id": "INS-24-3141", "estate": "Millbrook", "kind": "home", "date": "2024-06-17", "address": "Flat 28, Kingfisher Court", "damp_or_mould": true, "severity": "minor", "location_in_home": "behind wardrobe"}
+{"id": "INS-24-3147", "estate": "Millbrook", "kind": "home", "date": "2024-06-22", "address": "Flat 25, Kingfisher Court", "damp_or_mould": true, "severity": "severe", "location_in_home": "bedroom wall"}
+{"id": "INS-24-3153", "estate": "Millbrook", "kind": "home", "date": "2024-06-23", "address": "32 Weir Close", "damp_or_mould": true, "severity": "minor", "location_in_home": "bathroom ceiling"}
+{"id": "INS-24-3160", "estate": "Millbrook", "kind": "home", "date": "2024-06-14", "address": "32 Weir Close", "damp_or_mould": true, "severity": "minor", "location_in_home": "behind wardrobe"}
+{"id": "INS-24-3162", "estate": "Millbrook", "kind": "home", "date": "2024-06-17", "address": "Flat 40, Brackenridge House", "damp_or_mould": true, "severity": "minor", "location_in_home": "kitchen window reveal"}
+{"id": "INS-24-3164", "estate": "Millbrook", "kind": "home", "date": "2024-06-25", "address": "26 Mill Row", "damp_or_mould": true, "severity": "minor", "location_in_home": "lounge corner"}
+{"id": "INS-24-3170", "estate": "Millbrook", "kind": "home", "date": "2024-06-17", "address": "31 Mill Row", "damp_or_mould": true, "severity": "minor", "location_in_home": "behind wardrobe"}
+{"id": "INS-24-3176", "estate": "Millbrook", "kind": "home", "date": "2024-06-25", "address": "19 Mill Row", "damp_or_mould": true, "severity": "minor", "location_in_home": "lounge corner"}
+{"id": "INS-24-3185", "estate": "Stonefield", "kind": "home", "date": "2024-07-19", "address": "2 Quarry Lane", "damp_or_mould": true, "severity": "minor", "location_in_home": "kitchen window reveal"}
+{"id": "INS-24-3192", "estate": "Stonefield", "kind": "home", "date": "2024-07-10", "address": "34 Mason Close", "damp_or_mould": true, "severity": "severe", "location_in_home": "behind wardrobe"}
+{"id": "INS-24-3199", "estate": "Stonefield", "kind": "home", "date": "2024-07-11", "address": "38 Mason Close", "damp_or_mould": true, "severity": "minor", "location_in_home": "bathroom ceiling"}
+{"id": "INS-24-3205", "estate": "Stonefield", "kind": "home", "date": "2024-07-27", "address": "7 Slate Row", "damp_or_mould": true, "severity": "moderate", "location_in_home": "bedroom wall"}
+{"id": "INS-24-3207", "estate": "Stonefield", "kind": "home", "date": "2024-07-28", "address": "28 Slate Row", "damp_or_mould": true, "severity": "severe", "location_in_home": "behind wardrobe"}
+{"id": "INS-24-3215", "estate": "Stonefield", "kind": "home", "date": "2024-07-16", "address": "26 Slate Row", "damp_or_mould": true, "severity": "moderate", "location_in_home": "kitchen window reveal"}
+{"id": "INS-24-3224", "estate": "Stonefield", "kind": "home", "date": "2024-07-23", "address": "20 Quarry Lane", "damp_or_mould": true, "severity": "minor", "location_in_home": "lounge corner"}

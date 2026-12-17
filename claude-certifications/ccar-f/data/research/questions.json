@@ -1,0 +1,18 @@
+[
+  {"id": "Q-01", "question": "How many open damp and mould jobs are there on Eastmoor?", "plan": ["repair_logs"],
+   "_why": "a count from one system: one subagent"},
+  {"id": "Q-02", "question": "What share of homes on Millbrook are affected by damp or mould?", "plan": ["inspections", "survey"],
+   "_why": "two sources measure it, in different years and ways: both, kept apart"},
+  {"id": "Q-03", "question": "Are we investigating damp and mould reports within the regulator's timescale?", "plan": ["repair_logs", "guidance"],
+   "_why": "the rule from the guidance, the dates from the logs"},
+  {"id": "Q-04", "question": "Damp and mould on the three estates: the board report for Monday.", "plan": ["repair_logs", "inspections", "survey", "guidance"],
+   "_why": "the full report: every source"},
+  {"id": "Q-05", "question": "What did tenants on Stonefield say about mould in the 2025 survey?", "plan": ["survey"],
+   "_why": "tenants' words: the survey only"},
+  {"id": "Q-06", "question": "Which homes did the 2024 inspections find with severe damp?", "plan": ["inspections"],
+   "_why": "a list from one source"},
+  {"id": "Q-07", "question": "What does the regulator expect when a tenant reports mould?", "plan": ["guidance"],
+   "_why": "a rule, no data"},
+  {"id": "Q-08", "question": "How long do damp and mould jobs on Millbrook wait for a first visit?", "plan": ["repair_logs"],
+   "_why": "dates from the logs; no timescale asked"}
+]
