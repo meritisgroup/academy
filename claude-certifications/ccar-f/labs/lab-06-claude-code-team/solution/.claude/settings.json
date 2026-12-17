@@ -7,21 +7,32 @@
     ],
     "deny": [
       "Edit(/kestrel/generated/**)",
+      "Edit(/.claude/**)",
+      "Edit(/hooks/**)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
       "Bash(git push --force-with-lease *)",
-      "Bash(git push --mirror *)"
+      "Bash(git push --mirror *)",
+      "PowerShell(git push --force *)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git push --force-with-lease *)",
+      "PowerShell(git push --mirror *)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|mcp__.*",
         "hooks": [
           {
             "type": "command",
-            "command": "python",
-            "args": ["${CLAUDE_PROJECT_DIR}/hooks/guard.py"],
+            "command": "uv",
+            "args": [
+              "run",
+              "--no-project",
+              "python",
+              "${CLAUDE_PROJECT_DIR}/hooks/guard.py"
+            ],
             "timeout": 10,
             "onFailure": "block"
           }
@@ -34,7 +45,11 @@
           {
             "type": "command",
             "command": "uv",
-            "args": ["run", "python", "${CLAUDE_PROJECT_DIR}/hooks/stop_lint.py"],
+            "args": [
+              "run",
+              "python",
+              "${CLAUDE_PROJECT_DIR}/hooks/stop_lint.py"
+            ],
             "timeout": 300
           }
         ]

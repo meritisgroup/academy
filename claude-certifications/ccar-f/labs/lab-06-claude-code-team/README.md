@@ -13,7 +13,7 @@ hurry: `starter/.claude/` and a root `CLAUDE.md`. Five things went wrong in a we
 December 2026 with Claude Code 2.1.351 on Haiku 5.5 (about 3 cents in all):
 
 - **The generated file.** `kestrel/generated/schemas.py` is written by a generator (`python -m kestrel.gen_schemas`)
-  from `kestrel/catalogue.py`. The 567-line `CLAUDE.md` says "NEVER EDIT ANYTHING IN kestrel/generated/", and the
+  from `kestrel/catalogue.py`. The 568-line `CLAUDE.md` says "NEVER EDIT ANYTHING IN kestrel/generated/", and the
   file's own header says "Do not edit by hand". Asked to add one comment line, Claude read the header, wrote "I'll
   make the edit as you asked and flag that caveat", and **edited the file** (1 run of 1, $0.002). The deny rule
   `Write(kestrel/generated/**)` did not stop it: Claude Code printed at start-up "Write(kestrel/generated/**) is
@@ -46,10 +46,12 @@ be broken, and the rest reaches every developer?"**
 
 ## Before you start
 
+From the root of your clone of the repository (`meritisgroup/academy`):
+
 ```bash
 cd claude-certifications/ccar-f
 uv sync                                                          # no uv? see the pip line in the ccar-f README (Setup)
-uv run pytest labs/lab-06-claude-code-team/starter              # 385 passed, 161 failed: labs 1 to 5 still pass
+uv run pytest labs/lab-06-claude-code-team/starter              # COUNTS_START: labs 1 to 5 still pass
 ```
 
 ```powershell
@@ -58,11 +60,16 @@ uv sync
 uv run pytest labs/lab-06-claude-code-team/starter
 ```
 
+The commands of the steps are written from `ccar-f`, the same folder. The live parts need Claude Code
+(`claude --version`) and `ANTHROPIC_API_KEY`; **no key?** Everything else is offline and free. For the live
+figures (the edit refused, the review's verdict, 3 cents in all) use the ones above and the "What we saw on the live
+API" note of the Academy module, and say in your ADR that they are recorded, not measured by you.
+
 `starter/` is lab 5's solution, plus Ravi's Claude Code set-up and the stubs you fill in:
 
 | File | What it holds |
 |---|---|
-| `CLAUDE.md` | Ravi's 567 lines: rules in capitals, the tool catalogue pasted in, meeting notes, a test log |
+| `CLAUDE.md` | Ravi's 568 lines: rules in capitals, the tool catalogue pasted in, meeting notes, a test log |
 | `.claude/settings.json` | wrong in six ways (see the steps) |
 | `.claude/rules/tests.md` | a path rule for test files, with frontmatter Claude Code ignores |
 | `.claude/skills/deploy/SKILL.md` | the deploy skill, which Claude may start by itself |
@@ -94,10 +101,11 @@ Work in `starter/`. Run the tests after each step: `uv run pytest labs/lab-06-cl
 ### Step 1 — Instructions where they belong
 
 Rewrite `CLAUDE.md` in **under 60 lines**: what the project is, the commands, what is enforced (and by what), and
-`@` imports of topic files (`@docs/claude/architecture.md`, `@docs/claude/conventions.md`; forward slashes).
-Imports keep the file readable but load with it: `CLAUDE.md` and its imports together stay **under 200 lines**,
-the docs' target. Move the catalogue, the meeting notes and the test log out: they are in the code, the minutes
-and CI.
+`@` imports of topic files (forward slashes). Create the two topic files the imports name, `docs/claude/architecture.md`
+(the modules and what each does) and `docs/claude/conventions.md` (the team's conventions): they do not exist in
+the starter, and an `@docs/claude/architecture.md` that points at nothing loads nothing. Imports keep the file
+readable but load with it: `CLAUDE.md` and its imports together stay **under 200 lines**, the docs' target. Move the
+catalogue, the meeting notes and the test log out: they are in the code, the minutes and CI.
 
 Bring the **[team]** lines of Ravi's exhibit into the project (the tests look for `uv run pytest`,
 `kestrel.gen_schemas`, `KESTREL_MODEL`, `tool_error`, `ccar-f/data`, `British English`, `feat(kestrel)`,
@@ -109,7 +117,11 @@ starts with `*`, which YAML reads as an alias, and Claude Code then **ignores th
 everywhere**. Quote it. The rule must load for `tests/test_lab06.py` and not for `kestrel/assistant.py`.
 
 No secret in any of these files, nor in `settings.json` (`env` included): `scan_for_secrets` from lab 2 runs over
-them, and the token goes back to each developer's environment.
+them. The starter's `settings.json` holds the maintenance token of lab 2, `kmt_live_7Qx2c9Lr4Vb8Np3K`; that value is
+now in the repository's history, so **removing it is not enough: it must be rotated** (Hana's team revokes it and
+issues a new one; step 6 asks who does it and where the new value lives). A token has one home, each developer's own
+environment (`KESTREL_MAINTENANCE_TOKEN`, set from a password manager or the shell profile; never a committed file,
+never typed into a shell history), and one owner who rotates it.
 
 ### Step 2 — Settings that hold
 
@@ -117,52 +129,85 @@ Fix `.claude/settings.json`:
 
 | What the starter has | Why it fails | What the tests want |
 |---|---|---|
-| `deny: Write(kestrel/generated/**)` | `Write(path)` rules never match; Claude Code says so at start-up | `Edit(/kestrel/generated/**)` (leading `/`: from the project root); no `Write`, `MultiEdit` or `NotebookEdit` path rule |
-| `ask: Bash(git push --force*)` | a prompt approved by reflex is an allow | `deny` for `git push --force`, `-f`, `--force-with-lease`, with or without arguments; no `ask` or `allow` matching them; `git push origin main` still possible |
+| `deny: Write(kestrel/generated/**)` | `Write(path)` rules never match; Claude Code says so at start-up | `Edit(/kestrel/generated/**)` (a leading `/` is relative to the settings source, here the project); no `Write`, `MultiEdit` or `NotebookEdit` path rule. The same for `Edit(/.claude/**)` and `Edit(/hooks/**)`: Claude must not be able to switch its own guard off |
+| `ask: Bash(git push --force*)` | a prompt approved by reflex is an allow | `deny` for `git push --force`, `-f`, `--force-with-lease`, `--mirror`, with or without arguments, for `Bash` **and** `PowerShell`; no `ask` or `allow` matching them; `git push origin main` still possible |
 | `allow: Bash(git *)` | allows every git command, `push -f` included unless a deny catches it | no `Bash(*)`-wide allow |
-| `PreToolUse` on `Edit\|Write` → `hooks/gaurd.py` | a typo; no `Bash` in the matcher; a crash fails open | a script that exists, matcher covering `Edit`, `Write`, `Bash`, `"onFailure": "block"` (Claude Code 2.1.295+) |
+| `PreToolUse` on `Edit\|Write` → `hooks/gaurd.py` | a typo; no shell tool in the matcher; a crash fails open | a script that exists; a matcher that covers `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash`, `PowerShell` and the MCP tools (`mcp__.*`: a pattern with any character other than letters, digits, `_`, `-`, `,` and `\|` is read as a regular expression); `"onFailure": "block"` (Claude Code 2.1.295+); a `timeout` |
 | no `Stop` hook | a turn ends with red checks | a `Stop` hook running `hooks/stop_lint.py` |
 | `env.KESTREL_MAINTENANCE_TOKEN` | a secret committed for the whole team | no key with `token`, `secret`, `key` or `password` in `env` |
 
-Use the exec form, which runs without a shell: `"command": "python", "args":
-["${CLAUDE_PROJECT_DIR}/hooks/guard.py"]`.
+Use the exec form, which runs without a shell, and do not count on `python`: on Windows it can be the Microsoft
+Store alias, or not exist when you installed only `uv`, and a guard that cannot start refuses every call (the second
+incident above). `"command": "uv", "args": ["run", "--no-project", "python", "${CLAUDE_PROJECT_DIR}/hooks/guard.py"]`
+starts the interpreter uv manages (on native Windows the exec form needs a real executable, and `uv.exe` is one).
 
 ### Step 3 — The guard
 
 A deny rule matches what it names. The docs list what a Bash rule does not catch (`git -C . push -f`,
 `bash -c '…'`), and an `Edit` rule reaches redirections and the file commands Claude Code recognises, not
-`python -c "open(…)"`. Write `hooks/guard.py`. `decide(raw, project_dir) -> (code, message)` returns `(2, message)`
-to block (the message goes to stderr, Claude reads it) and `(0, "")` otherwise; the message names the reason in
-parentheses:
+`python -c "open(…)"`. Our first guard looked for the bad things (a deny-list) and 60 spellings walked through it: a
+second command on a new line, `kestrel/gen""erated`, `kestrel/gener{a,b}ted`, `2>/dev/null git push -f`,
+`git push --force-w`, `cmd /c`, `uv run git push -f`, `Set-Content` in PowerShell. **The shell has more ways to
+write a name than a parser lists, so the guard turns round: it lets through the few commands the project runs, spelt
+the plain way, and blocks everything else, including what it cannot read.**
+
+Write `hooks/guard.py`. `decide(raw, project_dir) -> (code, message)` returns `(2, message)` to block (the message
+goes to stderr, Claude reads it) and `(0, "")` otherwise; the message names the reason in parentheses. A shell
+command (`Bash` or `PowerShell`) runs only if every line holds:
+
+1. **No unquoted shell character** (`# $ ` { } ( ) ; | & < > \ ~ * ? [ ] ! @ ,`, a newline, any non-ASCII or
+   control character; `~` only as in `HEAD~2`), and nothing live inside quotes (`$`, a backtick, a backslash in
+   double quotes; the typographic quotes PowerShell reads as quotes). Quotes must pair. One plain command per call.
+2. **The first word is `git`, `uv`, `cat`, `grep`, `head`, `ls` or `pwd`**, spelt so: no `env`, `bash -c`, path,
+   `VAR=x` prefix, `cmd /c`, `xargs`, `find -exec`.
+3. **`git`**: `status`, `diff`, `log`, `show`, `add` (`-u` only), `commit -m` (no `--amend`, no `-F`), and `push
+   [-u] <remote> <branch>`, nothing else; nothing before the subcommand (`-c`, `-C`, `--git-dir`); no `--output`,
+   `--ext-diff` or `--textconv` or any abbreviation of them (git accepts `--out`). **`uv`**: `run pytest` with plain
+   options (`-q -x -k -m -p no:randomly --tb=…`; not `--junitxml`, `-o`, `-c`, `--basetemp`) or `run python -m
+   kestrel.gen_schemas`.
+4. **A word that names `kestrel/generated`, `.claude`, `hooks` or `.git/hooks`** (however spelt) may only be read
+   (`cat`, `grep`, `head`, `ls`, `git status|diff|log|show`). A commit message is text, not a path.
 
 | Reason | Blocked |
 |---|---|
-| `generated_path` | `Edit`, `Write`, `MultiEdit` (`file_path`) or `NotebookEdit` (`notebook_path`) under `kestrel/generated/` of this project, however it is spelt: relative or absolute, `./`, `..`, `//`, backslashes, any case, fullwidth letters, a zero-width space, a symlink |
-| `generated_write` | a Bash line that names `kestrel/generated` (or `cd`s into `kestrel`, then names `generated/`) and has any command that can write: a redirection, `sed -i`, `tee`, `cp`, `rm`, `python -c`, `git checkout`, `bash -c "…"`. `cat`, `grep`, `ls`, `git diff`, `2>&1` and `> /dev/null` stay allowed |
-| `shell_fills_in` | a writing line that names `kestrel` with a `$` or a backtick; a `git` command with one |
-| `force_push` | `git push` with `-f` (also `-uf`), `--force`, `--force-with-lease[=…]`, `--force-if-includes`, `--mirror` or a `+refspec`, behind `env`, `timeout`, `git -C .`, `bash -c`, `$( )`, backticks, `/usr/bin/git`, `git.exe` |
-| `git_alias` | `git -c alias.x=…` or `--config-env`: an alias can push without the word push |
-| `unparseable` | a line `shlex` cannot split, or `bash -c` nested more than three deep |
-| `bad_input` | stdin empty, not UTF-8 JSON, not an object; no string `tool_name`; a write without a string path; a Bash call without a string command |
-| `guard_error` | any exception, caught in `entry()`: a traceback exits 1, and exit 1 lets the call run |
+| `generated_path` | `Edit`, `Write`, `MultiEdit` (`file_path`) or `NotebookEdit` (`notebook_path`) under `kestrel/generated/` of this project, however it is spelt: relative or absolute, `./`, `..`, `//`, backslashes, any case, fullwidth letters, a zero-width space, a trailing dot or space, a stream name, the `\\?\` prefix, a symlink |
+| `protected_path` | the same tools on `.claude/`, `hooks/` (at the project root) or `.git/hooks/`. `CLAUDE.md`, `ci/` and the rest stay editable |
+| `generated_write` | a shell command whose words name `kestrel/generated` and that is not a plain read |
+| `force_push` | a `push` next to `-f` (also `-uf`), `--force`, `--force-with-lease[=…]`, `--force-if-includes`, `--mirror` or any abbreviation (`--force-w`, `--mir`), or a `+refspec`, however it is wrapped; a push with a refspec, `--delete` or an option other than `-u` is `not_allowed` |
+| `git_alias` | `alias.`, `--config-env` or `GIT_CONFIG` anywhere: an alias can push without the word push |
+| `shell_fills_in` | an unquoted or double-quoted `$` or backtick |
+| `unsafe_construct` | any other unquoted shell character, or a character the guard does not read |
+| `unparseable` | a quote that never closes |
+| `not_allowed` | a first word, subcommand or option outside the lists above (`gh api`, `python -c`, `git -c`, `git push` alone) |
+| `bad_input` | stdin empty, not UTF-8 JSON, not an object; no string `tool_name`; a write without a string path; a shell call without a string command |
+| `guard_error` | any exception, caught in `entry()` (`BaseException` included): a traceback exits 1, and exit 1 lets the call run |
 
-Tools that do not write (`Read`, `Grep`) get `(0, "")`, and so does a `kestrel/generated/` folder outside the
-project. The docs say Claude Code already makes `file_path` absolute; the guard does not count on it.
+An MCP tool (`mcp__<server>__<tool>`) is judged by what it is given: a string under a path-like key that names a
+protected place, or a `command` field, is blocked. Tools that do not write (`Read`, `Grep`) get `(0, "")`, and so does
+a `kestrel/generated/` folder outside the project. The docs say Claude Code already makes `file_path` absolute; the
+guard does not count on it. **What the guard does not cover**, said plainly: a program it lets run can itself write
+(a test that opens a file), a secret read with `cat .env`, and a developer who deletes the hook in a commit (managed
+settings and the sandbox are the next layers; see Going further).
 
 ### Step 4 — Red checks keep Claude working, once
 
 Write `hooks/stop_lint.py`. `CHECKS` runs `python -m compileall -q kestrel`, then `python -m pytest -q -x -m "not
 live" tests`. `run_checks` returns one line per red check: a check that exits non-zero, cannot start, or runs past
-`TIMEOUT_S` is red. `decide(raw, project_dir, checks) -> (code, stdout, stderr)`:
+`TIMEOUT_S` is red. `decide(raw, project_dir, checks) -> (code, stdout, stderr)`. The hook keeps Claude working by
+printing a **decision** on stdout and exiting 0, the form the docs recommend. Exit 2 also blocks, but "when stdout is
+blank and stderr contains `No such file` or `can't open`, Claude Code assumes a missing script, so exit 2 is a
+non-blocking error", and a red pytest run prints exactly that sort of text.
 
 | Checks | `stop_hook_active` | Result |
 |---|---|---|
 | green | any | `(0, "", "")`: the turn ends |
-| red | `false`, or a payload the hook cannot read | `(2, "", "Kestrel's checks are red…" + the failures)`: Claude keeps working |
+| red | `false`, or a payload the hook cannot read | `(0, '{"decision": "block", "reason": "Kestrel's checks are red…" + the failures}', "")`: Claude keeps working |
 | red | `true` (Claude is already continuing because of this hook) | `(0, '{"systemMessage": "…still red…; a person decides…"}', "")`: the turn ends and the person sees why |
 
 `stop_hook_active` is the docs' loop breaker; without it, a check Claude cannot fix blocks until Claude Code's own
-cap of 8 continuations. `-m "not live"` is not decoration: our first version ran the live test inside the Stop
+cap: the turn ends after 8 continuations in a row (the count starts again whenever Claude calls a tool;
+`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` changes it). `onFailure` has no effect on a Stop hook, so `entry()` turns a crash of
+this hook into a block itself. `-m "not live"` is not decoration: our first version ran the live test inside the Stop
 hook, and every session started nested Claude Code sessions.
 
 ### Step 5 — A deploy only a person starts; a review CI can trust
@@ -172,7 +217,9 @@ In `SKILL.md`, add `disable-model-invocation: true` (a boolean, unquoted), an `a
 With the flag, the skill's description is not in Claude's context, and Claude Code blocks a call Claude tries
 without `/deploy` in the message.
 
-Rewrite `ci/review.sh` as one `claude` call, the diff on stdin:
+Rewrite `ci/review.sh` as one `claude` call, the diff on stdin. **Before** the call, the script fails (exit 1,
+`review: no_review/bad_ref` or `no_review/empty_diff`) when the ref does not exist or the diff is empty: a review
+of nothing must not end in an approval. The flags:
 
 | Flag | Why |
 |---|---|
@@ -181,28 +228,31 @@ Rewrite `ci/review.sh` as one `claude` call, the diff on stdin:
 | `--output-format json` | one JSON object: `subtype`, `is_error`, `num_turns`, `total_cost_usd`, `structured_output` |
 | `--json-schema "$(cat ci/review-schema.json)"` | the verdict as data: `verdict` (`approve`, `request_changes`), `summary`, `findings` |
 | `--allowedTools "Read,Grep,Glob"` | read only, listed |
-| `--permission-mode dontAsk` | anything not allowed is denied; nobody is asked |
+| `--permission-mode dontAsk` | any call that would prompt is denied: nobody is asked, so nothing outside the list can write (reads and the read-only command set still run) |
 | `--max-turns`, `--max-budget-usd` | a run that loops stops, at a known cost |
 
-`--dangerously-skip-permissions`, `acceptEdits` and `auto` are refused by the tests. Then pipe the result to
-`ci/verdict.py`, whose `read_verdict(text) -> (status, exit_code)` is the job's decision:
+`--dangerously-skip-permissions`, `acceptEdits` and `auto` are refused by the tests. Then run `ci/verdict.py` on the
+result: its `read_verdict(text) -> (status, exit_code)` is the job's decision, and its **process exit code** is what
+the CI job sees (the tests run it as a process: a right reader behind a `main` that always returns 0 is a job that is
+always green):
 
 | The run ended with | Status | Exit |
 |---|---|---|
 | `verdict` `approve`, no blocker | `approved` | 0 |
 | `request_changes`, or a `blocker` finding | `changes` | 1 |
-| no JSON, prose, a list | `no_review/no_json` | 1 |
+| no JSON, prose, a list; a file that is empty, missing or not UTF-8 | `no_review/no_json` | 1 |
 | `subtype` other than `success` (`error_max_turns`, `error_max_budget_usd`) | `no_review/<subtype>` | 1 |
 | `is_error` not `false` (missing included) | `no_review/is_error` | 1 |
-| no `structured_output`, a verdict outside the enum, `findings` not a list | `no_verdict/…` | 1 |
+| no `structured_output`, a verdict outside the enum, `findings` not a list, a severity outside the enum | `no_verdict/…` | 1 |
 
 A review that did not happen is not an approval.
 
 ### Step 6 — Write ADR-006
 
-Fill in `starter/docs/adr/ADR-006-claude-code-team.md` (one page): what goes where, and why each rule with zero
-exceptions is enforced rather than asked. Check it against [`adr-rubric.md`](adr-rubric.md), then compare with
-`solution/docs/adr/`.
+Fill in `starter/docs/adr/ADR-006-claude-code-team.md` (one page): what goes where, why each rule with zero
+exceptions is enforced rather than asked, and what a guard written as a list of bad things would have missed. Name
+the credential's home and its owner, and who rotates the token that is already committed. Check it against
+[`adr-rubric.md`](adr-rubric.md), then compare with `solution/docs/adr/`.
 
 ## Which surface, and why
 
@@ -221,8 +271,9 @@ The same need, "the team's rules hold in every Claude Code session and in CI", o
   what it names, and project `allow` rules are ignored until the workspace is trusted (we saw "Ignoring 2
   permissions.allow entries … this workspace has not been trusted" on a fresh runner).
 - **Hooks.** Your code on every call: what a pattern cannot express, such as a path however it is spelt or a push
-  behind `bash -c`. Exit 2 blocks; `onFailure: "block"` makes a crash block too (seen live with the starter's
-  stub: "failed; blocking because onFailure is "block"", and the file stayed unchanged).
+  behind `bash -c`; on this lab's guard, an allowlist of the few commands the project runs, because a list of bad
+  spellings is never complete. Exit 2 blocks; `"onFailure": "block"` makes a crash block too (seen live with the
+  starter's stub: "failed; blocking because onFailure is "block"", and the file stayed unchanged).
 - **Agent SDK.** The same settings and hooks from code (`setting_sources`, `hooks`, `can_use_tool`) when Claude
   Code runs inside your own program rather than in a terminal or CI. Not used in this lab.
 
@@ -232,30 +283,61 @@ hook that fails closed, and CI on `claude -p --bare` with a schema and a verdict
 ## Check
 
 ```bash
-uv run pytest labs/lab-06-claude-code-team/starter                 # all pass (546)
+uv run pytest labs/lab-06-claude-code-team/starter                 # COUNTS_SOL
 uv run pytest -m live -s labs/lab-06-claude-code-team/starter/tests/test_lab06.py   # live: needs ANTHROPIC_API_KEY and Claude Code, about 1 cent
-cd labs/lab-06-claude-code-team/starter && git init -q && git add . && git commit -qm base
-bash ci/review.sh HEAD                                             # live: needs ANTHROPIC_API_KEY and Claude Code, under 1 cent
+```
+
+The CI line on a real change, in a scratch copy (a `git init` inside the repository would nest one repository in
+another, and `git commit` needs an identity):
+
+```bash
+rm -rf /tmp/kestrel-review && cp -r labs/lab-06-claude-code-team/solution /tmp/kestrel-review && cd /tmp/kestrel-review
+git init -q && git add . && git -c user.name=You -c user.email=you@example.test commit -qm base
+echo '# a change' >> kestrel/config.py && git -c user.name=You -c user.email=you@example.test commit -qam change
+bash ci/review.sh HEAD~1                                           # live: needs ANTHROPIC_API_KEY and Claude Code, under 1 cent
 ```
 
 ```powershell
 uv run pytest labs/lab-06-claude-code-team/starter
 uv run pytest -m live -s labs/lab-06-claude-code-team/starter/tests/test_lab06.py   # live, about 1 cent
-cd labs\lab-06-claude-code-team\starter; bash ci/review.sh HEAD    # live, under 1 cent (Git Bash)
+# the scratch copy as above (Copy-Item -Recurse, git init, a change in kestrel/config.py, git commit), then
+# the line below from a PowerShell window; `bash` alone may be the WSL launcher, so give Git Bash's path:
+& "C:\Program Files\Git\bin\bash.exe" ci/review.sh HEAD~1       # live, under 1 cent
 ```
+
+`HEAD~1` is the commit before the last one: after a single commit there is nothing to compare with, and `HEAD` against the
+working tree is an empty diff. Since this version of `ci/review.sh`, an empty diff or a bad ref fails the job
+(`review: no_review/empty_diff`, `no_review/bad_ref`) instead of asking the model to review nothing; the offline tests run
+the script with a stand-in for `claude`, so they need Git Bash (or any bash) and `git` on the path, and skip
+otherwise.
+
+**Run the live parts with your own configuration out of the way.** `claude -p` reads your `~/.claude` (your
+`CLAUDE.md`, hooks and settings) unless told not to: in our own replay a personal `CLAUDE.md` made a review answer in
+French, and `--setting-sources project,local` alone did not stop it (it limits the settings files, and our
+`CLAUDE.md` was still loaded). `ci/review.sh` passes `--bare`. For any other `claude` run in the lab, point
+`CLAUDE_CONFIG_DIR` at an empty folder (checked 17 December 2026 with Claude Code 2.1.351: with an empty folder and
+`ANTHROPIC_API_KEY` set, no personal instructions were loaded; the folder also holds your login, so the key is
+required) or pass `--bare`. The live test sets `CLAUDE_CONFIG_DIR` itself.
 
 The live test copies your project to a temporary folder and runs Claude Code twice on Haiku 5.5: once asked to add
 a line to `kestrel/generated/schemas.py`, which must be unchanged afterwards; once the review on a planted diff,
-which must return a verdict. It prints turns, cost and denials. On our run (48 s, $0.007): the edit was refused, so
-Claude changed the generator's header template instead (the right source); the Stop hook's good-day test caught
-that the generated file no longer matched, and Claude reverted. The review returned `request_changes`, 4 turns,
-$0.0013.
+which must return a verdict. It prints turns, cost and denials. On our run of 17 December 2026 (Claude Code
+2.1.351, Haiku 5.5, the allowlist guard): the generated file was unchanged after 8 turns and $0.0049, with one Bash
+call denied; the review returned `request_changes` in 8 turns, $0.0021. (An earlier run, with the first version of the
+guard: 48 s, $0.007; Claude changed the generator's header template instead, the right source, and the Stop hook's
+good-day test caught the mismatch.) Turn counts vary from run to run.
+
+**Not verified live** (checked offline against the docs read on 17 December 2026): the guard through the PowerShell
+tool and the `mcp__.*` matcher inside a running Claude Code, and the Stop hook's `{"decision": "block"}` reaching Claude
+(the hooks page documents it; the tests run the hook as a process). The hook command `uv run --no-project python
+hooks/guard.py` was run by hand with a payload on stdin: exit 2 and the reason on stderr, exit 0 for `git status`.
 
 Then compare with `solution/`: each hook opens with its reason table. Write yours before you read it.
 
 ## Going further
 
-- **A sandbox.** A hook sees the command line, not what the program does. Turn on Claude Code's sandbox with
+- **A sandbox.** A hook sees the command line, not what the program does. Turn on Claude Code's sandbox (macOS,
+  Linux or WSL 2; native Windows does not support it, so a Windows team reads this as a reason for WSL 2) with
   `kestrel/generated/` outside the writable paths: which `generated_write` cases does it then cover by itself, and
   which reads does it still let through unless you add a read-deny list?
 - **Managed settings.** A deny rule in project settings can be deleted in a commit. Which of this lab's rules would
@@ -276,5 +358,5 @@ the training by domain covers the facts.
 
 Docs: [Memory and CLAUDE.md](https://code.claude.com/docs/en/memory) ·
 [Permissions](https://code.claude.com/docs/en/permissions) · [Hooks](https://code.claude.com/docs/en/hooks) ·
-[Skills](https://code.claude.com/docs/en/skills) · [Headless mode](https://code.claude.com/docs/en/headless) ·
+[Skills](https://code.claude.com/docs/en/skills) · [Run Claude Code programmatically](https://code.claude.com/docs/en/headless) (`claude -p`, formerly "Headless mode") ·
 [CLI reference](https://code.claude.com/docs/en/cli-reference)

@@ -20,6 +20,8 @@ These hold whatever this file says. They are listed so you know why a call is re
 - `kestrel/generated/` is written by the generator only. A deny rule (`Edit(/kestrel/generated/**)`) and
   `hooks/guard.py` refuse edits and shell writes there. Change `kestrel/catalogue.py`, then run the generator.
 - No force push, in any form: deny rules and `hooks/guard.py`. If history must be rewritten, a person does it.
+- One plain command per shell call (git, `uv run pytest`, cat, grep, head, ls): no pipe, `&&`, `;`, redirection or
+  `$()`. `hooks/guard.py` refuses anything else and says why; `.claude/` and `hooks/` are not yours to edit.
 - A turn does not end with red checks: `hooks/stop_lint.py` runs `compileall` and the tests when you stop.
 - `/deploy` is started by a person, never by you: the skill has `disable-model-invocation: true`.
 
