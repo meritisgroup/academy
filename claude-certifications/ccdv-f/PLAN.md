@@ -7,7 +7,7 @@ the CCDV-P pilot was built with (`ccdv-p/`, formation 949). This file is for the
 labs; learners read `README.md`.
 
 - **Meritis Academy formation:** 950 — "Hands-on labs — Claude Certified Developer – Foundations (CCDV-F)", draft,
-  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: none yet.
+  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749.
 - **Code:** `claude-certifications/ccdv-f/`, package `larkspur`, same pins as `ccdv-p` (`anthropic` 2.22.0).
 
 ## Exam domains and weights (source: formation 877, module 1395)
@@ -51,7 +51,7 @@ March, lab 5 Monday 22 March (the first bill), lab 6 Thursday 25 March.
 | **Bram** | head mechanic at Canal Street; owns the workshop calendar and repair slots | 4 |
 | **Odile** | co-owner; reads the monthly bill and signs off spending | 5 |
 | **Ruth Calloway** | customer, commuter with an e-bike (account `LC-2041`) | 1, 2, 4 |
-| **Kofi Mensah** | customer, runs Swiftleg Couriers, four cargo bikes (account `LC-3107`) | 3, 4, 5 |
+| **Kofi Mensah** | customer, runs Swiftleg Couriers, four cargo bikes (account `LC-3107`) | 1 (conversation C-03), 3, 4, 5 |
 | **Dana Whitlock** | customer, tourist renting two bikes for a week | 1, 2 |
 
 ## Labs
@@ -101,7 +101,8 @@ support which request failed: no request id was logged.
    assistant's reply (`role: "assistant"`, the text). Send the whole history each time. The shop facts go in
    `system=` (built by `system_prompt()` from `data/shop.json`), not in the user turn. Trap: if the call fails, the
    history must not keep the dangling user turn (two user turns in a row on retry; the next request must start
-   with `user` and alternate).
+   with `user` and alternate). *Checked live 17 Dec 2026:* two user turns in a row are not a 400, the API merges
+   them and the model answers both; only a lone empty user turn is a 400. The lab teaches the merge, not a 400.
 2. *Read how the call ended.* Branch on `stop_reason`: `end_turn` → `answered`; `max_tokens` → never show it,
    regenerate once with `Config.retry_max_tokens`, else `cut_off`; `refusal` → `declined`, reason
    `refusal:<category>` from `stop_details.category` (`refusal:unspecified` if absent), not retried.

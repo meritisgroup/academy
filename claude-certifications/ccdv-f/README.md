@@ -9,7 +9,7 @@ data (shop facts, conversations, policies, inbox, workshop slots) lives in `ccdv
 
 | Lab | Exam domains | You build | Status |
 |---|---|---|---|
-| 1. Messages | D2 (20 %) | a chat that sends the whole conversation, reads the stop reason, lets the SDK retry what is worth retrying, and logs request ids and cost | planned |
+| 1. Messages | D2 (20 %) | a chat that sends the whole conversation, reads the stop reason, lets the SDK retry what is worth retrying, and logs request ids and cost | ready |
 | 2. Prompting | D6 (15 %), D4 (10 %) | answers from the shop policies in tags, a way to say "not in our policies", code graders and a balanced test set | planned |
 | 3. Triage | D1 (17 %), D6 (15 %), D4 (10 %) | e-mail triage with structured outputs, meaning checked in code, routing in code, accuracy against labels | planned |
 | 4. Tools | D8 (10 %), D7 (8 %), D1 (17 %) | a bounded tool loop that books repairs: every tool_use answered, errors as results, identity from the session, a person approves fees | planned |
