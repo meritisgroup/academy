@@ -1,4 +1,4 @@
-# Lab 3 — Triage: a schema guarantees the shape; code checks the meaning
+# Lab 3 — A schema guarantees the shape; code checks the meaning
 
 **Exam domains:** D1 Agents and Workflows (17 %) — the simplest design that works: one call, then a routing rule in
 code; D6 Prompt and Context Engineering (15 %) — structured outputs; D4 Eval, Testing, and Debugging (10 %) —

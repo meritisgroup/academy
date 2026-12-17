@@ -1,4 +1,4 @@
-# Lab 5 — Cost: pay for what each call needs
+# Lab 5 — Pay for what each call needs
 
 **Exam domains:** D5 Model Selection and Optimization (12 %) — model choice from measurements, prompt caching, cost
 from the usage fields; D2 Applications and Integration (20 %) — the Batches API, streaming and its mid-stream errors.

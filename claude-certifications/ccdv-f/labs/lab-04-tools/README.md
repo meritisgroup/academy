@@ -1,4 +1,4 @@
-# Lab 4 — Tools: every tool_use gets its tool_result, and code decides what may run
+# Lab 4 — Claude chooses the tool, your code decides what runs
 
 **Exam domains:** D8 Tools and MCP (10 %) — tool definitions, the tool_use / tool_result contract, parallel calls,
 `is_error`; D7 Security and Safety (8 %) — identity outside the model, a person approves what costs money;

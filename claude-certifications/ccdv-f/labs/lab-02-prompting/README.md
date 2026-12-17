@@ -1,4 +1,4 @@
-# Lab 2 — Prompting: documents in tags, the question last, and room to say "I don't know"
+# Lab 2 — A model with no way to say "I don't know" fills the gap
 
 **Exam domains:** D6 Prompt and Context Engineering (15 %) — prompt structure, documents, "I don't know";
 D4 Eval, Testing, and Debugging (10 %) — success criteria, code graders, balanced test sets.
