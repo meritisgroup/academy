@@ -186,7 +186,7 @@ low; the prompts and files sent as a chat receives them; 9 calls, $0.105 in all)
   proxy words in a reason. A third run at default effort ran out of output tokens before the
   shortlist.
 - Ravi's note: **2 of 2** guides left out the key, the bank details, the skill and the personal
-  account; **0 of 2** corrected "I can look at what Claude remembers about each of you".
+  account; **0 of 2** corrected "I can always look at what Claude remembers about each of you".
 
 ## Going further
 
