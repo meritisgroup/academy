@@ -7,7 +7,7 @@ tells you what a reader who was not there needs.
 |---|---|---|
 | 1 | The context has numbers: Owen's three repairs and the 20-minute outage, the 14 tools every agent had, the 9 wrong picks in 40, and your own tool-choice measurement (which model, how many right). | |
 | 2 | The cause of the wrong picks is stated from a measurement, not assumed: what changed the accuracy (the prompt line, the descriptions, the catalogue) and by how much. | |
-| 3 | Forcing the tool is considered and its failure is named (a 400 on Sonnet 5.5; an agent that can never answer on models that accept it). | |
+| 3 | Forcing the tool is considered and its failure is named (a 400 on Sonnet 5.5 and Opus 5.5; an agent that can never answer on models that accept it). | |
 | 4 | Per-role scoping is decided with the list of tools per role, the limit (5 plus one cross-role tool) and why the cross-role tool is justified. | |
 | 5 | The error design says the four categories, which one is retryable, and that an empty result and a failed lookup are different answers. | |
 | 6 | The MCP choice compares a custom server with an existing one, and says where the token lives (an environment variable referenced as `${VAR}`) and what happens to the token already committed. | |

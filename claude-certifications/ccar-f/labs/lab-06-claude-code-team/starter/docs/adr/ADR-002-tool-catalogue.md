@@ -23,7 +23,7 @@ not from the model, and not mainly from the descriptions.
 
 ## Options considered
 
-- *Force the tool* (`tool_choice` `any` or `tool`). A 400 on Sonnet 5.5; on models that accept it, it forces a call
+- *Force the tool* (`tool_choice` `any` or `tool`). A 400 on Sonnet 5.5, Opus 5.5 and the Fable/Mythos 5.x models; on models that accept it, it forces a call
   on every turn, so the agent can never answer. Rejected.
 - *Better descriptions only.* Needed (3-4 sentences, "Use when" and "Do not use ...: use X"), but measured: they do
   not beat an "always" line in the system prompt. Kept, with the line removed.

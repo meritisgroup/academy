@@ -12,6 +12,7 @@
     any other stop_reason               a person takes the request                  escalated/unexpected_stop
     max_turns calls without end_turn    the cap is a safety net, not a success      escalated/turn_limit
     an over-limit booking was denied    the desk is told, whatever the model did    escalated/over_limit
+    three failed verifications          verification is locked, the desk is told    escalated/verification_locked
     a tool failed (transient) and did   the desk is told, the tenant hears that     escalated/tool_unavailable
     not succeed again                   the system is down, never "no repair"
 
@@ -27,7 +28,8 @@ import anthropic
 
 from .catalogue import tools_for
 from .config import Config, cost_usd
-from .gate import DENIAL_CATEGORY, NEXT_STEP, ConversationState, Gate, normalise_tenant_id
+from .gate import (DENIAL_CATEGORY, MAX_VERIFICATION_FAILURES, NEXT_STEP, ConversationState, Gate,
+                   normalise_tenant_id)
 from .normalise import normalise_result
 from .tool_errors import tool_error
 from .tools import Backend
@@ -91,7 +93,6 @@ class Assistant:
         first_booking, first_escalation = len(self.backend.bookings), len(self.backend.escalations)
         denials: list[str] = []
         unavailable: set[str] = set()  # tools whose last result was a transient failure
-        failed_verification = False
         messages = [{"role": "user", "content": render(request)}]
 
         for _ in range(self.config.max_turns):  # a safety net: reaching it is a failure, never a success
@@ -117,7 +118,7 @@ class Assistant:
                         if payload["status"] == "verified":
                             state.verified.add(payload["tenant_id"])
                         else:
-                            failed_verification = True
+                            state.failed_verifications += 1
                     if block.name == "get_repair_by_reference" and not is_error and payload["tenant_id"] not in state.verified:
                         payload, is_error = tool_error(  # another tenant's repair: nothing of it reaches the model
                             "permission", "This repair is not the verified tenant's.", False,
@@ -139,6 +140,10 @@ class Assistant:
                     if not any(ticket.get("reason") == "over_limit" for ticket in new_escalations):
                         self._escalate(request, "over_limit")  # the rule holds even if the model ignored the redirect
                     return self._end(outcome, "escalated", "over_limit")
+                if state.failed_verifications >= MAX_VERIFICATION_FAILURES and not state.verified:
+                    if not new_escalations:  # three wrong answers is a signal for a person, whatever the model says
+                        self._escalate(request, "other")
+                    return self._end(outcome, "escalated", "verification_locked")
                 if unavailable:  # a failed lookup is not an empty one: never let "no repair" reach the tenant
                     if not new_escalations:
                         self._escalate(request, "tool_unavailable")
@@ -148,7 +153,7 @@ class Assistant:
                     return self._end(outcome, "escalated", new_escalations[0].get("reason", "other"))
                 if new_bookings:
                     return self._end(outcome, "booked")
-                if (failed_verification and not state.verified) or {"not_verified", "other_tenant"} & set(denials):
+                if (state.failed_verifications and not state.verified) or {"not_verified", "other_tenant"} & set(denials):
                     return self._end(outcome, "not_booked", "unverified")
                 return self._end(outcome, "replied")
             if response.stop_reason == "max_tokens":

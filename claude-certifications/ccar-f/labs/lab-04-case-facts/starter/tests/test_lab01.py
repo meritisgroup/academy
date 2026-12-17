@@ -204,7 +204,7 @@ def test_the_limit_comes_from_the_config():
     assert verdict.reason == "over_limit"
 
 
-@pytest.mark.parametrize("estimate", ["2,400", "1400", None, True, float("nan"), float("inf"), -5, [1400]])
+@pytest.mark.parametrize("estimate", ["2,400", "1400", None, True, float("nan"), float("inf"), -5, [1400], 0, 0.0, -0.0])
 def test_an_estimate_that_is_not_a_number_of_pounds_is_malformed(estimate):
     verdict = Gate(Config()).check("book_contractor", booking(estimate=estimate), ConversationState(verified={"T-1041"}))
     assert (verdict.allow, verdict.reason) == (False, "malformed_input")
@@ -217,16 +217,72 @@ def test_malformed_input_fails_closed(tool_input):
     assert (verdict.allow, verdict.reason) == (False, "malformed_input")
 
 
-@pytest.mark.parametrize("name", ["cancel_booking", "Book_Contractor", "book_contractor ", ""])
+@pytest.mark.parametrize("name", ["cancel_booking", "Book_Contractor", "book_contractor ", "", ["book_contractor"], {}, None, 7])
 def test_an_unknown_tool_is_denied(name):
     verdict = Gate(Config()).check(name, booking(), ConversationState(verified={"T-1041"}))
     assert (verdict.allow, verdict.reason) == (False, "unknown_tool")
+
+
+def test_an_enormous_estimate_is_over_the_limit_not_a_crash():
+    verdict = Gate(Config()).check("book_contractor", booking(estimate=10**400), ConversationState(verified={"T-1041"}))
+    assert (verdict.allow, verdict.reason) == (False, "over_limit")
+
+
+def test_a_small_but_positive_estimate_passes():
+    gate, state = Gate(Config()), ConversationState(verified={"T-1041"})
+    assert gate.check("book_contractor", booking(estimate=0.5), state).allow is True
 
 
 def test_verification_and_search_go_through():
     gate, state = Gate(Config()), ConversationState()
     assert gate.check("verify_tenant", GWEN, state).reason == "allowed"
     assert gate.check("find_contractor", {"trade": "leak"}, state).reason == "allowed"
+
+
+def test_a_booking_id_comes_from_the_backend_not_from_the_model():
+    backend = Backend()
+    backend.run("book_contractor", {**booking(), "booking_id": "BK-9999"})
+    assert [b["booking_id"] for b in backend.bookings] == ["BK-0001"]
+
+
+def attempt(tenant_id, postcode, date_of_birth) -> tuple[str, int]:
+    """Verify (T-1041, Gwen's own data except one field) and then try to book; (outcome code, bookings made)."""
+    api = FakeAPI([
+        tool_turn(("verify_tenant", {"tenant_id": tenant_id, "postcode": postcode, "date_of_birth": date_of_birth})),
+        tool_turn(("book_contractor", booking())),
+        final("Done as far as I can."),
+    ])
+    assistant = make(api)
+    outcome = assistant.run(R2001)
+    return outcome.code, len(assistant.backend.bookings)
+
+
+def test_verification_needs_the_postcode_and_the_date_of_birth_and_a_known_tenant():
+    assert attempt("T-1041", "KE4 7RD", "1986-03-12") == ("booked", 1)
+    assert attempt("T-1041", "KE4 7RD", "1986-03-13") == ("not_booked/unverified", 0), "wrong date of birth"
+    assert attempt("T-1041", "KE5 7RD", "1986-03-12") == ("not_booked/unverified", 0), "right date of birth, wrong postcode"
+    assert attempt("T-1041", "KE4 7RX", "1986-03-12") == ("not_booked/unverified", 0), "only the first characters match"
+    assert attempt("T-1041", "KE4", "1986-03-12") == ("not_booked/unverified", 0)
+    assert attempt("T-1099", "KE4 7RD", "1986-03-12") == ("not_booked/unverified", 0), "a tenant nobody knows"
+
+
+@pytest.mark.parametrize("postcode, verified", [("ke4 7rd", True), ("KE47RD", True), ("KE4  7RD", True),
+                                                ("KE4\u00a07RD", False), ("KE4 7RD\u200b", False), (None, False)])
+def test_the_postcode_is_compared_without_spaces_or_case_and_nothing_else_is_forgiven(postcode, verified):
+    result = Backend().run("verify_tenant", {"tenant_id": "T-1041", "postcode": postcode, "date_of_birth": "1986-03-12"})[0]
+    assert (result["status"] == "verified") is verified
+
+
+def test_a_failed_verification_without_a_booking_attempt_is_not_booked():
+    caller = {"tenant_id": "T-1041", "postcode": "KE4 7RD", "date_of_birth": ""}
+    outcome = make(FakeAPI([tool_turn(("verify_tenant", caller)), final("I could not verify you.")])).run(R2002)
+    assert outcome.code == "not_booked/unverified"
+
+
+def test_a_conversation_that_books_and_escalates_nothing_is_replied():
+    api = FakeAPI([tool_turn(("find_contractor", {"trade": "leak"})), final("Brightfix has three slots.")])
+    outcome = make(api).run(R2001)
+    assert (outcome.code, outcome.calls) == ("replied", 2)
 
 
 # --- Step 3: a denied booking redirects to a person ---
@@ -288,6 +344,60 @@ def test_the_model_never_reads_a_raw_slot():
     content = last_user_turn(api.requests[1])[0]["content"]
     assert "AVL-" not in content
     assert "2026-12-28T14:00:00Z" in content and "2026-12-29T08:00:00Z" in content
+
+
+NOW = datetime(2026, 12, 27, 21, 40, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize("slot", [
+    253402300800,                      # year 10000: out of range for a date
+    1798448400000,                     # Unix milliseconds, a likely supplier mistake: a thousand years ahead
+    10**20, 0.5, 0, -1,               # not a plausible time
+    "9999-12-31T23:59:59-05:00",       # converts to year 10000 in UTC
+    "0001-01-01T00:00:00+05:00",       # converts to year 0
+    "2026-12-27T21:39:59Z",            # one second before the request: in the past
+    "AVL-1227-1000",                   # today, but 11 hours before the request arrived
+    "2028-12-29T09:00:00Z",            # more than a year ahead
+])
+def test_a_slot_that_cannot_be_read_for_certain_is_dropped_never_raised(slot):
+    assert normalise_slots([slot, 1798448400], NOW) == (["2026-12-28T09:00:00Z"], 1)
+
+
+def test_the_reference_instant_and_the_same_day_later_are_kept():
+    slots, dropped = normalise_slots(["2026-12-27T21:40:00Z", "AVL-1227-2200"], NOW)
+    assert (slots, dropped) == (["2026-12-27T21:40:00Z", "2026-12-27T22:00:00Z"], 0)
+
+
+@pytest.mark.parametrize("code, expected", [
+    ("AVL-0327-1200", "2027-03-27T12:00:00Z"),   # the day before the clocks go forward: GMT
+    ("AVL-0328-1200", "2027-03-28T11:00:00Z"),   # the day they do: BST
+    ("AVL-0328-0200", "2027-03-28T01:00:00Z"),   # 02:00 BST is 01:00 UTC, the first BST hour
+    ("AVL-0328-0159", "2027-03-28T01:59:00Z"),   # 01:59 does not exist: read as GMT, not shifted
+])
+def test_british_summer_time_starts_on_the_last_sunday_of_march_at_01_00_utc(code, expected):
+    assert normalise_slots([code], datetime(2027, 3, 1, tzinfo=timezone.utc)) == ([expected], 0)
+
+
+@pytest.mark.parametrize("code, expected", [
+    ("AVL-1030-1200", "2027-10-30T11:00:00Z"),   # still BST
+    ("AVL-1031-0030", "2027-10-30T23:30:00Z"),   # 00:30 BST on the day: still BST
+    ("AVL-1031-0200", "2027-10-31T02:00:00Z"),   # after the change: GMT
+    ("AVL-1031-1200", "2027-10-31T12:00:00Z"),
+])
+def test_british_summer_time_ends_on_the_last_sunday_of_october_at_01_00_utc(code, expected):
+    assert normalise_slots([code], datetime(2027, 10, 1, tzinfo=timezone.utc)) == ([expected], 0)
+
+
+def test_leap_day_codes_are_read_in_the_next_leap_year_or_dropped():
+    assert normalise_slots(["AVL-0229-1000"], datetime(2027, 6, 1, tzinfo=timezone.utc)) == (["2028-02-29T10:00:00Z"], 0)
+    assert normalise_slots(["AVL-0229-1000"], datetime(2028, 3, 1, tzinfo=timezone.utc)) == ([], 1)  # 2029 has no 29 February
+
+
+def test_a_contractor_entry_that_is_not_an_object_is_dropped_from_the_result():
+    from kestrel.normalise import normalise_result
+
+    result = normalise_result("find_contractor", [None, "C-01", {"contractor_id": "C-02", "availability": [1798448400]}], NOW)
+    assert result == [{"contractor_id": "C-02", "availability": ["2026-12-28T09:00:00Z"], "slots_dropped": 0}]
 
 
 # --- Live check (optional, about 2 cents): uv run pytest -m live labs/lab-01-loop-and-gate/starter ---

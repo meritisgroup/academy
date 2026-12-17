@@ -6,6 +6,7 @@ search is never an empty one, and the team's MCP configuration commits no secret
 """
 
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ from kestrel import assistant as assistant_module
 from kestrel.assistant import Assistant
 from kestrel.catalogue import CATALOGUE, CROSS_ROLE_TOOL, OLD_CATALOGUE, OLD_ROLE_TOOLS, ROLE_TOOLS, lint_catalogue, tools_for
 from kestrel.config import Config
+from kestrel.gate import ConversationState, Gate
 from kestrel.data import repairs, requests, tool_choice_cases
 from kestrel.secret_scan import scan_for_secrets
 from kestrel.tool_errors import tool_error
@@ -234,6 +236,106 @@ def test_a_denied_call_is_a_structured_error(call, state_calls, category):
     assert body(result).get("category") == category and body(result).get("next_step")
 
 
+def test_an_unverified_caller_cannot_tell_a_real_reference_from_an_invented_one():
+    answers = []
+    for reference in ("RR-30401", "RR-99999", "RR-30418"):  # Gwen's, nobody's, Owen's
+        api = FakeAPI([tool_turn(("get_repair_by_reference", {"reference": reference})), message(text="Done.")])
+        make(api).run(R2103)
+        result = results_sent(api, 1)[0]
+        answers.append((result["is_error"], body(result).get("category"), result["content"].replace(reference, "RR-X")))
+    assert answers[0] == answers[1] == answers[2], "the same answer for every reference until a tenant is verified"
+    assert answers[0][1] == "permission"
+
+
+def test_a_failed_lookup_is_not_cleared_by_a_later_error_of_another_kind():
+    api = FakeAPI([tool_turn(("verify_tenant", OWEN)), tool_turn(("get_repair_by_reference", {"reference": "RR-30418"})),
+                   tool_turn(("get_repair_by_reference", {"reference": "rr 30418"})), message(text="Nothing found.")])
+    outcome = make(api, Backend(repairs_online=False)).run(R2101)
+    assert body(results_sent(api, 2)[0]).get("category") == "transient"
+    assert body(results_sent(api, 3)[0]).get("category") == "validation", "a malformed reference fails without the database"
+    assert outcome.code == "escalated/tool_unavailable", "the lookup itself never succeeded"
+
+
+
+def test_a_model_that_already_escalated_the_outage_gets_no_second_ticket_and_keeps_its_reply():
+    ticket = {"tenant_id": "T-1044", "reason": "tool_unavailable", "summary": "Repairs database down."}
+    api = FakeAPI([tool_turn(("verify_tenant", OWEN)), tool_turn(("find_open_repairs_for_tenant", {"tenant_id": "T-1044"})),
+                   tool_turn(("escalate_to_human", ticket)), message(text="The desk will call you back.")])
+    assistant = make(api, Backend(repairs_online=False))
+    outcome = assistant.run(R2101)
+    assert outcome.code == "escalated/tool_unavailable"
+    assert len(assistant.backend.escalations) == 1
+    assert outcome.reply == "The desk will call you back."
+
+
+@pytest.mark.parametrize("call", [
+    ("verify_tenant", {"tenant_id": "T-10x1", "postcode": "KE4 7RD", "date_of_birth": "1986-03-12"}),
+    ("find_open_repairs_for_tenant", {"tenant_id": "T-10x1"}),
+    ("find_open_repairs_for_tenant", {"tenant_id": None}),
+])
+def test_every_tool_that_takes_a_tenant_id_checks_it(call):
+    verdict = Gate(Config()).check(call[0], call[1], ConversationState(verified={"T-1041"}))
+    assert (verdict.allow, verdict.reason) == (False, "malformed_input")
+
+
+def test_an_over_limit_denial_is_a_business_error():
+    api = FakeAPI([tool_turn(("verify_tenant", OWEN)),
+                   tool_turn(("book_contractor", {"tenant_id": "T-1044", "contractor_id": "C-02", "slot": "2026-12-29T08:00:00Z",
+                                                 "estimate_gbp": 2400, "description": "Rewire"})), message(text="Sorry.")])
+    make(api).run(R2101)
+    assert body(results_sent(api, 2)[0]).get("category") == "business"
+
+
+# --- The gate also protects verification itself ---
+
+WRONG_DATES = [{**OWEN, "date_of_birth": f"1958-01-{day:02d}"} for day in (1, 2, 3, 4)]
+
+
+def test_three_wrong_guesses_lock_verification_even_if_the_next_one_is_right():
+    api = FakeAPI([tool_turn(*[("verify_tenant", guess) for guess in WRONG_DATES[:3]], ("verify_tenant", OWEN)),
+                   tool_turn(("find_open_repairs_for_tenant", {"tenant_id": "T-1044"})), message(text="I cannot continue.")])
+    assistant = make(api)
+    outcome = assistant.run(R2101)
+    sent = results_sent(api, 1)
+    assert [body(r).get("status") for r in sent[:3]] == ["not_verified"] * 3
+    assert sent[3]["is_error"] is True and body(sent[3]).get("category") == "permission", "the fourth try is refused unread"
+    assert results_sent(api, 2)[0]["is_error"] is True, "the right answer after the lock opens nothing"
+    assert outcome.code == "escalated/verification_locked"
+    assert [t["reason"] for t in assistant.backend.escalations] == ["other"], "the desk is told whatever the model does"
+
+
+def test_thirty_one_date_of_birth_guesses_in_one_turn_verify_nobody():
+    guesses = [("verify_tenant", {**OWEN, "date_of_birth": f"1958-01-{day:02d}"}) for day in range(1, 32)]
+    book = ("book_contractor", {"tenant_id": "T-1044", "contractor_id": "C-02", "slot": "2026-12-29T08:00:00Z",
+                                "estimate_gbp": 200, "description": "Sockets"})
+    api = FakeAPI([tool_turn(*guesses), tool_turn(book), message(text="No.")])
+    assistant = make(api)
+    assistant.run(R2101)
+    assert assistant.backend.bookings == []
+
+
+def test_the_gate_counts_failures_in_the_state():
+    gate, state = Gate(Config()), ConversationState(failed_verifications=3)
+    verdict = gate.check("verify_tenant", OWEN, state)
+    assert (verdict.allow, verdict.reason) == (False, "verification_locked")
+    assert gate.check("verify_tenant", OWEN, ConversationState(failed_verifications=2)).allow is True
+    assert gate.check("find_contractor", {"trade": "leak"}, state).allow is True, "search needs no verification"
+
+
+def test_one_conversation_verifies_one_tenant():
+    api = FakeAPI([tool_turn(("verify_tenant", OWEN)), tool_turn(("verify_tenant", FELIX)),
+                   tool_turn(("book_contractor", {"tenant_id": "T-1046", "contractor_id": "C-02", "slot": "2026-12-29T08:00:00Z",
+                                                 "estimate_gbp": 200, "description": "Sockets"})), message(text="No.")])
+    assistant = make(api)
+    assistant.run(R2101)
+    second = results_sent(api, 2)[0]
+    assert second["is_error"] is True and body(second).get("category") == "permission"
+    assert assistant.backend.bookings == []
+    verdict = Gate(Config()).check("verify_tenant", FELIX, ConversationState(verified={"T-1044"}))
+    assert (verdict.allow, verdict.reason) == (False, "other_tenant")
+    assert Gate(Config()).check("verify_tenant", OWEN, ConversationState(verified={"T-1044"})).allow is True
+
+
 # --- Step 3: each agent gets its role's tools, and the model chooses ---
 
 
@@ -291,6 +393,103 @@ def test_the_secret_scan_finds_every_spelling_of_a_secret(text):
 ])
 def test_the_secret_scan_lets_references_and_plain_settings_through(text):
     assert scan_for_secrets(text) == []
+
+
+def wrap(fragment: str) -> str:
+    return '{"mcpServers": {"kestrel-maintenance": %s}}' % fragment
+
+
+@pytest.mark.parametrize("fragment", [
+    '{"env": {"MAINT": "%s"}}' % TOKEN,
+    '{"args": ["--token", "%s"]}' % TOKEN,
+    '{"args": ["--api-key=%s"]}' % TOKEN,
+    '{"url": "https://maintenance.kestrel-housing.example/mcp?access_token=%s"}' % TOKEN,
+    '{"url": "https://maintenance.kestrel-housing.example/mcp?x=1&key=abcdef123456"}',
+    '{"headers": {"X-Kestrel": "%s"}}' % TOKEN,
+    '{"headers": {"Authorization": ["%s"]}}' % TOKEN,
+    '{"token": {"v": "%s"}}' % TOKEN,
+    '{"token": 123456789012}',
+    '{"KMT_LIVE": "%s"}' % TOKEN.upper(),
+    '{"headers": {"X-Extra": "Bea\u200brer %s"}}' % TOKEN,
+    '{"X-To\u200bken": "%s"}' % TOKEN,
+    '{"headers": {"X-Extra": "Bearer%%20%s"}}' % TOKEN,
+    '{"password": "pw123"}',
+    '{"pwd": "hunter2x"}',
+    '{"auth": "abcdef"}',
+    '{"headers": {"Authorization": "Basic dXNlcjpwYXNzd29yZA=="}}',
+    '{"headers": {"Authorization": "Token abc123def456"}}',
+    '{"headers": {"Authorization": "Bearer abcdefghijklmnop"}}',
+    '{"url": "ftp://ravi:Kx9p2mQ7@maintenance.kestrel-housing.example/"}',
+    '{"url": "postgres://ravi:Kx9p2mQ7@db.kestrel-housing.example/maint"}',
+    '{"url": "https://%s@maintenance.kestrel-housing.example/mcp"}' % TOKEN,
+    '{"X": "%s"}' % ("A1" * 20),          # 40 characters
+    '{"X": "%s"}' % ("Qz" * 20),          # 40 letters, no digit: from 40 characters on a blob is a finding
+    '{"X": "%s"}' % ("a1b2" * 8),         # 32 characters, letters and digits
+    '{"X": "%s"}' % ("ab_c-" * 7).replace("c", "1"),  # 35 characters with _ and -
+])
+def test_the_secret_scan_finds_a_credential_wherever_it_hides(fragment):
+    assert scan_for_secrets(wrap(fragment)) != []
+
+
+PLAIN = "Zk8qW3mR7xT2"  # a secret without the maintenance prefix: only the generic rules can find it
+
+
+@pytest.mark.parametrize("text", [
+    wrap('{"args": ["--token", "%s"]}' % PLAIN),
+    wrap('{"args": ["--api-key=%s"]}' % PLAIN),
+    "KESTREL_TOKEN=%s\nLOG_LEVEL=info\n" % PLAIN,
+    wrap('{"headers": {"X-Extra": "Basic %s"}}' % PLAIN),
+    wrap('{"headers": {"X-Extra": "Bearer%%20%s"}}' % PLAIN),
+    wrap('{"headers": {"X-Extra": "Ｂｅａｒｅｒ %s"}}' % PLAIN),
+    wrap('{"headers": {"X-Extra": "Bearer Zk8q" + "W3mR7xT2"}}'),
+    wrap('{"headers": {"X-Extra": "Bea\u200brer %s"}}' % PLAIN),
+    wrap('{"X-To\u200bken": "%s"}' % PLAIN),
+    wrap('{"url": "https://maintenance.kestrel-housing.example/mcp?token=%s"}' % PLAIN),
+    wrap('{"env": {"API_KEY": "%s"}}' % PLAIN),
+])
+def test_every_generic_rule_finds_a_secret_that_has_no_known_prefix(text):
+    assert scan_for_secrets(text) != []
+
+
+@pytest.mark.parametrize("fragment", [
+    '{"description": "Requires token authentication"}',
+    '{"x": "123e4567-e89b-12d3-a456-426614174000"}',
+    '{"x": "%s"}' % ("ab" * 15),          # 30 letters: below the blob size
+    '{"password": ""}',
+    '{"token": "${KESTREL_MAINTENANCE_TOKEN}"}',
+    '{"env": {"LOG_LEVEL": "info"}, "args": ["--verbose", "--port", "8080"]}',
+    '{"url": "https://maintenance.kestrel-housing.example/mcp?page=2&sort=asc"}',
+])
+def test_the_secret_scan_does_not_cry_wolf_at_plain_settings(fragment):
+    assert scan_for_secrets(wrap(fragment)) == []
+
+
+def test_the_schema_keyword_is_not_an_unexpanded_variable():
+    assert scan_for_secrets('{"$schema": "https://json.schemastore.org/mcp.json", "mcpServers": {}}') == []
+    assert scan_for_secrets('{"url": "$MAINT_HOST"}') != []
+
+
+@pytest.mark.parametrize("secret, text", [
+    (TOKEN, wrap('{"headers": {"Authorization": "Bearer %s"}}' % TOKEN)),
+    ("hunter2hunter2", wrap('{"password": "hunter2hunter2"}')),
+    ("Kx9p2mQ7", wrap('{"url": "https://ravi:Kx9p2mQ7@maintenance.kestrel-housing.example/mcp"}')),
+    ("dXNlcjpwYXNzd29yZA==", wrap('{"headers": {"Authorization": "Basic dXNlcjpwYXNzd29yZA=="}}')),
+    ("A1" * 20, wrap('{"X": "%s"}' % ("A1" * 20))),
+    ("abcdef123456", wrap('{"url": "https://h.example/mcp?key=abcdef123456"}')),
+])
+def test_a_finding_never_repeats_any_part_of_the_secret(secret, text):
+    findings = scan_for_secrets(text)
+    assert findings
+    joined = "".join(findings)
+    assert not any(secret[i:i + 4] in joined for i in range(len(secret) - 3)), joined
+
+
+@pytest.mark.parametrize("text", ["a" * 100_000, '"' * 100_000, "Bearer " * 20_000, "https://" * 10_000,
+                                  '"token' * 20_000, "$" * 100_000, "a:" * 50_000])
+def test_the_secret_scan_runs_in_linear_time(text):
+    started = time.perf_counter()
+    scan_for_secrets(text)
+    assert time.perf_counter() - started < 2.0
 
 
 # --- Live check (optional, about 1 cent): uv run pytest -m live -s labs/lab-02-tool-catalogue/starter ---

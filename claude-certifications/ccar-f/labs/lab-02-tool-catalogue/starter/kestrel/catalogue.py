@@ -42,13 +42,13 @@ OLD_ROLE_TOOLS = {role: [tool["name"] for tool in OLD_CATALOGUE] for role in ("i
 # least 3 sentences that say what the tool does, what it returns, "Use when ..." and "Do not use ...: use <other>".
 CATALOGUE: list[dict] = []
 
-# TODO step 3: each role (intake, scheduling, reporting) gets at most MAX_TOOLS_PER_ROLE tools, plus CROSS_ROLE_TOOL.
+# TODO step 4: each role (intake, scheduling, reporting) gets at most MAX_TOOLS_PER_ROLE tools, plus CROSS_ROLE_TOOL.
 ROLE_TOOLS: dict[str, list[str]] = {}
 
 
 def tools_for(role: str) -> list[dict]:
     """The tool definitions one agent receives, in its role's order. An unknown role gets nothing."""
-    raise NotImplementedError("TODO step 3: return the CATALOGUE entries listed in ROLE_TOOLS[role]")
+    raise NotImplementedError("TODO step 4: return the CATALOGUE entries listed in ROLE_TOOLS[role]")
 
 
 @dataclass(frozen=True)

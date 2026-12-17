@@ -21,7 +21,7 @@ The rules that must hold on every request:
 
 Volume: about **1,100 requests a month**. Measured on the live API (the lab was checked on 17 December 2026) with the new loop on Claude Sonnet 5.5
 (effort low): R-2001 was booked in **3 model calls for $0.017** (verification and contractor search in parallel in
-the first call); four pilot requests averaged **$0.017** and 2 to 4 calls, so about **$18 a month** at pilot volume.
+the first call); four pilot requests averaged **$0.017** and 2 to 4 calls, so about **$19 a month** at pilot volume (1,100 x $0.017).
 
 ## Options considered
 
@@ -31,11 +31,12 @@ the first call); four pilot requests averaged **$0.017** and 2 to 4 calls, so ab
   less likely, not impossible, and nothing records when it fails. It stays, as guidance: it keeps denied calls
   rare and replies sensible. It guarantees nothing.
 - *A gate in the application* (`kestrel/gate.py`), called before every tool runs. Deterministic, tested offline
-  (53 tests, adversarial ids and estimates), and it fails closed: an unknown tool or an input it cannot read is
+  (94 tests, adversarial ids, estimates and slots), and it fails closed: an unknown tool or an input it cannot read is
   denied. The denial goes back to the model as an `is_error` tool result that says what to do instead. Cost: it
   must follow every new tool, and someone must own it.
 - *An Agent SDK `PreToolUse` hook.* The same check, registered as a callback. It would hold as well, but by default
-  a hook that raises lets the call through unless the matcher sets `on_failure="block"`, and it comes with the
+  a hook that raises does not block: the call goes on to the normal permission flow, where it may still be asked
+  or denied but the guard no longer applies, unless the matcher sets `on_failure="block"`, and it comes with the
   SDK's agent harness, which this assistant does not need.
 - *A Claude Code hook.* Guards a developer's agent in a repository; the assistant is a tenant-facing chat. Out of
   scope (it is the tool for lab 6).
@@ -63,7 +64,7 @@ them as guidance only. The loop runs on the Messages API, ends on `stop_reason` 
 - Every new tool needs a line in the gate, or the gate denies it (`unknown_tool`): safe, and visible in tests.
 - The estimate is the model's own figure. The gate trusts the number it is given; a model that lowers its estimate
   after a denial is not caught here. Accepted for the pilot; the backend's quote is the next control.
-- We maintain the loop ourselves (stop reasons, caps, retries). CCDV-P lab 1 covers the retries.
+- We maintain the loop ourselves (stop reasons, caps, retries). A retry on a cut reply is a design decision of its own, not part of this ADR.
 
 ## How we will know it was wrong
 

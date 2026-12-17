@@ -2,7 +2,9 @@
 
 Suppliers send three formats: Unix seconds (1798448400), ISO 8601 with an offset
 ("2026-12-29T09:00:00+00:00") and Harlow's own code "AVL-MMDD-HHMM" (UK local time, year implied).
-The model must never see a raw value: a slot that cannot be read for certain is dropped and counted.
+The model must never see a raw value: a slot that cannot be read for certain is dropped and counted. That
+includes a slot that cannot be a bookable time: before the request arrived, or more than a year after it
+(Unix milliseconds read as seconds land a thousand years ahead).
 """
 
 import math
@@ -10,6 +12,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 AVL = re.compile(r"AVL-([0-9]{2})([0-9]{2})-([0-9]{2})([0-9]{2})")
+HORIZON = timedelta(days=366)  # a slot further away than this is not an availability, it is a unit mistake
 
 
 def _iso(moment: datetime) -> str:
@@ -47,20 +50,22 @@ def _avl(code: str, reference: datetime) -> datetime | None:
 
 
 def _parse(slot: object, reference: datetime) -> datetime | None:
+    """The slot as an aware datetime, or None. Anything the platform cannot convert is unreadable, never an error."""
     if isinstance(slot, bool):
         return None
-    if isinstance(slot, (int, float)):
-        return datetime.fromtimestamp(slot, timezone.utc) if math.isfinite(slot) and slot > 0 else None
-    if not isinstance(slot, str):
-        return None
-    text = slot.strip()
-    if text.startswith("AVL-"):
-        return _avl(text, reference)
     try:
+        if isinstance(slot, (int, float)):
+            return datetime.fromtimestamp(slot, timezone.utc) if math.isfinite(slot) and slot > 0 else None
+        if not isinstance(slot, str):
+            return None
+        text = slot.strip()
+        if text.startswith("AVL-"):
+            return _avl(text, reference)
         moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
+        # no offset: which clock? Unreadable, so dropped. astimezone raises OverflowError at the year 1 and 9999 edges.
+        return moment.astimezone(timezone.utc) if moment.tzinfo is not None else None
+    except (OverflowError, OSError, ValueError):
         return None
-    return moment if moment.tzinfo is not None else None  # no offset: which clock? Unreadable, so dropped
 
 
 def normalise_slots(slots: object, reference: datetime) -> tuple[list[str], int]:
@@ -70,7 +75,7 @@ def normalise_slots(slots: object, reference: datetime) -> tuple[list[str], int]
     kept, dropped = [], 0
     for slot in slots:
         moment = _parse(slot, reference)
-        if moment is None:
+        if moment is None or not reference <= moment <= reference + HORIZON:
             dropped += 1
         else:
             kept.append(_iso(moment))
@@ -83,6 +88,8 @@ def normalise_result(tool_name: str, payload: object, reference: datetime) -> ob
         return payload
     rewritten = []
     for contractor in payload:
+        if not isinstance(contractor, dict):  # not a contractor: nothing the model should read
+            continue
         slots, dropped = normalise_slots(contractor.get("availability"), reference)
         rewritten.append({**contractor, "availability": slots, "slots_dropped": dropped})
     return rewritten

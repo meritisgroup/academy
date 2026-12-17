@@ -21,7 +21,9 @@ all 14. This morning:
   **9 times**. Ravi's fix: a line in the system prompt ("always look them up first with `search_repairs`") and
   `tool_choice: {"type": "any"}` "so it never answers without a tool".
 - Hana, the data protection officer, asks why the maintenance system's bearer token is in the repository: it is
-  committed in `mcp/.mcp.json`, the team's MCP (Model Context Protocol) configuration for Claude Code.
+  committed in `mcp/.mcp.json`, the team's MCP (Model Context Protocol) configuration for Claude Code. (In the lab
+  the file sits in `mcp/` so that the tests can find and scan it; in a real repository Claude Code reads
+  `.mcp.json` at the **project root**, so the same file would live there.)
 
 Priya, Kestrel's head of digital, wants ADR-002 by Tuesday: **"Which tools does each agent get, how do they
 fail, and where do they come from?"**
@@ -31,7 +33,7 @@ fail, and where do they come from?"**
 ```bash
 cd claude-certifications/ccar-f
 uv sync                                                  # no uv? see the pip line in the ccar-f README (Setup)
-uv run pytest labs/lab-02-tool-catalogue/starter         # 54 passed, 62 failed: lab 1's 53 tests still pass
+uv run pytest labs/lab-02-tool-catalogue/starter         # 97 passed, 129 failed: lab 1's tests still pass
 ```
 
 ```powershell
@@ -78,7 +80,7 @@ Write `lint_catalogue(tools, roles) -> list[Finding]` (`Finding(code, subject, d
 |---|---|---|
 | `too_short` | the tool | fewer than 3 sentences of 3 words or more (the docs: "at least 3-4 sentences") |
 | `no_when_to_use` | the tool | the description lacks "Use when" **or** lacks "Do not use" |
-| `overlap` | `a/b`, sorted | the two descriptions share more than 60 % of their words (token Jaccard) |
+| `overlap` | `a/b`, sorted | the two descriptions share more than 60 % of their words (token Jaccard: words in common divided by words in either) |
 | `too_many_tools` | the role | more than `MAX_TOOLS_PER_ROLE` (5) tools, not counting `CROSS_ROLE_TOOL` (`escalate_to_human`) |
 | `unconstrained_parameter` | `tool.parameter` | a parameter whose name says url, uri, link, sql, query or path, with no `enum`, `const` or `pattern`, nested ones included |
 
@@ -86,7 +88,9 @@ A tool that is not an object, or has no description, is reported, never skipped.
 `get_data` with `count_repairs` and `list_overdue_repairs` (enums, no SQL), `fetch_url` with
 `load_policy_document` (an enum of document ids), and the pair with **`find_open_repairs_for_tenant`** and
 **`get_repair_by_reference`**, each saying when to use the other. Every tool `strict: true`, every object
-`additionalProperties: false` (strict tool use: at most 20 strict tools and 24 optional parameters per request).
+`additionalProperties: false` (strict tool use makes the model's tool inputs match the schema exactly; the
+[structured-outputs page](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) caps a request at 20 strict
+tools and 24 optional parameters, read on 17 December 2026).
 
 The trap is the next step: the descriptions were not what made the model pick wrong.
 
@@ -123,10 +127,24 @@ Then use it everywhere a tool can fail:
 - `get_repair_by_reference` normalises the reference (`" rr-30418 "` is RR-30418); unknown or malformed is
   `validation`; another tenant's repair is `permission`, with nothing of the repair in the message.
 - The gate's denials (lab 1) become structured: `unknown_tool` and `malformed_input` are `validation`,
-  `not_verified` and `other_tenant` are `permission`, `over_limit` is `business`.
+  `not_verified`, `other_tenant` and `verification_locked` are `permission`, `over_limit` is `business`.
+- **Two more rules for the gate, because verification is itself a secret to guess.** A date of birth can be tried
+  31 times in one model turn (one message can hold any number of `verify_tenant` calls). So `ConversationState`
+  counts `failed_verifications`; from the third failure on, `verify_tenant` is denied **unread** with the reason
+  `verification_locked` (category `permission`), even when the next answer would be right. The turn then ends in
+  **`escalated/verification_locked`** with one desk ticket (reason `other`), whatever the model wrote. And a
+  conversation verifies **one** tenant: `verify_tenant` for a second id is `other_tenant`.
+- Until a tenant is verified, `get_repair_by_reference` is denied as `not_verified` for **every** reference, real
+  or invented: the same answer, so nobody can enumerate which references exist. (A verified tenant can still tell
+  "not yours" from "does not exist" by the category; making both answers identical is a design choice for your ADR.)
+- An `estimate_gbp` must be above zero (a `0` estimate would walk through any limit) and the gate never raises on an
+  enormous one (`10**400` is over the limit).
 - When the turn ends while a tool's last result was a `transient` error, the outcome is
   **`escalated/tool_unavailable`**: one desk ticket (the model's, or one the application creates), and if the
-  application had to create it, the reply is `UNAVAILABLE_REPLY`, never the model's text.
+  application had to create it, the reply is `UNAVAILABLE_REPLY`, never the model's text. If the model already
+  escalated with `tool_unavailable`, there is no second ticket and its own reply stays. A later error of another
+  kind on the same tool (a malformed reference, which fails without the database) does not clear the failure: only
+  a success does.
 
 ### Step 4 — Each agent gets its role's tools; the token stays out of Git
 
@@ -135,14 +153,23 @@ definitions in that order. The assistant sends `tools_for(Config().role)`, and t
 scheduling tool called by the intake agent is `unknown_tool`. `find_open_repairs_for_tenant` joins
 `book_contractor` behind the verification gate.
 
-In `mcp/.mcp.json`, replace the token with `Bearer ${KESTREL_MAINTENANCE_TOKEN}`: Claude Code expands `${VAR}` and
-`${VAR:-default}` in `command`, `args`, `env`, `url` and `headers`. Then write `scan_for_secrets(text) ->
+In `mcp/.mcp.json`, replace the token with `Bearer ${KESTREL_MAINTENANCE_TOKEN}`: the Claude Code docs (read on
+17 December 2026) say it expands `${VAR}` and `${VAR:-default}` in `command`, `args`, `env`, `url` and `headers`, and
+that an unset variable with no default is used as the literal text, with a warning in `claude mcp list`. **Not
+verified live in this lab.** Removing the token from the file is not enough: it stays in Git history and in every
+clone, so the token must be **rotated** (replaced at the maintenance system by whoever owns it, here Ravi), and
+each developer sets the new value in their own environment. Write it in the ADR. Then write `scan_for_secrets(text) ->
 list[str]`, one finding per secret, never repeating the secret, `[]` when the text is safe. It must catch a literal
 `Bearer`/`Basic`/`Token` credential in any case or header name, a literal value under a key that says token,
-secret, password, api key or authorization, a 32-character encoded run, the same token split across `"..." +
-"..."`, JSON-escaped (`\u0042earer`), fullwidth, hidden in a `${VAR:-default}`, or in a URL (`user:pass@host`);
-`$VAR` without braces is a finding too (it is not the documented form, so it would be sent as text). Anything that
-is not a string is a finding: fail closed.
+secret, password, api key or authorization (at any depth: in a list, an object, a number), the maintenance
+token's own shape (`kmt_live_...`) in **any** field, `args` such as `["--token", "..."]` or `--api-key=...`, a query
+string (`?access_token=...`), a 32-character encoded run (40 when it has no digit), the same token split across
+`"..." + "..."`, JSON-escaped (`\u0042earer`), fullwidth, with a zero-width character inside a word, hidden in a
+`${VAR:-default}`, or in a URL (`scheme://user:pass@host`). `$VAR` without braces is a finding too (the docs
+describe only `${VAR}`; we assume it is not expanded, not verified). Anything that is not a string is a finding:
+fail closed. A finding gives the rule, the key and a length, **never any character of the secret**, and the scan is
+linear in the size of the text (a 100,000-character line must not hang it). UUIDs, `$schema` and the word
+"token" in prose are not findings.
 
 ### Step 5 — Write ADR-002
 
@@ -158,12 +185,13 @@ The same need, "each agent sees only its tools, and a failure says what to do", 
 
 - **Messages API, your own loop** (this lab). You send `tools` on every request, so per-role scoping is the list
   you pass, and errors are `tool_result` blocks with `is_error: true`. `strict: true` guarantees schema-valid
-  inputs; `tool_choice` `any`/`tool` returns 400 on Sonnet 5.5 and Opus 5.5.
+  inputs; `tool_choice` `any`/`tool` returns 400 on Sonnet 5.5, Opus 5.5 and the Fable/Mythos 5.x models (Haiku 5.5 still accepts
+  it; `auto` and `none` work everywhere).
 - **Claude Agent SDK.** Custom tools are functions in an in-process MCP server (`@tool`, `create_sdk_mcp_server`);
   Claude sees them as `mcp__<server>__<tool>`, and `allowed_tools` pre-approves them. A handler returns
   `"is_error": True` with the message you compose; an uncaught exception reaches Claude as the raw message. Tool
   search is on by default for SDK MCP tools. Not run live in this lab.
-- **Claude Managed Agents.** An agent declares `mcp_servers` (name and URL only) and a matching `mcp_toolset`,
+- **Claude Managed Agents.** An agent declares `mcp_servers` (`type: "url"`, a name and a URL, no credentials) and a matching `mcp_toolset`,
   where `default_config: {"enabled": false}` plus `configs` enables only the tools listed; credentials come from a
   vault at session creation, "keeping secrets out of reusable agent definitions". The MCP toolset defaults to
   `always_ask`. Not run live in this lab.
@@ -178,7 +206,7 @@ tools, and a team `.mcp.json` that names its token.
 ## Check
 
 ```bash
-uv run pytest labs/lab-02-tool-catalogue/starter                 # all pass (116)
+uv run pytest labs/lab-02-tool-catalogue/starter                 # all pass (226)
 uv run pytest -m live -s labs/lab-02-tool-catalogue/starter      # live: needs ANTHROPIC_API_KEY, under 1 cent
 cd labs/lab-02-tool-catalogue/starter
 uv run python -m kestrel.tool_choice --grid --all                # live: needs ANTHROPIC_API_KEY, about 5 cents
@@ -186,11 +214,14 @@ uv run python -m kestrel R-2101 --outage                         # live: needs A
 uv run python -m kestrel R-2101 R-2102 R-2103                    # live: needs ANTHROPIC_API_KEY, about 7 cents
 ```
 
+The `cd` line leaves you in `starter/`: the commands after it run from there.
+
 ```powershell
 uv run pytest labs/lab-02-tool-catalogue/starter
 uv run pytest -m live -s labs/lab-02-tool-catalogue/starter       # live, under 1 cent
 cd labs\lab-02-tool-catalogue\starter; uv run python -m kestrel.tool_choice --grid --all   # live, about 5 cents
 uv run python -m kestrel R-2101 --outage                          # live, about 3 cents
+uv run python -m kestrel R-2101 R-2102 R-2103                     # live, about 7 cents
 ```
 
 The live test prints, for the "before" (Ravi's catalogue and prompt) and "after" variants, how many of the 8
@@ -204,7 +235,7 @@ read them.
 - `get_repair_by_reference` checks ownership after the call. Move the check into the gate: what does the gate need
   to know that it does not know today?
 - Expose the repair categories as an MCP resource in a small server (the `mcp` Python package) and read it once
-  at start-up, instead of a tool the model calls.
+  at start-up, instead of a tool the model calls (`pip install mcp`, or `uv add mcp`: it is not in this lab's pins).
 - **On your own project:** list every tool your agents can call. Which ones accept a free-form URL, query or path,
   and which agents really need them?
 

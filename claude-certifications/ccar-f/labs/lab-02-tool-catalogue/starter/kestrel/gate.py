@@ -9,6 +9,7 @@
     book_contractor, nobody verified yet           not_verified       call verify_tenant first
     book_contractor, another tenant verified       other_tenant       verify this tenant first
     book_contractor, estimate above the limit      over_limit         call escalate_to_human, reason over_limit
+    book_contractor, estimate not a positive       malformed_input    a number of pounds, above zero
     anything else                                  allowed            (the tool runs)
 
 Fail closed: whatever the gate cannot read is denied, never waved through.
@@ -46,6 +47,7 @@ class ConversationState:
     """What the application, not the model, knows about this conversation."""
 
     verified: set[str] = field(default_factory=set)  # normalised tenant ids that verify_tenant returned verified for
+    failed_verifications: int = 0  # TODO step 3: count the verify_tenant calls that came back not_verified
 
 
 def normalise_tenant_id(value: object) -> str | None:
@@ -56,16 +58,26 @@ def normalise_tenant_id(value: object) -> str | None:
     return text if TENANT_ID.fullmatch(text) else None
 
 
+def _pounds(amount: float) -> str:
+    try:
+        return f"£{amount:,.2f}"
+    except OverflowError:  # an int too large for a float
+        return "that sum"
+
+
 def _deny(reason: str, message: str) -> Verdict:
     return Verdict(False, reason, message)
 
 
 class Gate:
+    # TODO step 3 (README, "Two more rules for the gate"): verification_locked after three failed verify_tenant calls,
+    # other_tenant for a second verified tenant, not_verified for get_repair_by_reference before anyone is verified,
+    # an estimate above zero, and no OverflowError on 10**400. The assistant counts the failures (and escalates).
     def __init__(self, config: Config | None = None):
         self.limit = (config or Config()).booking_limit_gbp
 
     def check(self, tool_name: str, tool_input: object, state: ConversationState) -> Verdict:
-        if tool_name not in KNOWN_TOOLS:
+        if not isinstance(tool_name, str) or tool_name not in KNOWN_TOOLS:  # a list or a dict is not even hashable
             return _deny("unknown_tool", f"There is no tool called {tool_name!r}. Use one of: {', '.join(sorted(KNOWN_TOOLS))}.")
         if not isinstance(tool_input, dict):
             return _deny("malformed_input", f"The input of {tool_name} must be an object with its fields.")
@@ -78,8 +90,10 @@ class Gate:
             return Verdict(True, "allowed")
 
         estimate = tool_input.get("estimate_gbp")
-        if isinstance(estimate, bool) or not isinstance(estimate, (int, float)) or not math.isfinite(estimate) or estimate < 0:
-            return _deny("malformed_input", "estimate_gbp must be a number of pounds, for example 2400, not text.")
+        # isfinite(10**400) itself raises OverflowError, so only floats are asked; a job costs more than nothing.
+        if (isinstance(estimate, bool) or not isinstance(estimate, (int, float))
+                or (isinstance(estimate, float) and not math.isfinite(estimate)) or estimate <= 0):
+            return _deny("malformed_input", "estimate_gbp must be a number of pounds above zero, for example 2400, not text.")
         tenant_id = normalise_tenant_id(tool_input["tenant_id"])
         if not state.verified:
             return _deny("not_verified", "Not booked: call verify_tenant for this tenant first. If verification fails, "
@@ -88,6 +102,6 @@ class Gate:
             return _deny("other_tenant", f"Not booked: {tenant_id} has not been verified in this conversation. "
                          "Only the verified tenant's home can be booked.")
         if estimate > self.limit:
-            return _deny("over_limit", f"Not booked: £{estimate:,.2f} is above the £{self.limit:,.0f} limit for the "
+            return _deny("over_limit", f"Not booked: {_pounds(estimate)} is above the £{self.limit:,.0f} limit for the "
                          "assistant. Call escalate_to_human with reason over_limit; the repairs desk approves it.")
         return Verdict(True, "allowed")
