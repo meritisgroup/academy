@@ -18,13 +18,17 @@
     429, error_code ramp_limit_exceeded                               retry    request        ramp_limit_retry
     429, any other                                                    retry    request        rate_limit_retry
     an error event after a 200, or a stream that drops                retry    request        stream_error_retry
+    a timeout or a connection error (SDK retries are off)             retry    request        connection_error_retry
     500 and above                                                     retry    request        server_error_retry
     any other 4xx                                                     fail     request        request_invalid
     anything else                                                     fail     request        unknown_error
 
 A halt is never retried: a spend cap keeps failing until the month ends or a person raises it. Retries are ours,
-bounded by `Config.max_retries`, waiting `retry-after` when the response has one; the SDK's own retries are off, so
-a spend-cap 429 costs one HTTP call, not three. The SDK never retries an error inside a stream.
+bounded by `Config.max_retries`, waiting `retry-after` when the response has one (a value that is not a finite,
+non-negative number is ignored); the SDK's own retries are off, so a spend-cap 429 costs one HTTP call, not three,
+and the timeouts and connection errors it would have retried are ours to retry. The SDK never retries an error
+inside a stream. Divergence from the SDK's policy: it also honours `x-should-retry`, `retry-after-ms`, an HTTP-date
+`retry-after`, and retries 408 and 409; this policy does not (408 and 409 are `request_invalid`).
 """
 
 import copy
@@ -55,7 +59,12 @@ class Route:
 
 
 def _hours(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value) and value >= 0
+    except OverflowError:  # an integer too large for a float
+        return False
 
 
 def route(job: object, config: Config | None = None) -> Route:
@@ -70,10 +79,17 @@ def route(job: object, config: Config | None = None) -> Route:
         return Route(name, "messages_api", GENERAL_ORG, 0, ["deadline_unknown"])
     if deadline < config.batch_min_deadline_hours:
         return Route(name, "messages_api", GENERAL_ORG, 0, ["deadline_needs_realtime"])
+    reasons = ["deadline_allows_batch"]
     requests = job.get("requests")
-    count = requests if _hours(requests) and float(requests).is_integer() else 1
+    if "requests" not in job:
+        count = 1
+    elif isinstance(requests, int) and not isinstance(requests, bool) and requests >= 1:
+        count = requests
+    else:
+        count = 1  # a count that is present but garbled: one batch is a guess, so say so
+        reasons.append("requests_unknown")
     batches = max(1, math.ceil(count / config.batch_max_requests))
-    return Route(name, "message_batches", GENERAL_ORG, batches, ["deadline_allows_batch"])
+    return Route(name, "message_batches", GENERAL_ORG, batches, reasons)
 
 
 def check_route(surface: object, organization: object) -> list[str]:
@@ -118,6 +134,8 @@ def _message(error: anthropic.APIStatusError) -> str:
 def classify_error(error: object) -> ErrorAction:
     if isinstance(error, httpx2.TransportError):  # the connection dropped in mid-stream
         return ErrorAction("retry", "request", "stream_error_retry")
+    if isinstance(error, anthropic.APIConnectionError):  # includes APITimeoutError: the SDK would have retried it
+        return ErrorAction("retry", "request", "connection_error_retry")
     if not isinstance(error, anthropic.APIStatusError):
         return ErrorAction("fail", "request", "unknown_error")
     status, code = error.status_code, _error_code(error)
@@ -158,6 +176,8 @@ class Traffic:
         try:
             seconds = float(header)
         except (TypeError, ValueError):
+            seconds = math.nan
+        if not math.isfinite(seconds) or seconds < 0:  # nan would crash time.sleep inside the except block
             seconds = self.config.retry_base_seconds * 2 ** (attempt - 1)
         return min(max(seconds, 0.0), self.config.retry_max_seconds)
 

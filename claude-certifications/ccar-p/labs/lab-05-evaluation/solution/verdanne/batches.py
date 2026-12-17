@@ -3,6 +3,7 @@
     result (batch processing docs, checked 2026-12-17)   billed   what we do                        reason
     --------------------------------------------------   ------   -------------------------------   ---------------------
     succeeded                                            yes      keep, never resubmit              succeeded
+    succeeded but cut (max_tokens), refused, or no text  yes      report: resubmitting repeats it   unusable:<why>
     errored, invalid_request_error                       no       report: the same request fails    fix_request
     errored, any other error                             no       resubmit                          resubmit:errored
     expired (not processed within 24 h)                  no       resubmit                          resubmit:expired
@@ -30,6 +31,7 @@ from .router import route
 
 CUSTOM_ID = re.compile(r"[a-zA-Z0-9_-]{1,64}")
 NOT_BATCHABLE = ("stream", "speed", "fallbacks")  # parameters the Batches API does not support
+BATCH_MAX_BYTES = 256 * 1024 * 1024  # "up to 100,000 requests or 256 MB, whichever comes first"
 
 SCREEN_SYSTEM = """You screen published abstracts for the Verdanne Safety Desk. Decide whether the abstract reports
 an adverse event in a patient or a volunteer exposed to the product named. Answer only from the abstract."""
@@ -78,15 +80,21 @@ def build_batch(job: dict, items: list, config: Config | None = None) -> list[di
         for name in NOT_BATCHABLE:
             if name in params:
                 raise ValueError(f"param_not_batchable:{name}")
+        max_tokens = params.get("max_tokens")  # "max_tokens: 0 is not supported inside a batch"
+        if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens < 1:
+            raise ValueError(f"max_tokens_invalid:{custom_id}")
         check_request(params)  # no prefill (lab 2): the batch would only report it when it ends
         seen.add(custom_id)
         batch.append({"custom_id": custom_id, "params": copy.deepcopy(params)})
+    if len(json.dumps(batch, ensure_ascii=False).encode("utf-8")) > BATCH_MAX_BYTES:
+        raise ValueError(f"batch_too_large:bytes > {BATCH_MAX_BYTES}")
     return batch
 
 
 @dataclass
 class Joined:
     succeeded: dict[str, dict] = field(default_factory=dict)  # custom_id -> message
+    unusable: dict[str, dict] = field(default_factory=dict)  # custom_id -> message that succeeded but holds no answer
     resubmit: list[dict] = field(default_factory=list)  # the original requests, in the order they were sent
     reasons: dict[str, str] = field(default_factory=dict)  # custom_id -> reason (table above)
     notes: list[str] = field(default_factory=list)  # duplicate_result:<id>, unparsable_line:<n>
@@ -105,7 +113,16 @@ def _outcome(result: object) -> str:
         return "resubmit:unknown"
     kind = result.get("type")
     if kind == "succeeded":
-        return "succeeded" if isinstance(result.get("message"), dict) else "resubmit:unknown"
+        message = result.get("message")
+        if not isinstance(message, dict):
+            return "resubmit:unknown"
+        stop = message.get("stop_reason")
+        if stop not in (None, "end_turn"):  # max_tokens: cut JSON; refusal: no answer. Both are billed.
+            return f"unusable:{stop}"
+        content = message.get("content")
+        has_text = isinstance(content, list) and any(isinstance(block, dict) and block.get("type") == "text"
+                                                     for block in content)
+        return "succeeded" if has_text else "unusable:no_answer"
     if kind == "errored":
         error = result.get("error")
         inner = error.get("error") if isinstance(error, dict) else None
@@ -119,6 +136,8 @@ def _outcome(result: object) -> str:
 
 
 def join_results(requests: list[dict], results: object) -> Joined:
+    if not isinstance(requests, (list, tuple)):
+        raise ValueError("requests_invalid: a list of the requests that were sent")
     sent = {}
     for request in requests:
         custom_id = request.get("custom_id") if isinstance(request, dict) else None
@@ -147,6 +166,9 @@ def join_results(requests: list[dict], results: object) -> Joined:
         joined.reasons[custom_id] = outcome
         if outcome == "succeeded":
             joined.succeeded[custom_id] = record["result"]["message"]
+            joined.unusable.pop(custom_id, None)
+        elif outcome.startswith("unusable:"):
+            joined.unusable[custom_id] = record["result"]["message"]
     for custom_id in sent:
         joined.reasons.setdefault(custom_id, "resubmit:missing")
     joined.resubmit = [sent[custom_id] for custom_id in sent if joined.reasons[custom_id].startswith("resubmit:")]

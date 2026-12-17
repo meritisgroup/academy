@@ -13,11 +13,12 @@ import os
 import anthropic
 import httpx2
 import pytest
-from fakes import (FakeAPI, bad_request, org_spend_limit, overloaded, rate_limit, streamed, tier_spend_cap,
-                   workspace_spend_limit)
+from fakes import (FakeAPI, bad_request, limit_error, org_spend_limit, overloaded, rate_limit, streamed, timeout,
+                   tier_spend_cap, workspace_spend_limit)
 
 from verdanne import data
-from verdanne.batches import build_batch, join_results, screening_params, verdict
+from verdanne import batches
+from verdanne.batches import build_batch, join_results, screening_params, submit_and_join, verdict
 from verdanne.capacity import (RequestShape, binding_limit, burst_requests_per_minute, cache_hit_rate,
                                effective_limits, recommended_limits, required_rates, shape_from)
 from verdanne.config import Config
@@ -502,6 +503,249 @@ def test_the_retry_after_header_is_capped():
     sender, waits = traffic(pv_intake=api)
     sender.send("pv-intake", REQUEST)
     assert waits == [QUICK.retry_max_seconds]
+
+
+# --- Review additions ---
+
+
+@pytest.mark.parametrize("failure", [timeout, lambda: httpx2.ConnectError("refused"),
+                                     lambda: httpx2.RemoteProtocolError("peer closed")], ids=["timeout", "connect", "protocol"])
+def test_a_timeout_or_a_connection_error_is_retried_once_the_sdk_retries_are_off(failure):
+    api = FakeAPI([failure(), streamed()])
+    sender, waits = traffic(pv_intake=api)
+    assert sender.send("pv-intake", REQUEST).stop_reason == "end_turn"
+    assert api.calls == 2 and sender.events[0]["reason"] == "connection_error_retry" and len(waits) == 1
+
+
+def test_a_connection_that_never_comes_back_stops_at_max_retries():
+    api = FakeAPI(then=timeout())
+    sender, waits = traffic(pv_intake=api)
+    with pytest.raises(anthropic.APIConnectionError):
+        sender.send("pv-intake", REQUEST)
+    assert api.calls == 1 + QUICK.max_retries
+
+
+@pytest.mark.parametrize("header", ["nan", "inf", "-5", "soon", ""], ids=repr)
+def test_a_retry_after_that_is_not_a_usable_number_falls_back_to_the_backoff(header):
+    api = FakeAPI([rate_limit(header), streamed()])
+    sender, waits = traffic(pv_intake=api)
+    sender.send("pv-intake", REQUEST)
+    assert waits == [0.0] and api.calls == 2  # retry_base_seconds is 0 in QUICK
+
+
+def test_without_a_retry_after_the_wait_doubles():
+    no_header = limit_error(429, "rate_limit_error", "slow down")
+    api = FakeAPI([no_header, no_header, streamed()])
+    waits = []
+    sender = Traffic({"pv-intake": api.client()}, {"pv-intake": "verdanne-phi"}, Config(retry_base_seconds=0.5),
+                     sleep=waits.append)
+    sender.send("pv-intake", REQUEST)
+    assert waits == [0.5, 1.0]
+
+
+def test_a_429_with_the_workspace_words_but_no_spend_code_is_retried_not_halted():
+    response = limit_error(429, "rate_limit_error", "You have reached your specified workspace API usage limits",
+                           headers={"retry-after": "3"})
+    action = classify_error(status_error(response))
+    assert (action.action, action.reason) == ("retry", "rate_limit_retry")
+
+
+def test_a_400_carrying_the_spend_cap_code_is_a_bad_request_not_a_halt():
+    response = limit_error(400, "invalid_request_error", "max_tokens is too large", "enforced_spend_limit_reached")
+    assert classify_error(status_error(response)).reason == "request_invalid"
+
+
+@pytest.mark.parametrize("status", [500, 502, 503, 529, 599])
+def test_every_server_status_is_retried_including_a_plain_500(status):
+    response = limit_error(status, "api_error", "Internal server error")
+    assert classify_error(status_error(response)).reason == "server_error_retry"
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404, 413, 422, 499])
+def test_every_other_client_status_fails(status):
+    response = limit_error(status, "invalid_request_error", "no")
+    assert classify_error(status_error(response)).reason == "request_invalid"
+
+
+def test_the_halt_names_the_organisation_or_the_workspace():
+    org_api, ws_api = FakeAPI([tier_spend_cap()]), FakeAPI([workspace_spend_limit()])
+    sender, _ = traffic(pv_intake=org_api, lit_screening=ws_api)
+    with pytest.raises(Halted) as organisation:
+        sender.send("pv-intake", REQUEST)
+    assert (organisation.value.scope, organisation.value.name) == ("organization", "verdanne-phi")
+    with pytest.raises(Halted) as workspace:
+        sender.send("lit-screening", REQUEST)
+    assert (workspace.value.scope, workspace.value.name) == ("workspace", "lit-screening")
+
+
+def test_a_phi_job_with_a_garbled_deadline_says_so_and_stays_in_the_phi_organisation():
+    decision = route({"id": "x", "data_class": "phi", "deadline_hours": "soon"})
+    assert (decision.organization, decision.reasons) == ("verdanne-phi", ["phi_not_batchable", "deadline_unknown"])
+
+
+@pytest.mark.parametrize("requests_", ["250000", 0, -5, 2.5, True, None, float("nan")], ids=repr)
+def test_a_garbled_request_count_is_flagged_not_silently_one_batch(requests_):
+    decision = route({"id": "x", "data_class": "public", "deadline_hours": 48, "requests": requests_})
+    assert "requests_unknown" in decision.reasons and decision.surface == "message_batches"
+
+
+def test_an_absurd_deadline_does_not_crash_the_router():
+    assert route({"id": "x", "data_class": "public", "deadline_hours": 10 ** 400}).reasons == ["deadline_unknown"]
+
+
+def test_the_cold_burst_worst_case_writes_the_prefix_once_per_parallel_first_request():
+    # 3,901 holds only if each workspace's first answer starts before the other requests are sent: a cache entry
+    # is available after the first response begins. Fifteen parallel first requests each pay the write.
+    best = required_rates(DAY, shape())
+    worst = required_rates(DAY, shape(), parallel_writes=15)
+    assert best.itpm == 3901 and worst.itpm == 15 * (2251 + 110) == 35415
+    assert worst.cache_read_tpm == 0
+    assert required_rates(DAY, shape(), parallel_writes=99).itpm == worst.itpm, "never more writes than requests"
+    assert required_rates(DAY, shape(), workspaces=3).itpm == 15 * 110 + 3 * 2251
+
+
+@pytest.mark.parametrize("workspaces", [0, -1, True, 1.5, "1", None], ids=repr)
+def test_a_garbled_workspace_count_is_refused(workspaces):
+    with pytest.raises(ValueError, match="workspaces_invalid"):
+        required_rates(DAY, shape(), workspaces)
+    with pytest.raises(ValueError, match="rate_invalid"):
+        cache_hit_rate(1.0, workspaces)
+
+
+@pytest.mark.parametrize("writes", [0, -1, True, 1.5, "1"], ids=repr)
+def test_a_garbled_parallel_writes_is_refused(writes):
+    with pytest.raises(ValueError, match="parallel_writes_invalid"):
+        required_rates(DAY, shape(), parallel_writes=writes)
+
+
+@pytest.mark.parametrize("rate", [-1, None, "1", True, math.nan, math.inf], ids=repr)
+def test_a_garbled_arrival_rate_is_refused(rate):
+    with pytest.raises(ValueError, match="rate_invalid"):
+        cache_hit_rate(rate, 1)
+
+
+@pytest.mark.parametrize("bad", [1.0, 1.5, -0.1, math.nan, math.inf, "0.3", None], ids=repr)
+def test_a_headroom_target_that_cannot_be_met_is_refused(bad):
+    with pytest.raises(ValueError, match="headroom_invalid"):
+        recommended_limits(required_rates(DAY, shape()), Config(headroom_target=bad))
+
+
+def test_the_burst_minute_is_not_rounded_the_wrong_way_on_a_huge_profile():
+    with pytest.raises(ValueError, match="profile_invalid"):
+        burst_requests_per_minute({"reports": 1e308, "window_hours": 1e-300})
+
+
+# batches
+
+
+def test_exactly_the_maximum_number_of_requests_is_accepted():
+    params = screening_items(1)[0][1]
+    assert len(build_batch(BATCH["job"], [(f"lit-{index}", params) for index in range(3)],
+                           Config(batch_max_requests=3))) == 3
+
+
+@pytest.mark.parametrize("params", [None, "x", [], 7], ids=repr)
+def test_a_request_without_params_is_refused(params):
+    with pytest.raises(ValueError, match="params_invalid:lit-1"):
+        build_batch(BATCH["job"], [("lit-1", params)])
+
+
+@pytest.mark.parametrize("max_tokens", [0, -1, True, None, "512", 1.5], ids=repr)
+def test_a_max_tokens_the_batch_would_reject_is_refused_now(max_tokens):
+    params = {**screening_items(1)[0][1], "max_tokens": max_tokens}
+    with pytest.raises(ValueError, match="max_tokens_invalid:lit-1"):
+        build_batch(BATCH["job"], [("lit-1", params)])
+
+
+def test_a_batch_over_the_size_limit_is_refused(monkeypatch):
+    monkeypatch.setattr(batches, "BATCH_MAX_BYTES", 500)
+    with pytest.raises(ValueError, match="batch_too_large:bytes"):
+        build_batch(BATCH["job"], screening_items(2))
+
+
+def test_the_size_limit_is_256_megabytes():
+    assert batches.BATCH_MAX_BYTES == 256 * 1024 * 1024
+
+
+@pytest.mark.parametrize("requests_", ["x", None, {"params": {}}, [None], [{"params": {}}], [{"custom_id": 7}]], ids=repr)
+def test_a_join_over_requests_nobody_could_have_sent_is_refused(requests_):
+    with pytest.raises(ValueError):
+        join_results(requests_, [])
+
+
+def test_the_same_custom_id_twice_in_the_requests_is_refused():
+    with pytest.raises(ValueError, match="requests_invalid"):
+        join_results([{"custom_id": "a"}, {"custom_id": "a"}], [])
+
+
+def test_a_result_line_with_no_custom_id_is_noted_not_filed_under_none():
+    joined = join_results([{"custom_id": "a", "params": {}}], [{"result": {"type": "canceled"}}])
+    assert joined.notes == ["unparsable_line:1"] and None not in joined.reasons and joined.reasons == {"a": "resubmit:missing"}
+
+
+@pytest.mark.parametrize("text", ['{"relevant": "false", "reason": "-"}', '{"relevant": 0, "reason": "-"}',
+                                  '{"relevant": null}', "[true]", "not json"], ids=repr)
+def test_a_verdict_needs_a_real_boolean(text):
+    assert verdict({"content": [{"type": "text", "text": text}]}) is None
+
+
+@pytest.mark.parametrize("stop_reason, reason", [("max_tokens", "unusable:max_tokens"), ("refusal", "unusable:refusal")])
+def test_a_succeeded_result_that_is_cut_or_refused_is_reported_not_lost(stop_reason, reason):
+    cut = {"type": "succeeded", "message": {"stop_reason": stop_reason,
+                                            "content": [{"type": "text", "text": '{"relevant": tr'}]}}
+    requests = [{"custom_id": "a", "params": {}}, {"custom_id": "b", "params": {}}]
+    joined = join_results(requests, [{"custom_id": "a", "result": cut}, line("b", "succeeded", **SUCCESS)])
+    assert joined.reasons == {"a": reason, "b": "succeeded"}
+    assert list(joined.succeeded) == ["b"] and list(joined.unusable) == ["a"] and joined.resubmit == []
+
+
+def test_a_succeeded_result_with_no_text_is_unusable():
+    empty = {"type": "succeeded", "message": {"stop_reason": "end_turn", "content": []}}
+    joined = join_results([{"custom_id": "a", "params": {}}], [{"custom_id": "a", "result": empty}])
+    assert joined.reasons == {"a": "unusable:no_answer"} and joined.succeeded == {}
+
+
+def batch_api(statuses: list[str], result_lines: list[dict]) -> tuple[anthropic.Anthropic, list[str]]:
+    seen, remaining = [], list(statuses)
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(f"{request.method} {request.url.path}")
+        if request.url.path.endswith("/results"):
+            body = "\n".join(json.dumps(item) for item in result_lines)
+            return httpx2.Response(200, content=body.encode(), headers={"content-type": "application/binary"})
+        status = remaining.pop(0) if len(remaining) > 1 else remaining[0]
+        return httpx2.Response(200, json={
+            "id": "msgbatch_fake", "type": "message_batch", "processing_status": status,
+            "request_counts": {"processing": 0, "succeeded": 1, "errored": 0, "canceled": 0, "expired": 0},
+            "created_at": "2026-12-17T10:00:00Z", "expires_at": "2026-12-18T10:00:00Z", "ended_at": None,
+            "archive_at": None, "cancel_initiated_at": None,
+            "results_url": "https://api.anthropic.com/v1/messages/batches/msgbatch_fake/results" if status == "ended" else None})
+
+    client = anthropic.Anthropic(api_key="k", http_client=anthropic.DefaultHttpxClient(
+        transport=httpx2.MockTransport(handler)))
+    return client, seen
+
+
+def test_submit_and_join_polls_until_the_batch_ends_then_joins_by_custom_id():
+    message = {"id": "m", "type": "message", "role": "assistant", "model": "claude-haiku-5-5", "stop_reason": "end_turn",
+               "stop_sequence": None, "content": [{"type": "text", "text": '{"relevant": true, "reason": "r"}'}],
+               "usage": {"input_tokens": 1, "output_tokens": 1}}
+    results = [{"custom_id": "LIT-2026-041", "result": {"type": "succeeded", "message": message}}]
+    client, seen = batch_api(["in_progress", "in_progress", "ended"], results)
+    batch = build_batch(BATCH["job"], screening_items(2))
+    batch_id, joined, seconds = submit_and_join(client, batch, poll_seconds=0)
+    assert batch_id == "msgbatch_fake" and seconds >= 0
+    assert seen[0] == "POST /v1/messages/batches" and seen.count("GET /v1/messages/batches/msgbatch_fake") == 3  # two polls, then the SDK looks up results_url
+    assert seen[-1].endswith("/results")
+    assert joined.reasons == {"LIT-2026-041": "succeeded", "LIT-2026-057": "resubmit:missing"}
+    assert verdict(joined.succeeded["LIT-2026-041"]) == {"relevant": True, "reason": "r"}
+
+
+def test_submit_and_join_gives_up_after_the_timeout():
+    client, seen = batch_api(["in_progress"], [])
+    with pytest.raises(TimeoutError, match="msgbatch_fake"):
+        submit_and_join(client, build_batch(BATCH["job"], screening_items(1)), poll_seconds=0, timeout_seconds=0)
+    assert not any(path.endswith("/results") for path in seen)
 
 
 # --- Live check (optional, about $0.0001, 1 to 5 minutes): uv run pytest -m live labs/lab-04-capacity/starter ---

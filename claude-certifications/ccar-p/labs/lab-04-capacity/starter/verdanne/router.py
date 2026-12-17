@@ -33,7 +33,8 @@ class Route:
 
 
 def route(job: object, config: Config | None = None) -> Route:
-    """messages_api or message_batches, and the organisation, from the job's data class and deadline."""
+    """messages_api or message_batches, and the organisation, from the job's data class and deadline. A
+    `requests` count that is present but not a positive integer adds `requests_unknown`."""
     raise NotImplementedError("TODO lab 4 step 2: PHI is never batched; only what may wait 24 h is")
 
 
@@ -77,7 +78,9 @@ def _message(error: anthropic.APIStatusError) -> str:
 
 
 def classify_error(error: object) -> ErrorAction:
-    """halt, retry or fail, with its scope and reason (README, step 4)."""
+    """halt, retry or fail, with its scope and reason (README, step 4). A timeout or a connection error
+    (`anthropic.APIConnectionError`, which includes `APITimeoutError`) is a retry, `connection_error_retry`:
+    the SDK's own retries are off in `Traffic`."""
     raise NotImplementedError("TODO lab 4 step 4: a spend cap is a 429 too; read the error code")
 
 
@@ -103,6 +106,8 @@ class Traffic:
         try:
             seconds = float(header)
         except (TypeError, ValueError):
+            seconds = math.nan
+        if not math.isfinite(seconds) or seconds < 0:  # nan would crash time.sleep inside the except block
             seconds = self.config.retry_base_seconds * 2 ** (attempt - 1)
         return min(max(seconds, 0.0), self.config.retry_max_seconds)
 

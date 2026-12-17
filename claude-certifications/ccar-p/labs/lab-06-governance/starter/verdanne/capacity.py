@@ -12,8 +12,11 @@
     a limit missing, zero or garbled: utilisation infinite, so it binds (fail closed)
 
 Cache writes at the burst minute: each workspace that sends the prefix builds its own cache entry (caches are
-isolated per workspace on the Claude API), so a cold burst writes the prefix once per workspace and reads it for
-every other request. Between requests the entry lives `cache_ttl_minutes`, refreshed on each read: with requests
+isolated per workspace on the Claude API), so a burst writes the prefix once per workspace and reads it for
+every other request. That is the best case, and it assumes each workspace's first request has started to answer
+before its others are sent: "a cache entry only becomes available after the first response starts" (prompt caching
+docs). Requests sent in parallel while the cache is cold each write the prefix: `parallel_writes` sets that worst
+case (up to one write per request, which is the uncached ITPM figure). Between requests the entry lives `cache_ttl_minutes`, refreshed on each read: with requests
 arriving at random (a Poisson process), the share that finds the entry warm is 1 - exp(-rate x ttl / workspaces).
 """
 
@@ -72,19 +75,28 @@ def burst_requests_per_minute(profile: dict) -> int:
     reports, hours, factor = profile.get("reports"), profile.get("window_hours"), profile.get("burst_factor", 1)
     if not (_count(reports) and _count(hours) and hours > 0 and _count(factor) and factor >= 1):
         raise ValueError("profile_invalid: reports, window_hours > 0 and burst_factor >= 1 are required")
-    return math.ceil(round(reports / (hours * 60) * factor, 9))
+    try:
+        return math.ceil(round(reports / (hours * 60) * factor, 9))
+    except OverflowError as error:
+        raise ValueError("profile_invalid: the rate is not a finite number") from error
 
 
-def required_rates(profile: dict, shape: RequestShape, workspaces: int = 1, config: Config | None = None) -> Rates:
+def required_rates(profile: dict, shape: RequestShape, workspaces: int = 1, config: Config | None = None,
+                   parallel_writes: int | None = None) -> Rates:
     """What the burst minute asks of the API, for one model. `workspaces`: how many workspaces send this same
-    prefix (each writes its own cache entry)."""
+    prefix (each writes its own cache entry). `parallel_writes`: how many requests write the prefix in that
+    minute; the default is `workspaces` (each first request answers before the others are sent), the worst case
+    is every request of a cold, concurrent burst."""
     if not isinstance(shape, RequestShape):
         raise ValueError("shape_invalid: build it with shape_from")
     if isinstance(workspaces, bool) or not isinstance(workspaces, int) or workspaces < 1:
         raise ValueError("workspaces_invalid: at least one workspace sends the traffic")
+    if parallel_writes is not None and (isinstance(parallel_writes, bool) or not isinstance(parallel_writes, int)
+                                        or parallel_writes < 1):
+        raise ValueError("parallel_writes_invalid: at least one request writes the prefix")
     requests = burst_requests_per_minute(profile)
     if shape.cached:
-        writes = min(requests, workspaces)  # a cold burst: one write per workspace, then reads
+        writes = min(requests, workspaces if parallel_writes is None else max(workspaces, parallel_writes))
         itpm = requests * shape.uncached_input_tokens + writes * shape.cached_prefix_tokens
         cache_reads = (requests - writes) * shape.cached_prefix_tokens  # not counted against ITPM
     else:
@@ -124,7 +136,10 @@ def binding_limit(rates: Rates, limits: object) -> Binding:
 def recommended_limits(rates: Rates, config: Config | None = None) -> dict[str, int]:
     """The workspace limits that leave `headroom_target` spare at the burst minute."""
     config = config or Config()
-    share = 1 - config.headroom_target
+    target = config.headroom_target
+    if isinstance(target, bool) or not isinstance(target, (int, float)) or not 0 <= target < 1:
+        raise ValueError("headroom_invalid: headroom_target must be a number from 0 up to, not including, 1")
+    share = 1 - target
     return {name: math.ceil(round(getattr(rates, name) / share, 9)) for name in LIMITERS}
 
 

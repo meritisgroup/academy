@@ -61,9 +61,13 @@ def burst_requests_per_minute(profile: dict) -> int:
     raise NotImplementedError("TODO lab 4 step 1: the busiest minute, not the average one")
 
 
-def required_rates(profile: dict, shape: RequestShape, workspaces: int = 1, config: Config | None = None) -> Rates:
+def required_rates(profile: dict, shape: RequestShape, workspaces: int = 1, config: Config | None = None,
+                   parallel_writes: int | None = None) -> Rates:
     """What the burst minute asks of the API, for one model. `workspaces`: how many workspaces send this same
-    prefix (each writes its own cache entry). ValueError: shape_invalid, workspaces_invalid."""
+    prefix (each writes its own cache entry). `parallel_writes`: how many requests write the prefix in that
+    minute; the default is `workspaces` (each first request answers before the others are sent), the worst case
+    is every request of a cold, concurrent burst. ValueError: shape_invalid, workspaces_invalid,
+    parallel_writes_invalid."""
     raise NotImplementedError("TODO lab 4 step 1: count each limiter as the rate limits page counts it")
 
 

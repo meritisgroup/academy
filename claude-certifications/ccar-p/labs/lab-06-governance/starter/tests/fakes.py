@@ -140,6 +140,10 @@ def message(
     return build
 
 
+class RunawayCalls(BaseException):
+    """Not an Exception on purpose: the code under test must not be able to swallow it with `except Exception`."""
+
+
 class FakeAPI:
     """Answers each HTTP call with the next step of `script`; once it is empty, with `then`."""
 
@@ -154,9 +158,9 @@ class FakeAPI:
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
         self.requests.append(body)
-        if self.calls > self.MAX_CALLS:  # stops a runaway loop instead of hanging the test run
+        if self.calls > self.MAX_CALLS:  # a runaway retry loop fails the test instead of hanging the run
             self.unexpected += 1
-            return error(400, "invalid_request_error")
+            raise RunawayCalls(f"more than {self.MAX_CALLS} calls: a retry or turn bound is missing")
         if self.script:
             step = self.script.pop(0)
         elif self.then is not None:

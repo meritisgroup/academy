@@ -107,12 +107,16 @@ Work in `starter/`. Run the tests after each step.
 `ValueError` `shape_invalid`. `burst_requests_per_minute(profile)` is reports / (window_hours × 60) ×
 `burst_factor`, rounded up (`profile_invalid` when it cannot be computed).
 
-`required_rates(profile, shape, workspaces=1) -> Rates` (`rpm`, `itpm`, `otpm`, `cache_read_tpm`) at the burst
+`required_rates(profile, shape, workspaces=1, config=None, parallel_writes=None) -> Rates` (`rpm`, `itpm`, `otpm`, `cache_read_tpm`) at the burst
 minute:
 
-- a cached shape writes its prefix **once per workspace** (a cold burst; each workspace builds its own cache) and
-  reads it for every other request: ITPM = requests × uncached + writes × prefix, and the reads go to
+- a cached shape writes its prefix **once per workspace** (each workspace builds its own cache; this is the best
+  case: it holds when each workspace's first request has started to answer before its others are sent, because "a
+  cache entry only becomes available after the first response starts") and reads it for every other request: ITPM = requests × uncached + writes × prefix, and the reads go to
   `cache_read_tpm`, **not** to ITPM;
+- `parallel_writes` sets how many requests write the prefix in the minute (default: `workspaces`; at most the
+  number of requests; `parallel_writes_invalid` below 1 or for a non-integer). A cold burst of 15 parallel first
+  requests writes 15 times: 15 × (2,251 + 110) = 35,415 ITPM, written tokens that ITPM does count;
 - a shape that is not cached counts its whole prefix in every request;
 - OTPM = requests × `expected_output_tokens`, **never** `max_tokens`.
 
@@ -127,7 +131,10 @@ the share of requests that arrive less than one cache lifetime after the previou
 
 **The trap:** Hamid's sheet. Counted that way, the burst needs 35,415 input tokens and 15,360 output tokens a
 minute, and a higher tier looks like the answer. Counted as documented, it needs 3,901 and 1,500, and the limit
-that answered 429 was the 10 requests a minute set on `pv-intake`.
+that answered 429 was the 10 requests a minute set on `pv-intake`. The 3,901 is the warm minute. The first minute
+of a cold start, with every request in flight before the first answer, can write the prefix once per request: the
+same 35,415 for a different reason. State which one your limits assume, and warm the cache (one request, wait for
+its first token) before a planned burst.
 
 ### Step 2 — Real time or batch
 
@@ -137,6 +144,7 @@ that answered 429 was the 10 requests a minute set on `pv-intake`.
 |---|---|---|---|
 | PHI, or a data class that is not exactly `public` or `pseudonymised` after normalisation | `messages_api` | `verdanne-phi` | `phi_not_batchable` (and `deadline_unknown` if its deadline is unreadable) |
 | deadline missing, not a number, negative, infinite | `messages_api` | `verdanne-general` | `deadline_unknown` |
+| a batch job whose `requests` is present but not a positive integer | `message_batches` (one batch) | `verdanne-general` | `deadline_allows_batch`, `requests_unknown` |
 | deadline < `Config.batch_min_deadline_hours` (24) | `messages_api` | `verdanne-general` | `deadline_needs_realtime` |
 | otherwise | `message_batches` | `verdanne-general` | `deadline_allows_batch`, `batches` = requests / 100,000 rounded up |
 
@@ -153,11 +161,11 @@ batchable. And 10 hours is less than the 24 a batch may take.
 `{"custom_id", "params"}` requests, refusing with `ValueError` before anything is sent: a job `route` does not send
 to `message_batches` (its first reason, e.g. `phi_not_batchable`), `batch_empty`, `batch_too_large` (over
 `Config.batch_max_requests`), `custom_id_invalid:<id>` (not 1 to 64 ASCII letters, digits, `-` or `_`),
-`custom_id_duplicate:<id>`, `param_not_batchable:<name>` (`stream`, `speed`, `fallbacks`; the batch page also lists `max_tokens: 0` and
+`custom_id_duplicate:<id>`, `params_invalid:<id>`, `max_tokens_invalid:<id>` (a batch needs `max_tokens` of at least 1), `batch_too_large:bytes` (over 256 MB), `param_not_batchable:<name>` (`stream`, `speed`, `fallbacks`; the batch page also lists `max_tokens: 0` and
 async-tool results), and lab 2's
 `prefill_not_supported`. The API itself would validate the params only when the whole batch ends.
 
-`join_results(requests, results) -> Joined` (`succeeded`, `resubmit`, `reasons`, `notes`), `results` being the
+`join_results(requests, results) -> Joined` (`succeeded`, `unusable`, `resubmit`, `reasons`, `notes`), `results` being the
 JSONL text or a list of results:
 
 | Result | Reason | Resubmitted |
@@ -168,6 +176,7 @@ JSONL text or a list of results:
 | `expired` | `resubmit:expired` | yes |
 | `canceled` | `canceled` | no: a person canceled it |
 | no line, a line cut short, `succeeded` without a message, a type nobody knows | `resubmit:missing`, `resubmit:unknown` | yes |
+| `succeeded` but cut (`stop_reason` `max_tokens`), refused, or with no text block | `unusable:max_tokens`, `unusable:refusal`, `unusable:no_answer` (in `Joined.unusable`) | no: billed, and the same request would be cut or refused again; a person decides |
 | a `custom_id` that was never sent | `unexpected_result` | - |
 
 `notes` lists `duplicate_result:<custom_id>` and `unparsable_line:<n>`. `resubmit` holds the original requests in
@@ -188,6 +197,7 @@ order: by position, `lit-w05-001` gets `lit-w05-006`'s verdict.
 | 429 with `ramp_limit_exceeded` | `retry` | `request` | `ramp_limit_retry` |
 | any other 429 | `retry` | `request` | `rate_limit_retry` |
 | an error event after a 200 (`APIStatusError` with status 200), or `httpx2.TransportError` | `retry` | `request` | `stream_error_retry` |
+| a timeout or a connection error (`anthropic.APIConnectionError`, `APITimeoutError`): the SDK's retries are off, so ours | `retry` | `request` | `connection_error_retry` |
 | 500 and above | `retry` | `request` | `server_error_retry` |
 | any other 4xx | `fail` | `request` | `request_invalid` |
 | anything else | `fail` | `request` | `unknown_error` |

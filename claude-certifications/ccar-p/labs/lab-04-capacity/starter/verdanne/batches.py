@@ -19,6 +19,7 @@ from .router import route
 
 CUSTOM_ID = re.compile(r"[a-zA-Z0-9_-]{1,64}")
 NOT_BATCHABLE = ("stream", "speed", "fallbacks")  # parameters the Batches API does not support
+BATCH_MAX_BYTES = 256 * 1024 * 1024  # "up to 100,000 requests or 256 MB, whichever comes first"
 
 SCREEN_SYSTEM = """You screen published abstracts for the Verdanne Safety Desk. Decide whether the abstract reports
 an adverse event in a patient or a volunteer exposed to the product named. Answer only from the abstract."""
@@ -47,13 +48,16 @@ def screening_params(abstract: dict, config: Config | None = None) -> dict:
 def build_batch(job: dict, items: list, config: Config | None = None) -> list[dict]:
     """`items`: (custom_id, params) pairs -> [{"custom_id", "params"}]. ValueError with the reason when the job may
     not be batched (route's first reason) or an item is wrong: batch_empty, batch_too_large,
-    custom_id_invalid:<id>, custom_id_duplicate:<id>, param_not_batchable:<name>, prefill_not_supported."""
+    custom_id_invalid:<id>, custom_id_duplicate:<id>, params_invalid:<id>, max_tokens_invalid:<id> (a batch
+    needs max_tokens >= 1), param_not_batchable:<name>, prefill_not_supported, batch_too_large:bytes (the
+    serialised batch is over BATCH_MAX_BYTES)."""
     raise NotImplementedError("TODO lab 4 step 3: refuse now what the batch would only report when it ends")
 
 
 @dataclass
 class Joined:
     succeeded: dict[str, dict] = field(default_factory=dict)  # custom_id -> message
+    unusable: dict[str, dict] = field(default_factory=dict)  # custom_id -> a succeeded message that holds no answer
     resubmit: list[dict] = field(default_factory=list)  # the original requests, in the order they were sent
     reasons: dict[str, str] = field(default_factory=dict)  # custom_id -> reason (table above)
     notes: list[str] = field(default_factory=list)  # duplicate_result:<id>, unparsable_line:<n>
@@ -69,7 +73,10 @@ def _lines(results: object) -> list:
 
 def join_results(requests: list[dict], results: object) -> Joined:
     """Join by custom_id; reasons per custom_id, resubmit in the order sent, notes duplicate_result:<id> and
-    unparsable_line:<n>. ValueError (requests_invalid) when a request has no custom_id or two share one."""
+    unparsable_line:<n>. A result that succeeded but was cut (`stop_reason` max_tokens), refused, or holds no
+    text is not `succeeded`: its reason is `unusable:<max_tokens|refusal|no_answer>`, it goes to `unusable`, never
+    to `resubmit` (a person decides). ValueError (requests_invalid) when `requests` is not a list, or a request
+    has no custom_id or two share one."""
     raise NotImplementedError("TODO lab 4 step 3: by custom_id, never by position; succeeded never resubmitted")
 
 
