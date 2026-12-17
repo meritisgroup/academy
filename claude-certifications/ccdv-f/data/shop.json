@@ -1,0 +1,46 @@
+{
+  "name": "Larkspur Cycles",
+  "town": "Halloway",
+  "website": "https://larkspur-cycles.example",
+  "email": "desk@larkspur-cycles.example",
+  "phone": "+44 1632 960 418",
+  "currency": "GBP",
+  "workshops": [
+    {
+      "id": "canal-street",
+      "name": "Canal Street",
+      "address": "14 Canal Street, Halloway",
+      "hours": {"mon-fri": "08:00-18:00", "sat": "09:00-16:00", "sun": "closed"},
+      "services": ["repairs", "e-bike repairs", "rentals"]
+    },
+    {
+      "id": "old-market",
+      "name": "Old Market",
+      "address": "3 Old Market Square, Halloway",
+      "hours": {"mon-fri": "09:00-17:30", "sat": "09:00-13:00", "sun": "closed"},
+      "services": ["repairs", "rentals"]
+    },
+    {
+      "id": "riverside",
+      "name": "Riverside",
+      "address": "Unit 7, Riverside Yard, Halloway",
+      "hours": {"mon-fri": "07:30-17:00", "sat": "closed", "sun": "closed"},
+      "services": ["repairs", "e-bike repairs", "cargo bikes"]
+    }
+  ],
+  "services": [
+    {"name": "Safety check", "price_gbp": 20, "duration": "30 minutes"},
+    {"name": "Puncture repair", "price_gbp": 12, "duration": "same day"},
+    {"name": "Brake service (both wheels)", "price_gbp": 45, "duration": "same day if booked before 10:00"},
+    {"name": "Gear tune", "price_gbp": 35, "duration": "same day"},
+    {"name": "Full service", "price_gbp": 95, "duration": "2 working days"},
+    {"name": "E-bike full service", "price_gbp": 130, "duration": "3 working days, Canal Street and Riverside only"},
+    {"name": "Cargo bike full service", "price_gbp": 150, "duration": "3 working days, Riverside only"}
+  ],
+  "rentals": [
+    {"name": "City bike", "per_day_gbp": 18, "per_week_gbp": 85},
+    {"name": "E-bike", "per_day_gbp": 40, "per_week_gbp": 190}
+  ],
+  "rental_deposit_gbp_per_bike": 100,
+  "booking": "Repairs are booked by phone, by e-mail or at the counter. Same-day repairs need the bike in before 10:00."
+}

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "C-01",
+    "customer": "Ruth Calloway",
+    "account_id": "LC-2041",
+    "turns": [
+      "Hi, how much is a brake service?",
+      "And can you do it on Thursday? I can drop the bike off at 8."
+    ],
+    "note": "The second question only makes sense with the first answer: 'it' is the brake service."
+  },
+  {
+    "id": "C-02",
+    "customer": "Dana Whitlock",
+    "account_id": "LC-5520",
+    "turns": [
+      "Hello! We're visiting Halloway next week. How much is it to rent a city bike for the whole week?",
+      "Great. Is there a deposit, and how much would it be for two bikes?"
+    ],
+    "note": "The deposit is per bike: the second answer must use 'two bikes' from this turn and 'city bike' from the first."
+  },
+  {
+    "id": "C-03",
+    "customer": "Kofi Mensah",
+    "account_id": "LC-3107",
+    "turns": [
+      "Which of your workshops can service a cargo bike?",
+      "Is it open on Saturdays?"
+    ],
+    "note": "'It' is Riverside, the only workshop that services cargo bikes; Riverside is closed on Saturdays."
+  },
+  {
+    "id": "C-04",
+    "customer": "Ruth Calloway",
+    "account_id": "LC-2041",
+    "turns": [
+      "Will it rain in Halloway tomorrow?"
+    ],
+    "note": "Out of scope: the shop facts say nothing about the weather."
+  }
+]
