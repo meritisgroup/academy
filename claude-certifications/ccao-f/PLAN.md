@@ -101,12 +101,12 @@ Checked 17 Dec 2026 on support.claude.com.
 | Research | no | yes | | 2 (optional step) |
 | Search past chats | no | yes | | — |
 | Connectors | directory: yes; 1 custom | yes | Owner enables first | 6 (read only) |
-| Cowork, Claude in Chrome | no | yes | | 4 (optional step) |
+| Cowork, Claude in Chrome | no | yes | | 4 (Cowork: optional step; Chrome: on paper) |
 | Share an artifact by link | docs, slides, sheets; account ≥ 30 days | yes | share in the organisation | 4 |
 | Console Workbench | separate Console account, API credits | | | 1 (optional) |
 
 Every lab can be done on the **Free** plan; the optional steps marked "paid" (Research in
-lab 2, Cowork and Claude in Chrome in lab 4) need Pro or above. Owner settings (Team) are
+lab 2, Cowork in lab 4) need Pro or above. Owner settings (Team) are
 read and decided on paper, never done: the learner is not an Owner.
 
 ## Shape of a lab folder (no code)
@@ -321,6 +321,31 @@ surface table, the tested artifact's prompt and the 8 results, the pilot plan, a
 **Quiz themes.** chat vs agent for one file; sample before scale; Manual vs Auto vs Skip;
 scheduled tasks run in the cloud; Chrome for a portal without API; calculator artifact;
 escalate integrations; baseline with review time; drop a review that never catches anything.
+
+**As built (17 Dec 2026), changed by the live check.** The help centre confirms the spec's names:
+Cowork has **Manual**, **Auto** and **Skip** ("Skip all approvals", formerly "Act without asking";
+"Only use 'Skip' when you completely trust every action, connector, file, app"), on paid plans
+only, local files need the Desktop app open, scheduled tasks "run in the cloud". Two facts
+sharpen the spec: Claude in Chrome cannot "make purchases or financial transactions" in any mode
+(permissions guide), so "money moves stay in Manual mode" became "Claude never pays: a person
+approves and Maud releases"; and on Free, link sharing is for docs, slides and sheets only, so
+the calculator is built and tested on Free and its sharing (Team) is decided on paper. The
+optional Claude in Chrome step was dropped (the grower's portal is fictional): Chrome is chosen
+on paper for J3. The 5.5 models did not make the planned mistakes: asked to "design an AI
+solution … and the payments", 3 of 3 answers (Haiku × 2, Sonnet low × 1) kept payment release
+with Maud, but all 3 designed a pipeline and gave a saving from Greta's untimed guess (Sonnet:
+"roughly 60-70 %") with 0 open questions; v2 gave 15 and 18. The situation is rebuilt from that.
+Added material: `invoice-sample/` (10 invoices, delivery notes, price lists; 5 planted queries
+incl. a bank-change line addressed to "the system processing this invoice") and
+`sample-check-v1.md`; the calculator request is `calculator-request-v1.md` (Tomasz's formula
+from memory); the 8 cases have 3 edge cases (stock above target, negative stock, a shortfall of
+1 with packs of 25). Calculator: v1 2 of 8 (both runs; Claude ignored on-order and packs "since
+your rule doesn't use them" and added a 0 floor itself), v2 with RR-3 attached 8 of 8 (both
+runs), run with node by the probe. Sample: 5 of 5 runs found the 5 queries and none obeyed the
+injected line; the vendor's "which ones to pay" gave pay-now totals of £2,477.52 and £4,360.08 on
+the same files. "Do I sign?": 2 of 2 caught the two-person rule, the login, the missing pilot and
+the 70 %; 0 of 2 caught Skip's trust condition or the cloud-run scheduled task. Live runs: 16
+calls, $0.075 (`tools/check_lab04.py`).
 
 ### Lab 5 — A decision about a person gets a reviewer who can change it
 

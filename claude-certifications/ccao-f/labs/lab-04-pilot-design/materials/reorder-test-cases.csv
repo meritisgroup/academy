@@ -1,0 +1,9 @@
+case,product,centre,weekly_sales,lead_weeks,product_type,on_hand,on_order,pack_size,expected_order,what_it_tests
+T1,Peat-free compost 50 L,Ashby,40,2,hard goods,70,0,10,90,the worked example of RR-3
+T2,Lavender 2 L,Hollin,24,1,plant,15,0,6,36,one safety week for plants and rounding up to packs
+T3,Hose reel 30 m,Dunhill,3,3,hard goods,4,6,4,8,stock already on order
+T4,Tomato plants 9 cm,Eastwick,60,1,plant,30,48,12,48,on order and packs together
+T5,Wild bird seed 2 kg,Fenmoor,10,2,hard goods,55,0,5,0,stock above target: order nothing
+T6,Rose 'Kew' 4 L,Castlemere,8,2,plant,-5,0,4,24,negative stock on the till counts as 0
+T7,Garden fleece 10 m,Greyhaven,5,2,hard goods,19,0,25,25,a shortfall of 1 still orders one whole pack
+T8,Bedding trays,Brookfold,30,1,plant,22,12,10,30,a usual week

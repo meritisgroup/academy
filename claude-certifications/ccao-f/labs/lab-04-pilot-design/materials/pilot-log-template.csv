@@ -1,0 +1,3 @@
+invoice_id,supplier,phase,date,checker,drafting_minutes,review_minutes,discrepancies_found,discrepancies_missed_found_later,notes
+EXAMPLE-1,Verdance Growers,before,2027-05-10,Greta,11,0,0,0,"before: Greta checks by hand; drafting = her whole check, review = 0"
+EXAMPLE-2,Verdance Growers,during,2027-05-24,Greta,2,6,1,0,"during: drafting = preparing and running Claude's check; review = Greta reading it and opening the source documents"
