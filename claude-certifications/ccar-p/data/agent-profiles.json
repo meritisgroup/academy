@@ -1,0 +1,15 @@
+{
+  "_comment": "How the context of each long-running Safety Desk agent grows (fictional, measured by the platform team on 18 January 2027). tool_heavy: old tool results make up most of the context; grows: one conversation outgrows the context window; state_across_windows: findings must survive a new context window or a new session. The organisation decides the data arrangement (workloads.json).",
+  "profiles": [
+    {"id": "signal-investigator", "organization": "verdanne-general", "tool_heavy": true, "grows": true, "state_across_windows": true,
+     "observed": "loses its early findings after about an hour of tool calls"},
+    {"id": "signal-worker", "organization": "verdanne-general", "tool_heavy": true, "grows": false, "state_across_windows": false,
+     "observed": "40 literature lookups per task; each result is read once, then dead weight"},
+    {"id": "site-query-chat", "organization": "verdanne-general", "tool_heavy": false, "grows": true, "state_across_windows": false,
+     "observed": "a coordinator's conversation can run all day"},
+    {"id": "case-coding-agent", "organization": "verdanne-phi", "tool_heavy": true, "grows": false, "state_across_windows": false,
+     "observed": "looks up VTERM terms and prior cases, 30 tool results per case"},
+    {"id": "narrative-assistant", "organization": "verdanne-phi", "tool_heavy": false, "grows": true, "state_across_windows": false,
+     "observed": "Dr. Kaya revises a narrative over a long conversation"}
+  ]
+}

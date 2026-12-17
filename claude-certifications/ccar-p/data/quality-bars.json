@@ -1,0 +1,20 @@
+{
+  "_comment": "Quality bars agreed before the measurement (Yuki Tanaka, Rafael Duarte, 15 January 2027, fictional). Each bar is a metric, an operator and a value; every bar must hold. 'bound' bars are hard limits counted on cases, never averaged away. The runs they apply to are in tier-effort-runs.jsonl: Yuki's recorded eval set EV-001 to EV-040 (16 serious, 24 non-serious), run once per model and effort on 18 January 2027. The runs are fictional teaching data, not a benchmark of real Claude models.",
+  "metrics": {
+    "field_accuracy": "fields extracted correctly / fields expected, over all cases (5 fields per case)",
+    "serious_misses": "serious cases whose predicted seriousness is not exactly true (a missing prediction counts as a miss)",
+    "false_alarm_rate": "non-serious cases whose predicted seriousness is not exactly false / non-serious cases (they go to the physician's review queue)",
+    "triage_accuracy": "cases whose predicted seriousness equals the truth / cases (reported, never a bar: it hides misses in an average)",
+    "latency_p95_s": "95th percentile of the end-to-end latency, nearest rank",
+    "cost_per_case_usd": "mean of the per-case cost at the first-party prices in verdanne/config.py"
+  },
+  "workloads": {
+    "ae-intake": [
+      {"metric": "field_accuracy", "op": ">=", "value": 0.95, "kind": "target", "agreed_by": "Yuki"}
+    ],
+    "seriousness-triage": [
+      {"metric": "serious_misses", "op": "<=", "value": 0, "kind": "bound", "agreed_by": "Rafael"},
+      {"metric": "false_alarm_rate", "op": "<=", "value": 0.10, "kind": "target", "agreed_by": "Dr. Kaya (review queue capacity)"}
+    ]
+  }
+}
