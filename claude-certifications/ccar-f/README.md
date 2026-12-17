@@ -13,7 +13,7 @@ Each lab is half a day; labs 1, 5 and 6 take half a day to a day. Its `starter/`
 
 | Lab | Exam domains | You build | Status |
 |---|---|---|---|
-| 1. A rule that must hold every time lives in code, not in the prompt | D1 (27 %) | a tool loop driven by `stop_reason`, a verify-before-book gate and a spending cap that redirect to a human, a post-tool normaliser | planned |
+| [1. A rule that must hold every time lives in code, not in the prompt](labs/lab-01-loop-and-gate/) | D1 (27 %) | a tool loop driven by `stop_reason`, a verify-before-book gate and a spending cap that redirect to a human, a post-tool normaliser | ready |
 | 2. A tool's name, description and errors are the agent's only map | D2 (18 %) | a redesigned tool catalogue with a linter, structured tool errors, at most five tools per role, a team `.mcp.json` without secrets | planned |
 | 3. Valid JSON is not a correct invoice: check it in code, retry with the error | D4 (20 %) | structured-output invoice extraction, validation in code, a retry that sends the errors, a nightly Batches plan | planned |
 | 4. Facts the case depends on never go through the summary | D5 (15 %) | a case-facts block outside the summary, escalation on explicit criteria, a structured handoff, human review reduced segment by segment | planned |
