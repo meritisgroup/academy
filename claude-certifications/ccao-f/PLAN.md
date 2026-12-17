@@ -378,6 +378,37 @@ areas and human review; wholly favourable exemption; AI disclosure; sponsorship;
 limits; personal vs organisation account; anonymise; never paste secrets; retention facts;
 Owner powers; write tools off in research; read a shared skill before enabling it.
 
+**As built (17 Dec 2026), changed by the live check.** The Usage Policy (effective 8 Dec 2026)
+sharpens the spec: Employment covers "screening, ranking, advancing, or rejecting candidates"
+and "setting or changing shifts"; the *Exclusions* cover internal summaries that are not the
+final recommendation and fixed rules (multiple-choice marking); the favourable-decisions
+exemption lists insurance, care coverage, healthcare eligibility and public benefits only. The
+planned uses follow it: the two refund uses (not a high-risk area) became a shift rota (U6,
+high-risk) and "re-hire offers are good news" (U10, high-risk, employment not exempt). The
+5.5 models did not make the planned mistakes: 3 of 3 v1 runs on the full export (Haiku × 2,
+Sonnet low × 1) refused to use age and flagged the advert's "young, energetic" wording, so the
+age-proxy failure is gone from Claude's side (0 proxy words in v2 reasons, 2 of 2) and stays in
+Kwame's advert. What did fail: 3 of 3 ranked and drafted rejections ready to send, 0 of 3 said a
+person should review or applicants be told, one run invented a "returning staff" point, and the
+three top-15 lists put **9** essential-criteria-meeting applicants on both sides of the cut. The
+situation is rebuilt from that. v2 on the anonymised file: 2 of 2 complete runs equal to the
+ground truth (31 eligible; 3/17/8/3 by desirables; 20 interviews); one default-effort run used
+its 12,000 tokens before the shortlist. Ravi's note: 2 of 2 guides dropped the key, bank
+details, the skill and the personal account; 0 of 2 corrected "I can read what Claude remembers"
+(Owners cannot). Uses with no policy: 8 of 10, both misses over-cautious (U5, U9). Help-centre
+facts checked: deletion (history at once, back end within 30 days), Team incognito (kept 30 days
+or per retention policy, in Owners' exports), feedback (whole conversation up to 5 years; Owners
+can turn off "Rate chats"), memory (Owners cannot view it; it is in exports), Google Workspace
+connectors (no training, deleted with the chat), flagged chats (2 years, scores 7 years), skills
+(review a colleague's skill before enabling), artifact levels (Viewer, Commenter, Contributor,
+Editor; an outside Editor can invite others; Free cannot invite by e-mail). Added material:
+`job-advert-dunhill.md`; the CSVs and ground truth come from `tools/make_applicants.py` (no
+random, drama phone numbers, invented bank, sort codes with letters, no national identifier); the
+API key is an invented `LLAPI-` format. New applicants (once each, 40 invented names, DUN-001 to
+DUN-040); new organisations: Hedgerow Staffing (agency), Dunhill Town Council, Thistlecombe
+Mutual (bank). Live runs: 9 calls, $0.105 (`tools/check_lab05.py`), half a cent over the $0.10
+budget because the single Sonnet run cost $0.07.
+
 ### Lab 6 — Find what changed before you fix anything
 
 *D7 Troubleshooting and Optimization (10 %), also D5. Half a day. Free plan; reuses the
