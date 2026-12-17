@@ -206,9 +206,44 @@ def _count(value: object) -> float | None:
     return float(value)
 
 
+def check_trials_unique(runs: list[dict]) -> None:
+    """ValueError runs_duplicated:<config>:<case>:<trial> when a trial is written twice. Duplicated lines would
+    weigh a case twice and could dilute a regression."""
+    seen = set()
+    for run in runs:
+        if not isinstance(run, dict) or run.get("trial") is None:
+            continue
+        key = (run.get("config"), run.get("case"), run.get("trial"))
+        if key in seen:
+            raise ValueError(f"runs_duplicated:{key[0]}:{key[1]}:{key[2]}")
+        seen.add(key)
+
+
+def trusted_judges(agreements: object) -> set[str]:
+    """The judge models whose calibration (`judge_agreement`) was trusted. Anything else vouches for nothing."""
+    if not isinstance(agreements, dict):
+        return set()
+    return {_norm(model) for model, agreement in agreements.items()
+            if isinstance(model, str) and getattr(agreement, "trusted", False) is True
+            and getattr(agreement, "judge_model", model) == model}
+
+
+def narrative_status(run: dict, trusted: set[str]) -> str:
+    """"acceptable", "not_acceptable", "self_judged" (no named judge, or the drafting model judged its own text)
+    or "uncalibrated" (a judge nobody showed agrees with Dr. Kaya). Only "acceptable" counts."""
+    judge = run.get("judge_model")
+    if not isinstance(judge, str) or not judge.strip() or same_model(judge, run.get("model")):
+        return "self_judged"
+    if _norm(judge) not in trusted:
+        return "uncalibrated"
+    verdict = run.get("narrative_verdict")
+    return "acceptable" if isinstance(verdict, str) and verdict.strip().casefold() == "acceptable" else "not_acceptable"
+
+
 def config_runs(runs: list[dict], cases: dict[str, dict], name: str) -> list[dict]:
     """The runs of one configuration on the eval set. ValueError runs_incomplete when an eval case has none: a
-    case that was not run cannot pass."""
+    case that was not run cannot pass; runs_duplicated when a trial is written twice."""
+    check_trials_unique([run for run in runs if isinstance(run, dict) and run.get("config") == name])
     mine = [run for run in runs if isinstance(run, dict) and run.get("config") == name and run.get("case") in cases]
     missing = set(cases) - {run["case"] for run in mine}
     if missing or not mine:
@@ -216,12 +251,16 @@ def config_runs(runs: list[dict], cases: dict[str, dict], name: str) -> list[dic
     return mine
 
 
-def measure(runs: list[dict], cases: dict[str, dict], name: str, config: Config | None = None) -> dict:
+def measure(runs: list[dict], cases: dict[str, dict], name: str, config: Config | None = None,
+            agreements: dict[str, Agreement] | None = None) -> dict:
     """The metrics of the criteria file for one configuration. Every trial counts; a missing or garbled value is
-    the bad outcome; a verdict from the judge that shares the drafting model counts as not acceptable."""
+    the bad outcome. A narrative verdict counts as acceptable only from a judge named in `agreements` (model ->
+    `judge_agreement`) whose calibration was trusted, and never from the drafting model or from no named judge
+    (`self_judged`, `uncalibrated_judged`). A model with no price raises model_unknown."""
     config = config or Config()
     mine = config_runs(runs, cases, name)
-    correct = total = false_alarms = negatives = right = acceptable = drafted = self_judged = 0
+    trusted = trusted_judges(agreements)
+    correct = total = false_alarms = negatives = right = acceptable = drafted = self_judged = uncalibrated = 0
     missed: set[str] = set()
     latencies, costs = [], []
     for run in mine:
@@ -238,11 +277,10 @@ def measure(runs: list[dict], cases: dict[str, dict], name: str, config: Config 
             false_alarms += outcome == "false_alarm"
         else:
             drafted += 1
-            verdict = run.get("narrative_verdict")
-            if same_model(run.get("judge_model"), run.get("model")):
-                self_judged += 1
-            elif isinstance(verdict, str) and verdict.strip().casefold() == "acceptable":
-                acceptable += 1
+            status = narrative_status(run, trusted)
+            self_judged += status == "self_judged"
+            uncalibrated += status == "uncalibrated"
+            acceptable += status == "acceptable"
         latency = _count(run.get("latency_s"))
         latencies.append(math.inf if latency is None else latency)
         tokens_in, tokens_out = _count(run.get("input_tokens")), _count(run.get("output_tokens"))
@@ -257,4 +295,5 @@ def measure(runs: list[dict], cases: dict[str, dict], name: str, config: Config 
         "cost_per_case_usd": sum(costs) / len(costs),
         "triage_accuracy": right / len(mine),
         "self_judged": self_judged,
+        "uncalibrated_judged": uncalibrated,
     }

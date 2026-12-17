@@ -101,8 +101,11 @@ Work in `starter/`. Run the tests after each step.
 
 `load_criteria(raw, run_date=None) -> (list[Criterion], reasons)`: `Criterion` has `id`, `metric`, `op` (`>=` or
 `<=`), `threshold` (a finite number, not a bool), `kind` (`bound` or `target`), `agreed_by`, `agreed_on` (ISO date).
-Anything else raises `ValueError` `criterion_invalid:<id>`; two criteria with one id, `criterion_duplicate:<id>`;
-nothing left, `criteria_empty`. A criterion agreed after `run_date` is dropped with `agreed_after_run:<id>`.
+Anything else (a list where a string is expected included) raises `ValueError` `criterion_invalid:<id>`; two criteria
+with one id after NFKC, strip and casefold (`C1`, `c1`, `C1 `), `criterion_duplicate:<id>`; nothing left,
+`criteria_empty`. A criterion agreed after `run_date` is dropped with `agreed_after_run:<id>`; one agreed on the run
+date is kept. The run date is required: the argument, else the file's own `run_date`, else `run_date_missing` (a
+guard that is optional is no guard); a run date that is not a date is `run_date_invalid`.
 
 `check(criterion, value) -> (passed, reason)` and `release_report(criteria, baseline, candidate) -> Report`
 (`results`, `not_agreed`, `decision`, `reasons`): one `CriterionResult` per criterion, in the agreed order, judged on
@@ -136,7 +139,8 @@ a report count that is not a non-negative number.
 
 `build_evalset(mix, pool, size, examples)`: the pool in id order, skipping every prompt example, the first cases
 of each cell up to its quota; `ValueError` `stratum_short:<cell>` when a cell runs out (never fill it from another).
-`check_evalset(cases, mix, examples) -> list[str]`: `overlap_with_prompt_examples:<id>`, `stratum_missing:<cell>`,
+`check_evalset(cases, mix, examples) -> list[str]`: `evalset_empty`, `overlap_with_prompt_examples:<id>`,
+`duplicate_case_id:<id>` (after NFKC, strip, casefold), `stratum_missing:<cell>`,
 and `mix_off:<dimension>:<value>` when a value's share differs from production's by more than
 `Config.mix_tolerance`.
 
@@ -162,26 +166,33 @@ a missing or unusable verdict is a disagreement; `trusted` needs `rate ≥ Confi
 `Config.judge_min_labels` labels, and no narrative Dr. Kaya labelled `unacceptable` judged `acceptable`. Reasons:
 `judge_not_calibrated` first, then `judge_below_agreement`, `too_few_labels`, `judge_passed_unacceptable:<id>`.
 
-`measure(runs, cases, config_name) -> dict`: `field_accuracy`, `serious_misses` (serious **cases** missed in any
+`measure(runs, cases, config_name, config=None, agreements=None) -> dict` (`agreements`: judge model →
+`judge_agreement(...)`): `field_accuracy`, `serious_misses` (serious **cases** missed in any
 trial), `false_alarm_rate`, `narrative_acceptable_rate` (over the serious cases' trials; no draft, or a verdict from
-the drafting model's own judge, is not acceptable), `latency_p95_s`, `cost_per_case_usd` (an unreadable latency or
-token count is infinite), `triage_accuracy`, `self_judged`. `ValueError` `runs_incomplete:<config>` when an eval
-case has no run.
+the drafting model's own judge, from no named judge, or from a judge whose `agreement` is missing or not
+trusted, is not acceptable), `latency_p95_s`, `cost_per_case_usd` (an unreadable latency or
+token count is infinite), `triage_accuracy`, `self_judged`, `uncalibrated_judged`. `ValueError` `runs_incomplete:<config>` when an eval
+case has no run, `runs_duplicated:<config>:<case>:<trial>` when a trial is written twice, `model_unknown` when a
+run's model has no price (a cost of 0 would pass C6).
 
 **The trap:** trusting the judge because it is a model. Measure it first, and never let it grade its own drafts.
 
 ### Step 4 — A paired comparison
 
-`compare(runs, cases, metric, baseline="baseline", candidate="candidate") -> Comparison` for `fields`,
+`compare(runs, cases, metric, baseline="baseline", candidate="candidate", config=None, agreements=None) ->
+Comparison` for `fields`,
 `seriousness` or `narrative` (`score`, given, scores one trial; narratives only on serious cases):
 
 - per case, the mean over its trials for each configuration; only cases scored on both sides are paired, the
-  others are listed in `unpaired` with `unpaired:<id>`;
+  others are listed in `unpaired` with `unpaired:<id>`, and `candidate_missing:<id>` or `baseline_missing:<id>`
+  says which side never ran the case (a case the candidate skipped may be one it fails);
 - `mean_difference` (candidate − baseline) and its `standard_error` over the cases;
 - `discordant`: `baseline_only` and `candidate_only`, the cases right in every trial for one side and not the other;
 - `noise_sd`: the run-to-run standard deviation within a case, pooled; `trials_needed` =
-  ceil(2 × (z × noise / difference)² / cases), `None` when the difference is zero;
-- `underpowered` when |difference| < `Config.z_value` × standard error. `ValueError` `metric_unknown:<metric>`.
+  ceil(2 × (z × noise / difference)² / cases), `None` when the difference is zero or when there is one trial per
+  case (`noise_unknown`: no estimate, which is not a noise of 0);
+- `underpowered` when |difference| < `Config.z_value` × standard error, or when the difference is 0 (the run cannot
+  tell the two apart). A narrative is acceptable under the same rule as in `measure`; `runs_duplicated` as there. `ValueError` `metric_unknown:<metric>`.
 
 **The trap:** "0.3 points apart, so equivalent". At three trials the fields gap is inside its noise: neither
 equivalent nor worse, just not shown. The bound C1 needs no statistics: two serious cases were missed.
@@ -197,7 +208,8 @@ equivalent nor worse, just not shown. The bound C1 needs no statistics: two seri
 | a criterion fails or is missing, and a retirement date is set | `retune` |
 | a criterion fails, no retirement date | `pin` |
 
-Reasons `migration:<response>`, plus `retirement_in:<n>d` with a notice; an undated notice raises `ValueError`
+Reasons `migration:<response>`, plus `retirement_in:<n>d` with a notice (and `model_retired` when it is negative; `today`
+may be a date or a datetime); an undated notice raises `ValueError`
 `notice_invalid`. The notices in the tests are hypothetical, never real ones.
 
 Copy `starter/adr/ADR-005-evaluation.md` and `MEMO-005-release-report.md` and fill them in. Score them against

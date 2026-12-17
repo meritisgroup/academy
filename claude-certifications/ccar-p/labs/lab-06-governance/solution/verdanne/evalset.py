@@ -8,6 +8,7 @@
     pick                    pool order (by id), skipping every prompt example             stratum_short:<cell> (ValueError)
     check an existing set   no prompt example, by id or by text after normalisation       overlap_with_prompt_examples:<id>
                             every production cell present                                stratum_missing:<cell>
+    no case id twice (after NFKC, strip, casefold)               duplicate_case_id:<id>
                             each dimension value within mix_tolerance of production      mix_off:<dimension>:<value>
 
 "Design evals that mirror your real-world task distribution. Don't forget to factor in edge cases!" (Define
@@ -137,6 +138,8 @@ def check_evalset(cases: list[dict], mix: list[dict], examples: list[dict], conf
     if not isinstance(cases, list) or not cases:
         return ["evalset_empty"]
     reasons = [f"overlap_with_prompt_examples:{name}" for name in overlaps(cases, examples)]
+    ids = [unicodedata.normalize("NFKC", case["id"]).strip().casefold() for case in cases]
+    reasons += [f"duplicate_case_id:{name}" for name in sorted({name for name in ids if ids.count(name) > 1})]
     shares = _shares(mix)
     present = {cell(case) for case in cases}
     reasons += [f"stratum_missing:{key}" for key in sorted(shares) if key not in present]

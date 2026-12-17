@@ -18,6 +18,7 @@ model change.
 import datetime as dt
 import math
 import operator
+import unicodedata
 from dataclasses import dataclass, field
 
 from .config import Config
@@ -53,12 +54,18 @@ def _date(value: object) -> dt.date | None:
 
 def load_criteria(raw: object, run_date: str | None = None) -> tuple[list[Criterion], list[str]]:
     """The criteria file's `criteria` list (or the file itself) -> (criteria kept, reasons). A criterion agreed
-    after `run_date` is dropped with agreed_after_run:<id>: it was written knowing the results."""
+    after `run_date` (the argument, else the file's own `run_date`; neither: ValueError run_date_missing) is
+    dropped with agreed_after_run:<id>: it was written knowing the results. A criterion agreed on the run date
+    itself is kept. Identifiers are compared after NFKC, strip and casefold."""
     entries = raw.get("criteria") if isinstance(raw, dict) else raw
     if not isinstance(entries, list) or not entries:
         raise ValueError("criteria_empty")
-    limit = _date(run_date) if run_date is not None else None
-    if run_date is not None and limit is None:
+    if run_date is None and isinstance(raw, dict):
+        run_date = raw.get("run_date")
+    if run_date is None:  # without it nothing can be called "agreed in advance"
+        raise ValueError("run_date_missing: say when the run happened")
+    limit = _date(run_date)
+    if limit is None:
         raise ValueError("run_date_invalid")
     kept, reasons, seen = [], [], set()
     for index, entry in enumerate(entries):
@@ -67,12 +74,14 @@ def load_criteria(raw: object, run_date: str | None = None) -> tuple[list[Criter
         if not isinstance(entry, dict) or label.startswith("#"):
             raise ValueError(f"criterion_invalid:{label}")
         threshold, agreed_on = _number(entry.get("threshold")), _date(entry.get("agreed_on"))
-        if (not isinstance(entry.get("metric"), str) or entry.get("op") not in OPS or threshold is None
-                or entry.get("kind") not in KINDS or agreed_on is None):
+        op, kind = entry.get("op"), entry.get("kind")
+        if (not isinstance(entry.get("metric"), str) or not isinstance(op, str) or op not in OPS or threshold is None
+                or not isinstance(kind, str) or kind not in KINDS or agreed_on is None):
             raise ValueError(f"criterion_invalid:{label}")
-        if name in seen:
+        key = unicodedata.normalize("NFKC", name).strip().casefold()
+        if key in seen:
             raise ValueError(f"criterion_duplicate:{name}")
-        seen.add(name)
+        seen.add(key)
         if limit is not None and agreed_on > limit:
             reasons.append(f"agreed_after_run:{name}")
             continue
@@ -120,7 +129,7 @@ def release_report(criteria: list[Criterion], baseline: dict, candidate: dict) -
                                        _number(candidate.get(criterion.metric)), passed, reason))
     agreed = {criterion.metric for criterion in criteria}
     not_agreed = {metric: (baseline.get(metric), candidate.get(metric))
-                  for metric in sorted(set(baseline) | set(candidate)) if metric not in agreed}
+                  for metric in sorted(set(baseline) | set(candidate), key=str) if metric not in agreed}
     reasons = [result.reason for result in results if result.reason]
     return Report(results, not_agreed, "ship" if not reasons else "hold", reasons)
 
@@ -166,6 +175,8 @@ def migration_response(report: Report, notice: dict | None = None, today: str | 
     days_left = None
     if notice is not None:
         retires = _date(notice.get("retires_on")) if isinstance(notice, dict) else None
+        if isinstance(today, dt.datetime):
+            today = today.date()
         today = today if isinstance(today, dt.date) else _date(today) if today is not None else dt.date.today()
         if retires is None or today is None:
             raise ValueError("notice_invalid: retires_on and today must be ISO dates")
@@ -180,4 +191,6 @@ def migration_response(report: Report, notice: dict | None = None, today: str | 
     else:
         response = "pin"
     reasons = [f"migration:{response}"] + ([f"retirement_in:{days_left}d"] if days_left is not None else [])
+    if days_left is not None and days_left < 0:
+        reasons.append("model_retired")  # the date has passed: the pinned model may already answer 404
     return Migration(response, days_left, reasons)

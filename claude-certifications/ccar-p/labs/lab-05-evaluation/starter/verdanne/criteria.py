@@ -44,8 +44,9 @@ def _date(value: object) -> dt.date | None:
 
 def load_criteria(raw: object, run_date: str | None = None) -> tuple[list[Criterion], list[str]]:
     """The criteria file's `criteria` list (or the file itself) -> (criteria kept, reasons). ValueError:
-    criterion_invalid:<id>, criterion_duplicate:<id>, criteria_empty. A criterion agreed after `run_date` is
-    dropped with agreed_after_run:<id>."""
+    criterion_invalid:<id>, criterion_duplicate:<id> (ids compared after NFKC, strip, casefold), criteria_empty,
+    run_date_missing (no `run_date` argument and none in the file), run_date_invalid. A criterion agreed after
+    `run_date` is dropped with agreed_after_run:<id>; one agreed on the run date is kept."""
     raise NotImplementedError("TODO lab 5 step 1: criteria nobody can check are refused, late ones dropped")
 
 
@@ -109,5 +110,6 @@ class Migration:
 def migration_response(report: Report, notice: dict | None = None, today: str | dt.date | None = None,
                        config: Config | None = None) -> Migration:
     """rebaseline, defer, retune or pin (the table of step 5). reasons: migration:<response>, and
-    retirement_in:<n>d with a notice. ValueError notice_invalid when retires_on or today is not a date."""
+    retirement_in:<n>d with a notice, and model_retired when that is negative. `today` may be a date or a datetime.
+    ValueError notice_invalid when retires_on or today is not a date."""
     raise NotImplementedError("TODO lab 5 step 5: the response that fits the report and the notice")

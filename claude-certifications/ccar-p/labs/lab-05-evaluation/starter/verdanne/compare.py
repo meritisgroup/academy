@@ -11,13 +11,14 @@ import statistics
 from dataclasses import dataclass, field
 
 from .config import Config
-from .graders import grade_fields, grade_seriousness
+from .graders import check_trials_unique, grade_fields, grade_seriousness, narrative_status, trusted_judges
 
 METRICS = ("fields", "seriousness", "narrative")
 
 
-def score(run: dict, case: dict, metric: str) -> float | None:
-    """One trial's score in [0, 1], or None when the metric does not apply to this case."""
+def score(run: dict, case: dict, metric: str, trusted: set[str] | None = None) -> float | None:
+    """One trial's score in [0, 1], or None when the metric does not apply to this case. A narrative is
+    acceptable only on a calibrated judge's verdict, as in `measure` (`trusted`: its trusted judge models)."""
     expected = case["expected"]
     predicted = run.get("predicted") if isinstance(run.get("predicted"), dict) else {}
     if metric == "fields":
@@ -28,8 +29,7 @@ def score(run: dict, case: dict, metric: str) -> float | None:
     if metric == "narrative":
         if expected["serious"] is not True:
             return None
-        verdict = run.get("narrative_verdict")
-        return float(isinstance(verdict, str) and verdict.strip().casefold() == "acceptable")
+        return float(narrative_status(run, trusted or set()) == "acceptable")
     raise ValueError(f"metric_unknown:{metric}")
 
 
@@ -49,6 +49,10 @@ class Comparison:
 
 
 def compare(runs: list[dict], cases: dict[str, dict], metric: str, baseline: str = "baseline",
-            candidate: str = "candidate", config: Config | None = None) -> Comparison:
-    """Paired per case. ValueError metric_unknown:<metric>; reasons unpaired:<id> and underpowered."""
+            candidate: str = "candidate", config: Config | None = None,
+            agreements: dict | None = None) -> Comparison:
+    """Paired per case. ValueError metric_unknown:<metric>, runs_duplicated (a trial written twice; use
+    `check_trials_unique`), nothing_paired. Reasons: unpaired:<id>, candidate_missing:<id>, baseline_missing:<id>,
+    noise_unknown (one trial per case: `trials_needed` is None), underpowered (also when the difference is 0).
+    The narrative score goes through `score(..., trusted_judges(agreements))`."""
     raise NotImplementedError("TODO lab 5 step 4: the same cases, a difference per case, and its noise")

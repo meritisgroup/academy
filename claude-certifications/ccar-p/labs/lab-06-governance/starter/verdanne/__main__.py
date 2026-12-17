@@ -191,20 +191,22 @@ def show_evaluation() -> None:
     print(f"stratified set: {len(evalset)} cases, {sum(case['serious'] for case in evalset)} serious, "
           f"{sum(case['audit_day'] for case in evalset)} on audit days; "
           f"{', '.join(check_evalset(evalset, mix, examples)) or 'no reason to doubt it'}")
+    agreements = {}
     for model in ("claude-haiku-5-5", "claude-sonnet-5-5"):
-        agreement = judge_agreement(data.physician_labels(), model)
+        agreement = agreements[model] = judge_agreement(data.physician_labels(), model)
         print(f"judge {model}: {agreement.agreed}/{agreement.cases} of Dr. Kaya's labels, "
               f"{'trusted' if agreement.trusted else ', '.join(agreement.reasons)}")
     cases, runs = {case["id"]: case for case in evalset}, data.eval_runs()
     for metric in ("fields", "seriousness", "narrative"):
-        result = compare(runs, cases, metric)
+        result = compare(runs, cases, metric, agreements=agreements)
         print(f"paired {metric:11} {result.cases} cases, {result.mean_baseline:.3f} -> {result.mean_candidate:.3f} "
               f"({result.mean_difference:+.3f} +/- {result.standard_error:.3f}), noise {result.noise_sd:.3f}, "
               f"trials needed {result.trials_needed}, baseline only {result.discordant['baseline_only']}, "
               f"{', '.join(result.reasons) or '-'}")
     criteria_file = data.release_criteria()
     criteria, dropped = load_criteria(criteria_file, criteria_file["run_date"])
-    report = release_report(criteria, measure(runs, cases, "baseline"), measure(runs, cases, "candidate"))
+    report = release_report(criteria, measure(runs, cases, "baseline", agreements=agreements),
+                            measure(runs, cases, "candidate", agreements=agreements))
     print(f"dropped: {', '.join(dropped) or '-'}")
     print(render_report(report, "Seriousness triage and narratives: Sonnet 5.5 (v1) -> Haiku 5.5 (v2)"))
     print(f"migration: {migration_response(report).reasons}")

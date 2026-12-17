@@ -17,13 +17,14 @@ import statistics
 from dataclasses import dataclass, field
 
 from .config import Config
-from .graders import grade_fields, grade_seriousness
+from .graders import check_trials_unique, grade_fields, grade_seriousness, narrative_status, trusted_judges
 
 METRICS = ("fields", "seriousness", "narrative")
 
 
-def score(run: dict, case: dict, metric: str) -> float | None:
-    """One trial's score in [0, 1], or None when the metric does not apply to this case."""
+def score(run: dict, case: dict, metric: str, trusted: set[str] | None = None) -> float | None:
+    """One trial's score in [0, 1], or None when the metric does not apply to this case. A narrative is
+    acceptable only on a calibrated judge's verdict, as in `measure` (`trusted`: its trusted judge models)."""
     expected = case["expected"]
     predicted = run.get("predicted") if isinstance(run.get("predicted"), dict) else {}
     if metric == "fields":
@@ -34,8 +35,7 @@ def score(run: dict, case: dict, metric: str) -> float | None:
     if metric == "narrative":
         if expected["serious"] is not True:
             return None
-        verdict = run.get("narrative_verdict")
-        return float(isinstance(verdict, str) and verdict.strip().casefold() == "acceptable")
+        return float(narrative_status(run, trusted or set()) == "acceptable")
     raise ValueError(f"metric_unknown:{metric}")
 
 
@@ -48,22 +48,25 @@ class Comparison:
     mean_difference: float  # candidate - baseline
     standard_error: float
     noise_sd: float
-    trials_needed: int | None  # None when the difference is zero: no number of trials shows it
+    trials_needed: int | None  # None when the difference is zero (no number of trials shows it) or noise is unknown
     discordant: dict[str, list[str]] = field(default_factory=dict)  # baseline_only, candidate_only
     unpaired: list[str] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
 
 
 def compare(runs: list[dict], cases: dict[str, dict], metric: str, baseline: str = "baseline",
-            candidate: str = "candidate", config: Config | None = None) -> Comparison:
+            candidate: str = "candidate", config: Config | None = None,
+            agreements: dict | None = None) -> Comparison:
     config = config or Config()
     if metric not in METRICS:
         raise ValueError(f"metric_unknown:{metric}")
+    check_trials_unique(runs)
+    trusted = trusted_judges(agreements)
     scores: dict[str, dict[str, list[float]]] = {baseline: {}, candidate: {}}
     for run in runs:
         name, case_id = (run.get("config"), run.get("case")) if isinstance(run, dict) else (None, None)
         if name in scores and case_id in cases:
-            value = score(run, cases[case_id], metric)
+            value = score(run, cases[case_id], metric, trusted)
             if value is not None:
                 scores[name].setdefault(case_id, []).append(value)
     a, b = scores[baseline], scores[candidate]
@@ -77,8 +80,8 @@ def compare(runs: list[dict], cases: dict[str, dict], metric: str, baseline: str
     variances = [statistics.variance(values) for side in (a, b) for case, values in side.items()
                  if case in paired and len(values) > 1]
     noise = math.sqrt(statistics.fmean(variances)) if variances else 0.0
-    if math.isclose(mean_diff, 0, abs_tol=1e-9):  # a float sum of equal means is not always 0.0
-        needed = None
+    if math.isclose(mean_diff, 0, abs_tol=1e-9) or not variances:  # a float sum of equal means is not always 0.0
+        needed = None  # no difference to show, or one trial per case: there is no noise estimate, not a noise of 0
     else:
         needed = max(1, math.ceil(2 * (config.z_value * noise / abs(mean_diff)) ** 2 / len(paired)))
     discordant = {
@@ -86,7 +89,11 @@ def compare(runs: list[dict], cases: dict[str, dict], metric: str, baseline: str
         "candidate_only": [case for case in paired if min(b[case]) == 1 and min(a[case]) < 1],
     }
     reasons = [f"unpaired:{case}" for case in unpaired]
-    if not abs(mean_diff) >= config.z_value * se:
+    reasons += [f"candidate_missing:{case}" for case in unpaired if case in a]  # a case the candidate never ran
+    reasons += [f"baseline_missing:{case}" for case in unpaired if case in b]
+    if not variances:
+        reasons.append("noise_unknown")
+    if math.isclose(mean_diff, 0, abs_tol=1e-9) or not abs(mean_diff) >= config.z_value * se:
         reasons.append("underpowered")
     return Comparison(metric, len(paired), statistics.fmean(statistics.fmean(a[c]) for c in paired),
                       statistics.fmean(statistics.fmean(b[c]) for c in paired), mean_diff, se, noise, needed,

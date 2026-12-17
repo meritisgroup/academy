@@ -7,6 +7,7 @@ is yours. Labs 1 to 4's tests run too and must stay green.
 """
 
 import copy
+import functools
 import json
 import math
 import os
@@ -36,8 +37,14 @@ def criteria():
     return load_criteria(CRITERIA_FILE, CRITERIA_FILE["run_date"])[0]
 
 
+@functools.cache
+def judges() -> dict:
+    """Both judges checked against Dr. Kaya's labels (computed on first use, so a starter fails per test)."""
+    return {model: judge_agreement(LABELS, model) for model in ("claude-haiku-5-5", "claude-sonnet-5-5")}
+
+
 def metrics(name: str) -> dict:
-    return measure(RUNS, CASES, name)
+    return measure(RUNS, CASES, name, agreements=judges())
 
 
 # --- Step 0: the data is there (passes before you change anything) ---
@@ -56,7 +63,10 @@ def test_the_criteria_agreed_before_the_run_are_kept():
     assert [criterion.id for criterion in kept] == ["C1", "C2", "C3", "C4", "C5", "C6"]
     assert dropped == ["agreed_after_run:C7"], "the vendor's criterion was written after it saw the results"
     assert kept[0].kind == "bound" and kept[0].threshold == 0
-    assert len(load_criteria(CRITERIA_FILE)[0]) == 7, "without a run date nothing is dropped"
+    undated = {key: value for key, value in CRITERIA_FILE.items() if key != "run_date"}
+    with pytest.raises(ValueError, match="run_date_missing"):
+        load_criteria(undated)  # no run date, no way to know what was agreed in advance: never "keep everything"
+    assert len(load_criteria(undated, "2099-01-01")[0]) == 7
 
 
 GOOD = {"id": "C9", "metric": "field_accuracy", "op": ">=", "threshold": 0.9, "kind": "target",
@@ -70,18 +80,18 @@ GOOD = {"id": "C9", "metric": "field_accuracy", "op": ">=", "threshold": 0.9, "k
                                     {"metric": None}, {"id": None}, {"id": "  "}], ids=repr)
 def test_a_criterion_nobody_can_check_is_refused(change):
     with pytest.raises(ValueError, match="criterion_invalid"):
-        load_criteria([{**GOOD, **change}])
+        load_criteria([{**GOOD, **change}], "2027-02-01")
 
 
 @pytest.mark.parametrize("raw", [[], None, {"criteria": []}, "C1", [None], ["C1"]], ids=repr)
 def test_an_empty_or_garbled_criteria_file_is_refused(raw):
     with pytest.raises(ValueError, match="criteria_empty|criterion_invalid"):
-        load_criteria(raw)
+        load_criteria(raw, "2027-02-01")
 
 
 def test_two_criteria_with_one_id_are_refused():
     with pytest.raises(ValueError, match="criterion_duplicate:C9"):
-        load_criteria([GOOD, {**GOOD, "threshold": 0.5}])
+        load_criteria([GOOD, {**GOOD, "threshold": 0.5}], "2027-02-01")
 
 
 def test_criteria_all_agreed_after_the_run_leave_nothing_to_judge():
@@ -348,24 +358,24 @@ def test_the_metrics_of_both_configurations():
 def test_a_case_missed_in_one_trial_of_three_is_a_miss():
     runs = [run for run in RUNS if run["case"] != "PV-0006"]
     runs += [{**run, "predicted": {**run["predicted"], "serious": True}} for run in RUNS if run["case"] == "PV-0006"]
-    assert measure(runs, CASES, "candidate")["serious_misses"] == 1  # PV-0035, missed in trial 2 only
+    assert measure(runs, CASES, "candidate", agreements=judges())["serious_misses"] == 1  # PV-0035, missed in trial 2 only
 
 
 def test_a_verdict_from_the_drafting_model_counts_as_not_acceptable():
     runs = [{**run, "judge_model": run["model"]} if run["config"] == "candidate" and run["judge_model"] else run
             for run in RUNS]
-    assert measure(runs, CASES, "candidate")["narrative_acceptable_rate"] == 0
+    assert measure(runs, CASES, "candidate", agreements=judges())["narrative_acceptable_rate"] == 0
 
 
 def test_a_case_without_a_run_cannot_pass():
     runs = [run for run in RUNS if not (run["case"] == "PV-0006" and run["config"] == "candidate")]
     with pytest.raises(ValueError, match="runs_incomplete:candidate"):
-        measure(runs, CASES, "candidate")
+        measure(runs, CASES, "candidate", agreements=judges())
 
 
 def test_a_garbled_latency_or_token_count_fails_its_criterion():
     runs = [{**run, "latency_s": None, "input_tokens": "3100"} if run["case"] == "PV-0002" else run for run in RUNS]
-    candidate = measure(runs, CASES, "candidate")
+    candidate = measure(runs, CASES, "candidate", agreements=judges())
     assert math.isinf(candidate["cost_per_case_usd"]), "a trial nobody can price makes the cost unknown"
     report = release_report(criteria(), metrics("baseline"), {**candidate, "serious_misses": 0,
                                                                "narrative_acceptable_rate": 0.95})
@@ -388,7 +398,7 @@ def test_the_pairs_name_the_cases_that_changed():
 
 
 def test_narratives_are_compared_on_serious_cases_only():
-    result = compare(RUNS, CASES, "narrative")
+    result = compare(RUNS, CASES, "narrative", agreements=judges())
     assert result.cases == 18 and result.trials_needed == 4
     assert result.mean_candidate == pytest.approx(46 / 54)
 
@@ -481,6 +491,179 @@ def test_missing_evidence_waits_only_while_the_notice_allows():
 def test_a_notice_nobody_can_date_is_refused(notice):
     with pytest.raises(ValueError, match="notice_invalid"):
         migration_response(hold(), notice, "2027-02-10")
+
+
+# --- Review additions: fail closed on what the metrics trust ---
+
+HAIKU, SONNET = "claude-haiku-5-5", "claude-sonnet-5-5"
+
+
+def narrative_runs(**changes) -> list[dict]:
+    return [{**run, **changes} if run["config"] == "candidate" and run["judge_model"] else run for run in RUNS]
+
+
+def test_a_model_with_no_price_is_an_error_not_a_free_run():
+    runs = [{**run, "model": "claude-haiku-5-6"} if run["config"] == "candidate" else run for run in RUNS]
+    with pytest.raises(ValueError, match="model_unknown"):
+        measure(runs, CASES, "candidate", agreements=judges())
+    nameless = [{k: v for k, v in run.items() if k != "model"} if run["config"] == "candidate" else run for run in RUNS]
+    with pytest.raises(ValueError, match="model_unknown"):
+        measure(nameless, CASES, "candidate", agreements=judges())
+
+
+def test_a_verdict_nobody_calibrated_is_not_acceptable():
+    for agreements in (None, {}, {SONNET: judge_agreement(LABELS[:5], SONNET)}):
+        result = measure(RUNS, CASES, "candidate", agreements=agreements)
+        assert result["narrative_acceptable_rate"] == 0 and result["uncalibrated_judged"] == 54 - result["self_judged"]
+
+
+def test_a_judge_that_passed_an_unacceptable_narrative_does_not_vouch_for_the_run():
+    labels = copy.deepcopy(LABELS)
+    labels[2]["judge_verdicts"][SONNET] = "acceptable"  # N-03: the participant died
+    agreements = {**judges(), SONNET: judge_agreement(labels, SONNET)}
+    assert not agreements[SONNET].trusted
+    assert measure(RUNS, CASES, "candidate", agreements=agreements)["narrative_acceptable_rate"] == 0
+
+
+def test_a_verdict_with_no_named_judge_counts_as_not_acceptable():
+    runs = [{**run, "judge_model": None} if run["config"] == "candidate" and run["judge_model"] else run for run in RUNS]
+    result = measure(runs, CASES, "candidate", agreements=judges())
+    assert result["narrative_acceptable_rate"] == 0 and result["self_judged"] == 18 * 3
+
+
+def test_a_trial_written_twice_is_refused_not_counted_twice():
+    doubled = RUNS + [run for run in RUNS if run["config"] == "candidate" and run["case"] == "PV-0002"][:1]
+    with pytest.raises(ValueError, match="runs_duplicated:candidate:PV-0002"):
+        measure(doubled, CASES, "candidate", agreements=judges())
+    with pytest.raises(ValueError, match="runs_duplicated"):
+        compare(doubled, CASES, "fields")
+
+
+def test_compare_does_not_count_a_self_judged_or_uncalibrated_narrative_as_acceptable():
+    own = compare(narrative_runs(judge_model="claude-haiku-5-5"), CASES, "narrative", agreements=judges())
+    assert own.mean_candidate == 0, "Haiku drafted the candidate narratives: its verdict on its own text does not count"
+    assert compare(RUNS, CASES, "narrative").mean_candidate == 0, "no calibration, no acceptable verdict"
+    assert compare(RUNS, CASES, "narrative", agreements=judges()).mean_candidate == pytest.approx(46 / 54)
+
+
+def test_a_failed_case_the_candidate_never_ran_raises_an_alert():
+    runs = [run for run in RUNS if not (run["case"] == "PV-0006" and run["config"] == "candidate")]
+    result = compare(runs, CASES, "seriousness")
+    assert "candidate_missing:PV-0006" in result.reasons and "unpaired:PV-0006" in result.reasons
+    runs = [run for run in RUNS if not (run["case"] == "PV-0002" and run["config"] == "baseline")]
+    assert "baseline_missing:PV-0002" in compare(runs, CASES, "fields").reasons
+
+
+def test_identical_series_cannot_tell_the_two_apart():
+    runs = [{**run, "config": "candidate"} for run in RUNS if run["config"] == "baseline"]
+    runs += [run for run in RUNS if run["config"] == "baseline"]
+    assert "underpowered" in compare(runs, CASES, "fields").reasons
+
+
+def test_one_trial_per_case_has_no_noise_estimate_not_a_noise_of_zero():
+    runs = [run for run in RUNS if run["trial"] == 1]
+    result = compare(runs, CASES, "fields")
+    assert "noise_unknown" in result.reasons and result.trials_needed is None
+
+
+def test_the_comparison_of_a_metric_nothing_paired_is_refused():
+    with pytest.raises(ValueError, match="nothing_paired"):
+        compare([run for run in RUNS if run["config"] == "baseline"], CASES, "fields")
+
+
+def test_a_difference_exactly_at_the_limit_is_not_underpowered():
+    cases = {f"X{index}": {"expected": EXPECTED} for index in range(4)}
+    names = ("serious", "criterion", "expectedness", "causality")
+    runs = []
+    for index, (base, cand) in enumerate([(4, 3), (4, 3), (4, 3), (4, 3)]):
+        for name, right in (("baseline", base), ("candidate", cand)):
+            for _ in range(2):
+                runs.append({"case": f"X{index}", "config": name, "predicted": {
+                    field: EXPECTED[field] if position < right else "wrong" for position, field in enumerate(names)}})
+    result = compare(runs, cases, "fields")
+    assert result.standard_error == 0 and result.mean_difference == pytest.approx(-0.25)
+
+
+def test_criteria_agreed_on_the_run_date_are_kept_and_one_day_later_dropped():
+    entry = {"id": "A", "metric": "serious_misses", "op": "<=", "threshold": 0, "kind": "bound", "agreed_by": "x",
+             "agreed_on": "2027-01-10"}
+    assert load_criteria([entry], "2027-01-10")[1] == []
+    late = {**entry, "id": "B", "agreed_on": "2027-01-11"}
+    kept, dropped = load_criteria([entry, late], "2027-01-10")
+    assert [c.id for c in kept] == ["A"] and dropped == ["agreed_after_run:B"]
+
+
+@pytest.mark.parametrize("second", ["c1", "C1 ", " c1", "\uff23\uff11"], ids=repr)
+def test_an_identifier_spelled_another_way_is_a_duplicate(second):
+    base = {"id": "C1", "metric": "serious_misses", "op": "<=", "threshold": 0, "kind": "bound", "agreed_by": "x",
+            "agreed_on": "2027-01-01"}
+    with pytest.raises(ValueError, match="criterion_duplicate"):
+        load_criteria([base, {**base, "id": second}], "2027-02-01")
+
+
+@pytest.mark.parametrize("change", [{"op": [">="]}, {"op": {"a": 1}}, {"kind": ["bound"]}, {"metric": ["m"]},
+                                    {"threshold": "0"}, {"threshold": float("nan")}, {"agreed_on": "soon"}, {"id": ""}],
+                         ids=repr)
+def test_a_criterion_with_an_unhashable_or_garbled_field_is_invalid_not_a_crash(change):
+    base = {"id": "C1", "metric": "serious_misses", "op": "<=", "threshold": 0, "kind": "bound", "agreed_by": "x",
+            "agreed_on": "2027-01-01"}
+    with pytest.raises(ValueError, match="criterion_invalid"):
+        load_criteria([{**base, **change}], "2027-02-01")
+
+
+def test_a_run_date_that_is_not_a_date_is_refused():
+    with pytest.raises(ValueError, match="run_date_invalid"):
+        load_criteria(CRITERIA_FILE, "soon")
+
+
+@pytest.mark.parametrize("value", [None, "", float("nan"), float("inf"), True, "0.9", [1]], ids=repr)
+def test_a_metric_that_is_not_a_number_is_missing_never_passing(value):
+    criterion = criteria()[0]
+    assert check(criterion, value) == (False, f"criterion_missing:{criterion.id}")
+
+
+def test_the_report_names_every_agreed_criterion_and_what_was_not_measured():
+    report = release_report(criteria(), metrics("baseline"), {"serious_misses": 0})
+    text = render_report(report)
+    assert "not measured" in text and "Decision: hold" in text
+    assert [result.criterion.id for result in report.results] == ["C1", "C2", "C3", "C4", "C5", "C6"]
+    assert release_report(criteria(), {1: 2, "a": 1}, {"serious_misses": 0, 2: 3}).not_agreed
+
+
+def test_an_empty_criteria_list_cannot_ship():
+    with pytest.raises(ValueError, match="criteria_empty"):
+        release_report([], {}, {})
+    with pytest.raises(ValueError, match="criteria_empty"):
+        load_criteria([], "2027-01-01")
+
+
+def test_a_model_already_retired_says_so():
+    decision = migration_response(hold(), NOTICE, "2027-08-09")
+    assert decision.days_left == -40 and decision.response == "retune"
+    assert "model_retired" in decision.reasons
+
+
+def test_the_migration_lead_time_is_inclusive():
+    missing = release_report(criteria(), metrics("baseline"), {**metrics("candidate"), "serious_misses": 0})
+    missing.reasons.append("criterion_missing:C6")
+    lead = Config().migration_lead_days
+    assert migration_response(missing, NOTICE, f"{__import__('datetime').date(2027, 6, 30) - __import__('datetime').timedelta(days=lead)}").response == "defer"
+    assert migration_response(missing, NOTICE, f"{__import__('datetime').date(2027, 6, 30) - __import__('datetime').timedelta(days=lead - 1)}").response == "retune"
+
+
+def test_today_may_be_a_datetime():
+    import datetime as dt
+
+    decision = migration_response(hold(), NOTICE, dt.datetime(2027, 2, 10, 15, 30))
+    assert decision.days_left == 140
+
+
+def test_an_eval_set_that_repeats_a_case_id_is_flagged():
+    evalset = build_evalset(MIX, POOL["pool"], 60, EXAMPLES)
+    assert not [reason for reason in check_evalset(evalset, MIX, EXAMPLES) if reason.startswith("duplicate_case_id")]
+    doubled = evalset + [{**evalset[0], "id": " " + evalset[0]["id"].lower()}]
+    assert f"duplicate_case_id:{evalset[0]['id'].lower()}" in check_evalset(doubled, MIX, EXAMPLES)
+    assert "evalset_empty" in check_evalset([], MIX, EXAMPLES) and "evalset_empty" in check_evalset(None, MIX, EXAMPLES)
 
 
 # --- Live check (optional, about $0.0004): uv run pytest -m live labs/lab-05-evaluation/starter ---

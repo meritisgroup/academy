@@ -82,5 +82,6 @@ def build_evalset(mix: list[dict], pool: list[dict], size: int, examples: list[d
 
 
 def check_evalset(cases: list[dict], mix: list[dict], examples: list[dict], config: Config | None = None) -> list[str]:
-    """overlap_with_prompt_examples:<id>, stratum_missing:<cell>, mix_off:<dimension>:<value>; [] when none."""
+    """overlap_with_prompt_examples:<id>, duplicate_case_id:<id> (after NFKC, strip, casefold),
+    stratum_missing:<cell>, mix_off:<dimension>:<value>; evalset_empty; [] when none."""
     raise NotImplementedError("TODO lab 5 step 2: every reason this set does not measure production")
