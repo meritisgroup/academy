@@ -93,7 +93,8 @@ but the objective you write and the brief the system adds to it. Do not answer t
 NARRATIVE_PROMPT = """You write the answer to a question from Kestrel Housing's board, from the research report
 below, in five sentences at most. Follow every figure with its source id and date in brackets. When the conflicts
 list two figures, give both, each with its source and date, and say how they were measured; never average them or
-pick one. Say what the coverage notes say is missing: a source that failed is not a source that found nothing."""
+pick one. A conflict of kind "internal" is one source contradicting itself: say that, not that two sources
+disagree. Say what the coverage notes say is missing: a source that failed is not a source that found nothing."""
 
 
 @dataclass(frozen=True)
@@ -144,6 +145,7 @@ class Conflict:
     metric: str
     estate: str
     values: list[dict]  # one per source: figure, source_id, locations, date
+    kind: str = "cross_source"  # "internal": one source gives two different figures for the same thing
 
 
 @dataclass
@@ -252,7 +254,7 @@ def render_brief(brief: Brief, records: dict[str, list[dict]]) -> str:
 def check_findings(items, brief: Brief, records: dict[str, list[dict]]) -> tuple[list[Finding], list[str]]:
     """TODO step 3: keep a finding only if it names a source of the brief and record ids that exist in the records
     it was given; the date comes from the record. Return (findings, reasons for the dropped ones)."""
-    raise NotImplementedError("TODO step 3: no finding without a source")
+    raise NotImplementedError("TODO step 3: no finding without a source, a record it was given, the record's own estate, and only numbers the record states")
 
 
 def _ask(brief: Brief, records: dict, client: anthropic.Anthropic, config: Config, result: SubagentResult):

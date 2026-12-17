@@ -37,7 +37,7 @@ a source fails, and how does the board see which source said what?"**
 ```bash
 cd claude-certifications/ccar-f
 uv sync                                                          # no uv? see the pip line in the ccar-f README (Setup)
-uv run pytest labs/lab-05-research-coordinator/starter          # 308 passed, 76 failed: labs 1 to 4 still pass
+uv run pytest labs/lab-05-research-coordinator/starter          # 606 passed, 100 failed: labs 1 to 4 still pass
 ```
 
 ```powershell
@@ -76,13 +76,14 @@ Work in `starter/`. Run the tests after each step.
 
 ### Step 1 — Plan, then brief
 
-Write `plan(question) -> list[str]`: the subagents the question needs, in `SUBAGENTS` order (`repair_logs`,
+Rewrite `plan(question) -> list[str]` (Ravi's spike returns every subagent for every question): the subagents the question needs, in `SUBAGENTS` order (`repair_logs`,
 `inspections`, `survey`, `guidance`), from rules over the question's words, normalised first (NFKC, format
 characters removed, case folded). The 8 questions in `data/research/questions.json` carry the expected plan: the
 Eastmoor count needs `repair_logs` only; "the board report" needs all four. A question no rule matches, or one that
 is not text, is a `ValueError`: the coordinator does not guess.
 
-Then `make_brief(subagent, question, objective=None, scope=None, known_findings=()) -> Brief` with five fields a
+Then rewrite `make_brief(subagent, question, objective=None, scope=None, known_findings=()) -> Brief` (Ravi's version
+sets none of them and gives the inspections subagent the repair logs) so that it sets five fields a
 subagent cannot work without: `objective` (the coordinator model's, or a default that quotes the question),
 `output_format`, `sources` (its partition in `SOURCES`, nothing else), `boundaries` (only these records, the
 estates in `scope`, no guess), `known_findings`; and `scope`, the estates the question names (`estates_in`). And
@@ -121,13 +122,19 @@ before it failed: read them) and `alternatives`. The trap: a timeout reported as
 Write `check_findings(items, brief, records) -> (findings, dropped)`: a finding is kept only if its `source_id` is
 one of the brief's (case and outer spaces aside: `" Survey-2025 "` is kept, `"survey-2025\u200b"` and
 `"survey 2025"` are not) and every id in `locations` is a record it was given (an Eastmoor id in a Millbrook brief
-is dropped). Its `date` comes from the record (`date`, `fieldwork`), not from the model.
+is dropped). Its `date` comes from the record (`date`, `fieldwork`), not from the model. It is also dropped when
+its `estate` is not the estate of the record it cites (Eastmoor's 15 % filed under Millbrook), and when its `figure`
+holds a number that the cited record does not state (`share`, `homes_inspected`, `respondents`, `comments`...); the
+estate kept is the record's, not the model's. A count derived from job rows (`open_jobs`) has no stated figure to
+check.
 
 Rewrite `synthesise(results, question, plan_names) -> Report` with three sections:
 
 - `findings`: every kept finding, with its source, record ids and date; nothing merged.
-- `conflicts`: for a `(metric, estate)`, two different figures from **two different sources** (`"31 %"` and
-  `"31%"` are the same figure; metric `other` never conflicts): a `Conflict` with each figure, source and date.
+- `conflicts`: for a `(metric, estate)`, two different figures from **two different sources** (`"31 %"`, `"31%"`
+  and `"31.0 %"` are the same figure; metric `other` never conflicts): a `Conflict` with each figure, source and
+  date. Two different percentages from **one** source are a different fault, an internal inconsistency: a
+  `Conflict` with `kind="internal"` (the default kind is `"cross_source"`), never presented as two sources disagreeing.
 - `coverage_notes`: one per planned subagent: `covered`, `no_findings` (it searched and found nothing: an answer),
   `failed/<type>` (nothing came back: not the same as nothing found), `partial/<type>`, `failed/not_run`; the
   count of dropped findings in `detail`.
@@ -157,13 +164,17 @@ surface (docs read on 17 December 2026):
 - **Messages API** (this lab). Nothing is built in: the coordinator is your code, a subagent is a call with its own
   messages, parallel tool calls come back in one response, and you run them concurrently.
 - **Claude Agent SDK.** Subagents are `AgentDefinition`s (`description`, `prompt`, `tools`, `model`) passed in
-  `agents`; the coordinator calls them through the `Agent` tool, which must be in `allowedTools`. A subagent's
-  context starts fresh: its own prompt and the Agent tool's prompt, not the parent's history or system prompt; only
-  its final message returns. Subagents run in the background by default and can nest three levels deep
+  `agents`; the coordinator calls them through the `Agent` tool (the docs' examples pre-approve it in `allowedTools`). A
+  subagent's context starts fresh: its own prompt, the Agent tool's prompt, the project CLAUDE.md and its tool
+  definitions, not the parent's history or system prompt (a *fork*, `subagent_type: "fork"`, inherits the whole
+  conversation); only its final message returns. Subagents run in the background by default and can nest three levels deep
   (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`). Not run from Python in this lab; see Claude Code below.
 - **Claude Managed Agents** (beta, `managed-agents-2026-04-01`). A `multiagent` block on the agent; each subagent
-  runs in its own context-isolated session thread, delegation is one level deep, at most 25 child threads. Not
-  run live for this lab.
+  runs in its own context-isolated session thread, delegation is one level deep, at most 25 child threads in a session at a time
+  (idle ones count until archived). Not run live for this lab.
+- **A fixed pipeline** (no coordinator model: every subagent runs for every question, in code). Simplest to test and
+  the cheapest to reason about, but a count of open jobs then pays for four subagents and six calls, and a new
+  question type needs a code change; it fits a report whose shape never varies.
 - **Claude Code.** The same `Agent` tool, subagents from `.claude/agents/` or `--agents`. Run live with Claude Code
   2.1.351 on Haiku 5.5 ($0.006): both `Agent` calls came in one response, and neither subagent knew a code word
   given only to the parent.
@@ -174,7 +185,7 @@ retry and source is a line you can test.
 ## Check
 
 ```bash
-uv run pytest labs/lab-05-research-coordinator/starter                 # all pass (384)
+uv run pytest labs/lab-05-research-coordinator/starter                 # all pass (706)
 uv run pytest -m live -s labs/lab-05-research-coordinator/starter/tests/test_lab05.py   # live: needs ANTHROPIC_API_KEY, under 1 cent
 cd labs/lab-05-research-coordinator/starter
 uv run python -m kestrel.research_check Q-01                           # live: needs ANTHROPIC_API_KEY, about 1 cent
@@ -198,8 +209,9 @@ module opens with a table of every step. Write yours before you read it.
 - **A plan by the model.** Replace the rules with a structured-output call on Haiku 5.5 that returns the subagent
   list, and score it on `questions.json` plus ten questions of your own. Where does it beat the rules, and what
   does it cost per question?
-- **What code cannot check.** `check_findings` proves a cited record exists, not that the figure was copied right.
-  For `open_jobs`, compare the figure with the number of `locations`; which other metrics could code check?
+- **What code cannot check.** `check_findings` proves the cited record exists, that it is the estate claimed and
+  that the numbers of a stated figure are in it; it cannot prove that a count derived from rows is right. For
+  `open_jobs`, compare the figure with the number of `locations`; which other metrics could code check?
 - **The metric vocabulary.** Haiku once labelled "55 of 230" and "24 %" with the same metric. Before the
   two-source rule, that made a conflict inside one source. Which metrics would you split?
 - **On your own project:** pick one report your team assembles from several systems. Which source would fail

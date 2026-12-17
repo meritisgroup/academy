@@ -28,9 +28,10 @@ spike, measured on 17 December 2026 (Sonnet 5.5 coordinator, Haiku 5.5 subagents
   is already known. A subagent knows nothing else: no conversation, no other source.
 - **Failures:** swallowed (the spike), retried everywhere, or retried once locally when transient and reported
   with type, query, attempts, partial results and alternatives otherwise.
-- **Surface:** our coordinator on the Messages API; Agent SDK subagents (`AgentDefinition`, `Agent` in
-  `allowedTools`, the subagent's context starts fresh and only its final message returns); Managed Agents'
-  multiagent sessions (one level of delegation, at most 25 child threads, beta); Claude Code (same Agent tool).
+- **Surface:** our coordinator on the Messages API; Agent SDK subagents (`AgentDefinition`, the `Agent` tool, pre-approved in `allowedTools` in the docs' examples; the subagent's context starts fresh
+  with its own prompt, the project CLAUDE.md and its tool definitions, a fork inherits the conversation, and only
+  its final message returns); Managed Agents'
+  multiagent sessions (one level of delegation, at most 25 child threads in a session at a time, beta); Claude Code (same Agent tool).
 
 ## Decision
 

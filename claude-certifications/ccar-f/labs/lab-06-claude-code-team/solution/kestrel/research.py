@@ -105,7 +105,8 @@ but the objective you write and the brief the system adds to it. Do not answer t
 NARRATIVE_PROMPT = """You write the answer to a question from Kestrel Housing's board, from the research report
 below, in five sentences at most. Follow every figure with its source id and date in brackets. When the conflicts
 list two figures, give both, each with its source and date, and say how they were measured; never average them or
-pick one. Say what the coverage notes say is missing: a source that failed is not a source that found nothing."""
+pick one. A conflict of kind "internal" is one source contradicting itself: say that, not that two sources
+disagree. Say what the coverage notes say is missing: a source that failed is not a source that found nothing."""
 
 
 @dataclass(frozen=True)
@@ -156,6 +157,7 @@ class Conflict:
     metric: str
     estate: str
     values: list[dict]  # one per source: figure, source_id, locations, date
+    kind: str = "cross_source"  # "internal": one source gives two different figures for the same thing
 
 
 @dataclass
@@ -287,6 +289,14 @@ def render_brief(brief: Brief, records: dict[str, list[dict]]) -> str:
 # --- Step 2: run the subagents, in parallel, with local recovery ---
 
 
+STATED_FIGURE_KEYS = ("share", "homes_inspected", "homes_with_damp_or_mould", "respondents", "answered_yes", "comments")
+
+
+def _numbers(text: str) -> set[str]:
+    """The numbers in a text, 31.0 and 31 alike: a figure may be written two ways, never two values."""
+    return {str(float(n)).removesuffix(".0") for n in re.findall(r"[0-9]+(?:\.[0-9]+)?", text)}
+
+
 def check_findings(items, brief: Brief, records: dict[str, list[dict]]) -> tuple[list[Finding], list[str]]:
     """Keep a finding only if it names a source of the brief and record ids that exist in what it was given."""
     findings, dropped = [], []
@@ -306,10 +316,23 @@ def check_findings(items, brief: Brief, records: dict[str, list[dict]]) -> tuple
                 not all(isinstance(loc, str) and loc.strip() in ids for loc in locations):
             dropped.append(f"locations not in the records: {locations!r}")
             continue
-        first = ids[locations[0].strip()]
+        cited = [ids[loc.strip()] for loc in locations]
+        first = cited[0]
+        claimed_estate = item.get("estate")
+        record_estates = {row["estate"] for row in cited if "estate" in row}
+        if claimed_estate in ESTATES and record_estates and record_estates != {claimed_estate}:
+            dropped.append(f"estate {claimed_estate!r} is not the record's: {sorted(record_estates)}")
+            continue
+        stated = [row for row in cited if any(key in row for key in STATED_FIGURE_KEYS)]
+        if stated and isinstance(item.get("figure"), str) and item["figure"].strip():
+            allowed = {number for row in stated for key in STATED_FIGURE_KEYS for number in _numbers(str(row.get(key, "")))}
+            if not _numbers(item["figure"]) <= allowed:
+                dropped.append(f"figure {item['figure']!r} is not in the cited record")
+                continue
         date = first.get("date") or first.get("fieldwork") or SOURCE_DATES.get(source)  # the record's, not the model's
         metric = item.get("metric") if item.get("metric") in METRICS else "other"
-        estate = item.get("estate") if item.get("estate") in (*ESTATES, "all") else "all"
+        estate = next(iter(record_estates)) if len(record_estates) == 1 else \
+            claimed_estate if claimed_estate in (*ESTATES, "all") else "all"  # the record's estate, not the model's
         figure = item.get("figure") if isinstance(item.get("figure"), str) and item["figure"].strip() else None
         findings.append(Finding(item["claim"].strip(), source, tuple(loc.strip() for loc in locations), date, figure,
                                 estate, metric, brief.subagent))
@@ -406,7 +429,13 @@ def run_subagents(briefs, client: anthropic.Anthropic, config: Config, store) ->
 
 
 def _figure_key(figure: str) -> str:
-    return "".join(_norm(figure).split())
+    text = "".join(_norm(figure).split())
+    return re.sub(r"[0-9]+(?:\.[0-9]+)?", lambda m: next(iter(_numbers(m.group()))), text)
+
+
+def _shape(figure: str) -> str:
+    """Figures of one shape are compared inside a source: '24 %' and '55 of 230' say the same thing differently."""
+    return "percent" if re.fullmatch(r"[0-9.]+%", "".join(_norm(figure).split())) else "other"
 
 
 def synthesise(results: list[SubagentResult], question: str = "", plan_names=None) -> Report:
@@ -430,6 +459,12 @@ def synthesise(results: list[SubagentResult], question: str = "", plan_names=Non
             conflicts.append(Conflict(metric, estate, [
                 {"figure": f.figure, "source_id": f.source_id, "locations": list(f.locations), "date": f.date}
                 for f in by_value.values()]))
+        elif len(figures) > 1:  # one source, two figures: not a disagreement between sources, a fault in the source
+            same = [f for (_, _), f in by_value.items() if _shape(f.figure) == "percent"]
+            if len({_figure_key(f.figure) for f in same}) > 1:
+                conflicts.append(Conflict(metric, estate, [
+                    {"figure": f.figure, "source_id": f.source_id, "locations": list(f.locations), "date": f.date}
+                    for f in same], kind="internal"))
 
     notes = []
     names = list(dict.fromkeys(list(plan_names or []) + [r.brief.subagent for r in results]))

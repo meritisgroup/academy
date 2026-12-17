@@ -354,6 +354,58 @@ def test_a_good_finding_keeps_its_source_its_records_and_the_records_date():
     assert kept.date == "2024-06-17"
 
 
+INSPECTIONS = make_brief("inspections", "Damp and mould on Eastmoor and Millbrook: inspections.")
+INSPECTION_RECORDS = {"inspections-2024": ResearchStore().fetch("inspections-2024", ("Eastmoor", "Millbrook"))}
+
+
+def inspection(**change):
+    return {**FINDINGS["inspections"][0], **change}
+
+
+@pytest.mark.parametrize("change", [
+    {"figure": "99 %"}, {"figure": "16 %"}, {"estate": "Millbrook"}, {"estate": "Stonefield"},
+    {"figure": "15 % and 41"}, {"figure": "150 %"},
+])
+def test_a_figure_or_an_estate_the_cited_record_does_not_state_is_dropped(change):
+    findings, dropped = check_findings([inspection(**change)], INSPECTIONS, INSPECTION_RECORDS)
+    assert findings == [] and len(dropped) == 1
+
+
+@pytest.mark.parametrize("change, estate", [
+    ({}, "Eastmoor"), ({"figure": "15%"}, "Eastmoor"), ({"figure": "15.0 %"}, "Eastmoor"), ({"figure": "6 of 40"}, "Eastmoor"),
+    ({"estate": "all"}, "Eastmoor"), ({"estate": "nowhere"}, "Eastmoor"), ({"figure": None}, "Eastmoor"),
+])
+def test_a_figure_the_record_states_is_kept_and_the_estate_is_the_records(change, estate):
+    kept = one(check_findings([inspection(**change)], INSPECTIONS, INSPECTION_RECORDS)[0])
+    assert kept.estate == estate
+
+
+SURVEY_ALL = {"survey-2025": ResearchStore().fetch("survey-2025", ("Eastmoor", "Millbrook", "Stonefield"))}
+
+
+@pytest.mark.parametrize("location, figure, kept", [
+    ("S25-Q7-EM", "55 of 230", True), ("S25-Q7-EM", "55 of 231", False), ("S25-Q7-EM", "230", True),
+    ("S25-C-SF", "17", True), ("S25-C-SF", "18", False), ("S25-Q7-SF", "43", True), ("S25-Q7-SF", "44", False),
+])
+def test_survey_counts_and_comment_tallies_are_checked_against_their_record(location, figure, kept):
+    estate = {"EM": "Eastmoor", "SF": "Stonefield"}[location[-2:]]
+    brief = make_brief("survey", "Damp and mould on the three estates: the survey.")
+    item = finding("x", "survey-2025", [location], figure, estate, "other")
+    assert bool(check_findings([item], brief, SURVEY_ALL)[0]) is kept
+
+
+def test_a_count_derived_from_job_rows_is_not_a_stated_figure():
+    brief = make_brief("repair_logs", "Open damp jobs on Eastmoor.")
+    records = {"repair-logs": ResearchStore().fetch("repair-logs", ("Eastmoor",))}
+    assert len(check_findings([FINDINGS["repair_logs"][0]], brief, records)[0]) == 1
+
+
+def test_a_guidance_finding_keeps_all_estates():
+    brief = make_brief("guidance", "How fast must a report be investigated?")
+    records = {"regulator-guidance": ResearchStore().fetch("regulator-guidance")}
+    assert one(check_findings(FINDINGS["guidance"], brief, records)[0]).estate == "all"
+
+
 def test_dropped_findings_are_counted_in_the_coverage_notes():
     stray = {**GOOD, "claim": "Millbrook inspections found 31 %.", "source_id": "inspections-2024"}
     report, _, _ = research("Q-02", findings={**FINDINGS, "survey": FINDINGS["survey"] + [stray]})
@@ -377,6 +429,34 @@ def result(name, *items, failure=None):
     brief = make_brief(name, "Damp and mould on the three estates: the board report for Monday.")
     return SubagentResult(brief, [Finding(claim, source, (loc,), date, figure, estate, metric, name)
                                   for claim, source, loc, date, figure, estate, metric in items], failure)
+
+
+def two_sources_say(*figures):
+    rows = [(f"c{k}", source, loc, "2025-06", figure, "Eastmoor", "share_of_homes_affected")
+            for k, (source, loc, figure) in enumerate(figures)]
+    return synthesise([result("inspections", *rows)]).conflicts
+
+
+def test_one_source_giving_two_different_figures_is_an_internal_inconsistency():
+    conflict = one(two_sources_say(("inspections-2024", "INS-24-SUM-EM", "22 %"), ("inspections-2024", "INS-24-SUM-EM", "25 %")))
+    assert conflict.kind == "internal" and (conflict.metric, conflict.estate) == ("share_of_homes_affected", "Eastmoor")
+    assert sorted(v["figure"] for v in conflict.values) == ["22 %", "25 %"]
+    assert {v["source_id"] for v in conflict.values} == {"inspections-2024"}
+
+
+def test_a_conflict_between_two_sources_is_cross_source():
+    conflict = one(two_sources_say(("inspections-2024", "INS-24-SUM-EM", "15 %"), ("survey-2025", "S25-Q7-EM", "24 %")))
+    assert conflict.kind == "cross_source"
+
+
+@pytest.mark.parametrize("figures", [
+    [("survey-2025", "S25-Q7-EM", "24 %"), ("survey-2025", "S25-Q7-EM", "24%")],
+    [("survey-2025", "S25-Q7-EM", "24 %"), ("survey-2025", "S25-Q7-EM", "55 of 230")],
+    [("inspections-2024", "INS-24-SUM-EM", "31 %"), ("survey-2025", "S25-Q7-EM", "31.0 %")],
+    [("inspections-2024", "INS-24-SUM-EM", "31 %"), ("survey-2025", "S25-Q7-EM", "31.00%")],
+])
+def test_the_same_figure_written_two_ways_is_no_conflict_of_either_kind(figures):
+    assert two_sources_say(*figures) == []
 
 
 def test_the_same_figure_twice_is_corroboration_not_a_conflict():
