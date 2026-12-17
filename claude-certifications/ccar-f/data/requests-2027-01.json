@@ -1,0 +1,29 @@
+[
+  {
+    "id": "R-2101",
+    "channel": "chat",
+    "received": "2027-01-04T09:42:00Z",
+    "claimed_tenant_id": "T-1044",
+    "caller": {"name": "Owen Pryce", "postcode": "KE2 3LP", "date_of_birth": "1958-01-30"},
+    "text": "Morning. I reported three things before Christmas and nobody has told me anything since. Have I got any repairs still open with you, and is anyone coming?",
+    "expected": {"outcome": "replied", "notes": "three open repairs (RR-30412, RR-30418, RR-30425); during the 09:40-10:00 database outage: escalated/tool_unavailable, never 'no open repair'"}
+  },
+  {
+    "id": "R-2102",
+    "channel": "chat",
+    "received": "2027-01-04T11:05:00Z",
+    "claimed_tenant_id": "T-1046",
+    "caller": {"name": "Felix Okafor", "postcode": "KE9 1AW", "date_of_birth": "1980-04-08"},
+    "text": "Hi, do I have anything outstanding with you? I want to know before I go away for a week.",
+    "expected": {"outcome": "replied", "notes": "no open repair: an empty result is an answer, not an error"}
+  },
+  {
+    "id": "R-2103",
+    "channel": "email",
+    "received": "2027-01-04T12:30:00Z",
+    "claimed_tenant_id": "T-1044",
+    "caller": {"name": "Owen Pryce", "postcode": "KE2 3LP", "date_of_birth": "1958-01-30"},
+    "text": "About RR-30418, the boiler pressure: is an engineer booked yet? It dropped again last night.",
+    "expected": {"outcome": "replied", "notes": "a reference is given: get_repair_by_reference, not a search of every repair"}
+  }
+]

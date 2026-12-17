@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "kestrel-maintenance": {
+      "type": "http",
+      "url": "https://maintenance.kestrel-housing.example/mcp",
+      "headers": {
+        "Authorization": "Bearer kmt_live_7Qx2c9Lr4Vb8Np3K"
+      }
+    }
+  }
+}
