@@ -14,7 +14,11 @@ data (shop facts, conversations, policies, inbox, workshop slots, model comparis
 | 3. Triage | D1 (17 %), D6 (15 %), D4 (10 %) | e-mail triage with structured outputs, meaning checked in code, routing in code, accuracy against labels | ready |
 | 4. Tools | D8 (10 %), D7 (8 %), D1 (17 %) | a bounded tool loop that books repairs: every tool_use answered, errors as results, identity from the session, a person approves fees | ready |
 | 5. Cost | D5 (12 %), D2 (20 %) | cost from every usage field, the cheapest model that passes every slice, a cached stable prefix, a nightly batch matched by `custom_id`, streamed replies with mid-stream errors | ready |
-| 6. Claude Code | D3 (8 %), D7 (8 %) | a short CLAUDE.md, deny and allow rules, a PreToolUse hook that fails closed, a headless review in CI | planned |
+| 6. Claude Code | D3 (8 %), D7 (8 %) | a short CLAUDE.md, deny and allow rules, a PreToolUse hook that fails closed, a headless review in CI | ready |
+
+At the end of lab 6, the assistant chats, answers from the policies, sorts the inbox at night, books repairs, knows
+what it costs, and the code base has a Claude Code setup whose rules hold: what must not happen is enforced by
+settings and a hook, not asked for in CLAUDE.md.
 
 ## Setup
 
@@ -40,6 +44,7 @@ Without `uv`: `python -m venv .venv`, activate it (`source .venv/bin/activate`; 
   `live` call the real API: `uv run pytest -m live ...`.
 - **Models:** `claude-sonnet-5-5`, and `claude-haiku-5-5` where a cheaper model is enough. Override with
   `LARKSPUR_MODEL` and `LARKSPUR_CHEAP_MODEL`.
-- **Lab 6** also needs Claude Code, for its live command only.
+- **Lab 6** also needs Claude Code, for its live command only. It has you put a fake key in a `.env` file:
+  `ccdv-f/.gitignore` keeps `.env` and `.claude/settings.local.json` out of git.
 
 All data is fictional. These labs are not affiliated with or endorsed by Anthropic and contain no exam content.

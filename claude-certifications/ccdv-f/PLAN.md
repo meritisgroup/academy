@@ -7,7 +7,7 @@ the CCDV-P pilot was built with (`ccdv-p/`, formation 949). This file is for the
 labs; learners read `README.md`.
 
 - **Meritis Academy formation:** 950 — "Hands-on labs — Claude Certified Developer – Foundations (CCDV-F)", draft,
-  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749, lab 2 = 1753, lab 3 = 1757, lab 4 = 1761, lab 5 = 1765.
+  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749, lab 2 = 1753, lab 3 = 1757, lab 4 = 1761, lab 5 = 1765, lab 6 = 1769.
 - **Code:** `claude-certifications/ccdv-f/`, package `larkspur`, same pins as `ccdv-p` (`anthropic` 2.22.0).
 
 ## Exam domains and weights (source: formation 877, module 1395)
@@ -377,6 +377,28 @@ Needs Claude Code installed (verify the version and flags live when the lab is w
 **Exam.** CLAUDE.md scopes and size, permission rules and precedence, hooks (PreToolUse exit 2, SessionStart),
 headless mode and `--output-format json`, `--json-schema` and `structured_output`, checkpoints and what `/rewind`
 does not undo (Going further), sandbox for what a deny rule cannot see.
+
+**Checked live 17 Dec 2026** (Claude Code 2.1.351, Haiku 5.5, `claude -p --permission-mode dontAsk
+--setting-sources project`, a fake key in `.env`; docs fetched the same day: memory, permissions, hooks, headless,
+settings, checkpointing, sandboxing, Agent SDK structured outputs). With CLAUDE.md alone and `Bash(*)`, Claude read
+`.env` with the Read tool, printed the key line again with Grep, and said it had read it against the rule. Corrections
+to the plan: `cat .env` through Bash is **denied by a `Read(.env)` rule** (the plan assumed it bypassed it); the hole
+seen live is `grep -r LIVE .`, which printed the key past the deny rule. `python -c "open('.env')"` could not be shown
+leaking: under `dontAsk` with `Bash(*)` allowed, Claude Code still refused `python -c` (even `print(2 + 2)`); the
+solution's hook blocked it. Hugo's hook (`shlex.split`, no try) crashed on `cat .env # it's the config`, exited 1, and
+the key was printed: that is the lab's trap. `git -C . push --force origin main` passed `Bash(git push *)` and was
+blocked by the hook. The review: `changes_requested` with a blocker citing CLAUDE.md on a `TEMPERATURE = 0.9` diff,
+12.7 s, $0.0054, `num_turns` 7 under `--max-turns 5`; with `--max-turns 1`, `error_max_turns`, `is_error` true, exit
+1, JSON still on stdout. `--setting-sources project` does not stop the user's `~/.claude/CLAUDE.md` from loading.
+Not verified live: `Bash(git commit*)` matching `git commit-tree` (docs: `ls*` matches `lsof`), a SessionStart hook,
+the sandbox (not available on Windows). As written: allow `Bash(uv run pytest *)`, `Bash(git diff *)`, `Bash(git
+commit *)`; deny `Read(.env)`, `Read(.env.*)`, `Bash(git push *)` (bare names match at any depth); hook reasons
+`secret_file`, `force_push`, `git_alias`, `shell_fills_in`, `unparseable`, `bad_input`, `guard_error`, with `entry()`
+failing closed; `review_command`, `read_result`, `run_review`, `exit_code`, statuses `approved`,
+`changes_requested`, `no_review`, `no_verdict`; `ccdv-f/.gitignore` for `.env`. Tests: 54 new (starter 219 passed /
+53 failed, solution 272), every test killed by one of 55 mutants. Live spend writing the lab: about $0.05. Module
+1769 (6-question quiz, "Lab 6 · Claude Code"); welcome module 1745 unchanged (its Claude Code, cost and time promises
+hold).
 
 ## Meritis Academy
 
