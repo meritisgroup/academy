@@ -33,10 +33,15 @@ from . import data
 from .config import Config
 from .eligibility import check_features, normalize
 
-KNOWN_KEYS = {"model", "max_tokens", "messages", "system", "metadata", "stop_sequences", "temperature", "top_p",
-              "top_k", "stream", "tool_choice", "tools", "output_config", "thinking", "context_management",
-              "mcp_servers", "container", "betas", "extra_body", "extra_headers", "service_tier", "speed",
-              "inference_geo", "cache_control"}
+# What `client.messages.create` and `client.beta.messages.create` of SDK 2.22.0 accept. `temperature`, `top_p` and
+# `top_k` are not there: the API removed them in version 2026-10-21 (400 on any value), so they are refused here.
+KNOWN_KEYS = {"model", "max_tokens", "messages", "system", "metadata", "stop_sequences", "stream", "tool_choice",
+              "tools", "output_config", "thinking", "context_management", "mcp_servers", "container", "betas",
+              "extra_body", "extra_headers", "extra_query", "timeout", "service_tier", "speed", "inference_geo",
+              "cache_control", "diagnostics", "user_profile_id", "workspace_id"}
+BETA_ONLY_KEYS = {"betas", "context_management", "mcp_servers"}  # the plain entry point refuses these
+# Tools whose 20260209-and-later versions filter dynamically (code execution on the tool's own output): HIPAA "No".
+DYNAMIC_FILTERING = {"web_search": "20260209", "web_fetch": "20260209"}
 # Server tool and edit types, by their name without the version date (context editing, tool pages, 2026-12-17).
 TOOL_FEATURES = {"code_execution": "code_execution", "web_fetch": "web_fetch", "web_search": "web_search",
                  "memory": "memory_tool", "tool_search_tool_regex": "tool_search", "tool_search_tool_bm25": "tool_search",
@@ -66,7 +71,10 @@ class PolicyRefused(Exception):
 
 
 def features_of(request: object) -> tuple[list[str], list[str]]:
-    """(features the body uses, reasons it cannot be read). Every request uses messages_api."""
+    """(features the body uses, reasons it cannot be read). Every request uses messages_api. A `web_search` or
+    `web_fetch` tool of version 20260209 or later is `<tool>_dynamic_filtering` (HIPAA "No") unless its
+    `allowed_callers` is exactly ["direct"]; `allowed_callers` on any other tool is `unknown_feature`;
+    `diagnostics` is `cache_diagnostics` and `user_profile_id` is `user_profiles`."""
     raise NotImplementedError("TODO lab 6 step 1: read the features from the body, wrappers included")
 
 
@@ -82,7 +90,10 @@ def fallback(request: object, data_class: object, target: object, config: Config
     raise NotImplementedError("TODO lab 6 step 1: never re-route PHI after a refusal")
 
 
-def send_checked(client: anthropic.Anthropic, request: dict, organization: str, data_class: str,
-                 config: Config | None = None):
-    """The only way out: check, then send. A refused request costs no HTTP call."""
+def send_checked(client: anthropic.Anthropic | dict[str, anthropic.Anthropic], request: dict, organization: str,
+                 data_class: str, config: Config | None = None):
+    """The only way out: check, then send. A refused request costs no HTTP call. `client` may be a table
+    organisation -> client: the label picks the client, and an organisation with none is refused
+    (`client_not_for_organization`, as a `PolicyRefused`). A request with a key of BETA_ONLY_KEYS goes through
+    `client.beta.messages.create`; the plain entry point of SDK 2.22.0 refuses those keys."""
     raise NotImplementedError("TODO lab 6 step 1: check, then send")

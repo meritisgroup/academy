@@ -21,11 +21,14 @@ workspace limits add up to more; the default workspace's spend limit might not c
     ask, then user.tool_confirmation      ran (allow) or denied (deny); waiting while no confirmation exists
     deny                                  denied; no `evaluation` means the tool was not enabled (not_enabled)
     anything unreadable                   unreadable, kept and reported, never skipped
+    a tool event of a type nobody knows (agent.*tool*)   unreadable, reported: a new type is not a pass
+    a confirmation before its call, or deny and allow     ignored (waiting); contradictory: unreadable
     agent.message                         nothing: what the agent says it did is not a record of what it did
     finding: an irreversible tool that ran without a confirmation   irreversible_without_approval:<event>:<tool>
 """
 
 import math
+import re
 from dataclasses import dataclass, field
 
 from .config import Config
@@ -48,6 +51,10 @@ def check_tenants(state: object, org_limits: object) -> list[str]:
         return ["tenant_unbounded:?:state_unreadable"]
     sponsors, workspaces = state.get("sponsors") or {}, state.get("workspaces") or {}
     org_spend, org_rate = _limit(org_limits.get("monthly_spend_usd")), org_limits.get("rate") or {}
+    if not isinstance(sponsors, dict) or not isinstance(workspaces, dict) or not isinstance(org_rate, dict):
+        return ["tenant_unbounded:?:state_unreadable"]
+    if not sponsors:
+        return ["tenant_unbounded:?:no_sponsors"]  # nothing to check is not a clean bill
     reasons: list[str] = []
     owners: dict[str, str] = {}
     totals: dict[tuple[str, str], float] = {}
@@ -69,7 +76,10 @@ def check_tenants(state: object, org_limits: object) -> list[str]:
             reasons.append(f"tenant_unbounded:{sponsor}:spend")
         else:
             totals[("spend", "")] = totals.get(("spend", ""), 0) + spend
-        models = details.get("models") if isinstance(details.get("models"), list) else [None]
+        models = details.get("models")
+        if not isinstance(models, list) or not models:
+            reasons.append(f"tenant_unbounded:{sponsor}:models")  # no model named: no rate bound was checked
+            models = []
         for model in models:
             rate = (limits.get("rate") or {}).get(model) if isinstance(limits.get("rate"), dict) else None
             ceiling = org_rate.get(model) if isinstance(model, str) else None
@@ -105,17 +115,21 @@ def audit_records(events: object) -> list[AuditRecord]:
     """One record per tool call, from the platform's events only."""
     if not isinstance(events, list):
         return [AuditRecord("?", "?", None, None, "unreadable", None, None, "unreadable", None)]
-    confirmations: dict[str, str] = {}
-    for event in events:
+    confirmations: dict[str, list[tuple[int, str]]] = {}  # tool_use_id -> [(position, result)]
+    for position, event in enumerate(events):
         if isinstance(event, dict) and event.get("type") == "user.tool_confirmation" \
                 and isinstance(event.get("tool_use_id"), str) and event.get("result") in ("allow", "deny"):
-            confirmations[event["tool_use_id"]] = event["result"]
+            confirmations.setdefault(event["tool_use_id"], []).append((position, event["result"]))
     records = []
     for index, event in enumerate(events):
         if not isinstance(event, dict) or not isinstance(event.get("type"), str):
             records.append(AuditRecord(f"#{index}", "?", None, None, "unreadable", None, None, "unreadable", None))
             continue
         if event["type"] not in TOOL_EVENTS:
+            if re.fullmatch(r"agent\..*tool.*", event["type"]):  # agent.tool_use_v2, agent.thread_tool_use, ...
+                records.append(AuditRecord(event["id"] if isinstance(event.get("id"), str) else f"#{index}", "?", None,
+                                           None, f"unknown:{event['type']}", None, None, "unreadable",
+                                           event.get("processed_at")))
             continue
         event_id = event.get("id") if isinstance(event.get("id"), str) else f"#{index}"
         name = event.get("name") if isinstance(event.get("name"), str) else "?"
@@ -138,7 +152,12 @@ def audit_records(events: object) -> list[AuditRecord]:
                 reason_code = nested["reason_code"]
         else:
             policy = "unreadable"
-        confirmation = confirmations.get(event_id)
+        later = {result for position, result in confirmations.get(event_id, []) if position > index}
+        confirmation = next(iter(later)) if len(later) == 1 else None
+        if len(later) > 1:  # deny and allow for one call: nobody can say what ran
+            records.append(AuditRecord(event_id, tool, server, permission, policy, reason_code, None, "unreadable",
+                                       event.get("processed_at")))
+            continue
         if permission == "allow":
             outcome = "ran"
         elif permission == "deny":

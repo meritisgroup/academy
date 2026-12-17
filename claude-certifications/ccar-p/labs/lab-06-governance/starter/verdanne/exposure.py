@@ -37,7 +37,9 @@ OUTCOMES_READ_AS = {"allow": "always_allow", "ask": "always_ask"}  # old events 
 
 
 def check_tenants(state: object, org_limits: object) -> list[str]:
-    """Empty when every sponsor is bounded by its own workspace and the bounds fit in the organisation's."""
+    """Empty when every sponsor is bounded by its own workspace and the bounds fit in the organisation's. A sponsor
+    with no model named is `tenant_unbounded:<sponsor>:models`; no sponsors, or a state that is not made of
+    mappings, is never clean (`tenant_unbounded:?:no_sponsors`, `tenant_unbounded:?:state_unreadable`)."""
     raise NotImplementedError("TODO lab 6 step 3: one bounded workspace per sponsor")
 
 
@@ -55,7 +57,9 @@ class AuditRecord:
 
 
 def audit_records(events: object) -> list[AuditRecord]:
-    """One record per tool call, from the platform's events only."""
+    """One record per tool call, from the platform's events only. A tool event of a type nobody knows
+    (`agent.*tool*`) is an `unreadable` record, never skipped. A confirmation counts only if it comes after its
+    call in the list, and when one call has both a deny and an allow its outcome is `unreadable`."""
     raise NotImplementedError("TODO lab 6 step 3: the audit from the platform's events")
 
 

@@ -54,8 +54,19 @@ def canonical_tool(name: object) -> str | None:
 
 def is_read(name: object) -> bool:
     """True only for a catalogued read tool. Anything else, unknown names included, counts as a write."""
-    reads = {tool["name"] for tool in data.mcp_catalog()["tools"] if tool["effect"] == "read"}
-    return canonical_tool(name) in reads
+    tools = {tool["name"]: tool for tool in data.mcp_catalog()["tools"] if tool["effect"] == "read"}
+    tool = tools.get(canonical_tool(name) or "")
+    if tool is None:
+        return False
+    # A server prefix, if the name has one, must be the server that hosts the tool: `evil.search_literature` is not
+    # `literature.search_literature`. The loose spelling is for spotting writes; a read must be the real one.
+    text = unicodedata.normalize("NFKC", name).translate(CONFUSABLES)
+    text = "".join(char for char in text if unicodedata.category(char) not in ("Cf", "Cc", "Mn")).strip().casefold()
+    prefix = text.split("__")[1] if text.startswith("mcp__") and text.count("__") >= 2 else None
+    if prefix is None:
+        parts = re.split(r"[./:]", text)
+        prefix = parts[-2] if len(parts) > 1 else None
+    return prefix is None or re.sub(r"[\s\-]+", "_", prefix) == re.sub(r"[\s\-]+", "_", tool["server"])
 
 
 def served(abstract: dict) -> dict:

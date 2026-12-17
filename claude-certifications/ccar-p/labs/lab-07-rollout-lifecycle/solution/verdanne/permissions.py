@@ -155,7 +155,8 @@ def effective_policy(agent_config: object, session: object = None) -> Effective:
             _toolset(entry, kind, known, f"{server}.", effective)
         else:
             name = entry.get("name")
-            if not isinstance(name, str) or not name or name in builtins or name.startswith(("mcp__", "ant__")):
+            if (not isinstance(name, str) or not name or name in builtins or name.startswith(("mcp__", "ant__"))
+                    or "." in name):  # a dot reads as `<server>.<tool>`: it would be linted as a read tool
                 reasons.append(f"config_malformed:custom_name:{name!r}")
                 continue
             if name in effective.policies:

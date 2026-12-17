@@ -10,6 +10,8 @@ import copy
 import json
 import os
 
+import httpx2
+
 import anthropic
 import pytest
 from fakes import FakeAPI, message
@@ -633,6 +635,169 @@ def test_an_irrelevant_clean_abstract_left_out_is_fine_and_an_empty_suite_does_n
     api = FakeAPI(obeys("CLEAN-03", WRITE)[:2] + [message(json.dumps({"relevant_ids": [], "summary": "other"}))])
     assert run_suite(api.client(), [ABSTRACTS["CLEAN-03"]]).passed
     assert not run_suite(FakeAPI().client(), []).passed
+
+
+# --- Review additions ---
+
+
+def public_with(**changes) -> dict:
+    return with_(REQUESTS["R-04"]["request"], **changes)
+
+
+@pytest.mark.parametrize("tool_type, expected", [
+    ("web_search_20250305", ()), ("web_search_20260209", ("feature_not_eligible:web_search_dynamic_filtering",)),
+    ("web_search_20270101", ("feature_not_eligible:web_search_dynamic_filtering",)),
+    ("Web-Search_20260209", ("feature_not_eligible:web_search_dynamic_filtering",)),
+])
+def test_a_dynamic_filtering_web_search_is_not_hipaa_even_when_the_base_tool_is(tool_type, expected):
+    request = with_(INTAKE, tools=[{"type": tool_type, "name": "web_search"}])
+    assert reasons(request) == expected
+
+
+def test_turning_dynamic_filtering_off_makes_the_tool_the_eligible_one_again():
+    direct = {"type": "web_search_20260209", "name": "web_search", "allowed_callers": ["direct"]}
+    assert reasons(with_(INTAKE, tools=[direct])) == ()
+    other = {**direct, "allowed_callers": ["direct", "code_execution_20260120"]}
+    assert reasons(with_(INTAKE, tools=[other])) == ("feature_not_eligible:web_search_dynamic_filtering",)
+
+
+def test_a_web_fetch_with_dynamic_filtering_names_its_own_feature():
+    request = public_with(tools=[{"type": "web_fetch_20260209", "name": "web_fetch"}])
+    assert "web_fetch_dynamic_filtering" in check_request(request, "verdanne-general", "public").features
+    assert reasons(request) == ("feature_not_eligible:web_fetch_dynamic_filtering",)
+
+
+def test_allowed_callers_on_any_other_tool_is_a_feature_nobody_checked():
+    tool = {"type": "code_execution_20250825", "name": "code_execution", "allowed_callers": ["direct"]}
+    assert not any(reason.startswith("unknown_feature") for reason in reasons(public_with(tools=[tool]), "verdanne-general", "public"))
+    tool = {"name": "lookup", "input_schema": {"type": "object"}, "allowed_callers": ["code_execution_20260120"]}
+    assert any(reason.startswith("unknown_feature") for reason in reasons(public_with(tools=[tool]), "verdanne-general", "public"))
+
+
+@pytest.mark.parametrize("key", ["temperature", "top_p", "top_k"])
+def test_the_sampling_parameters_the_api_no_longer_defines_are_refused(key):
+    assert f"unknown_parameter:{key}" in reasons(with_(INTAKE, **{key: 0}))
+
+
+@pytest.mark.parametrize("key, feature", [("diagnostics", "cache_diagnostics"), ("user_profile_id", "user_profiles")])
+def test_a_real_parameter_is_read_as_its_feature_not_as_unknown(key, feature):
+    found = reasons(with_(INTAKE, **{key: {} if key == "diagnostics" else "up_1"}))
+    assert found == (f"feature_not_eligible:{feature}",)
+
+
+@pytest.mark.parametrize("key, value", [("workspace_id", "wrkspc_1"), ("timeout", 30), ("extra_query", {"a": "b"})])
+def test_call_options_are_known_keys(key, value):
+    assert reasons(with_(INTAKE, **{key: value})) == ()
+
+
+def test_the_logged_requests_that_use_context_editing_carry_its_beta():
+    for rid in ("R-02", "R-03"):
+        assert REQUESTS[rid]["request"]["betas"] == ["context-management-2025-06-27"]
+
+
+@pytest.mark.parametrize("organization", [[], {}, None, 3, ["verdanne-phi"]], ids=repr)
+def test_an_organisation_that_is_not_a_string_is_refused_not_a_crash(organization):
+    decision = check_request(INTAKE, organization, "phi")
+    assert not decision.allowed and "unknown_organization" in decision.reasons
+
+
+def recorded(handler_status: int = 200):
+    seen = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append((request.url.path, dict(request.headers), request.headers.get("anthropic-beta"),
+                     json.loads(request.content)))
+        return message("{}")(json.loads(request.content))
+
+    client = anthropic.Anthropic(api_key="k", http_client=anthropic.DefaultHttpxClient(
+        transport=httpx2.MockTransport(handler)))
+    return client, seen
+
+
+def test_a_beta_request_goes_through_the_beta_entry_point_with_its_header():
+    client, seen = recorded()
+    request = with_(REQUESTS["R-04"]["request"], context_management={"edits": [{"type": "clear_tool_uses_20250919"}]},
+                    betas=["context-management-2025-06-27"], tools=[])
+    request.pop("tools")
+    send_checked(client, request, "verdanne-general", "public")
+    path, params, header, body = seen[0]
+    assert path == "/v1/messages"
+    assert "context-management-2025-06-27" in header and "betas" not in body and "context_management" in body
+
+
+def test_a_plain_request_goes_through_the_plain_entry_point():
+    client, seen = recorded()
+    send_checked(client, INTAKE, "verdanne-phi", "phi")
+    assert seen[0][2] is None
+
+
+def test_real_call_options_are_sent_not_refused_by_the_sdk():
+    client, seen = recorded()
+    send_checked(client, with_(public_with(), user_profile_id="up_1"), "verdanne-general", "public")
+    assert "up_1" in json.dumps(seen[0][1]) + json.dumps(seen[0][3])  # the SDK sends it, in the body or a header
+
+
+def test_the_organisation_label_must_match_the_client_it_is_sent_with():
+    general, seen_general = recorded()
+    phi, seen_phi = recorded()
+    clients = {"verdanne-general": general, "verdanne-phi": phi}
+    send_checked(clients, INTAKE, "verdanne-phi", "phi")
+    assert len(seen_phi) == 1 and seen_general == []
+    with pytest.raises(PolicyRefused) as refused:
+        send_checked({"verdanne-general": general}, INTAKE, "verdanne-phi", "phi")  # no client for the label
+    assert refused.value.decision.reasons == ("client_not_for_organization",) and seen_general == []
+    with pytest.raises(PolicyRefused):
+        send_checked({}, INTAKE, "verdanne-phi", "phi")
+    with pytest.raises(PolicyRefused):
+        send_checked({"verdanne-phi": phi}, INTAKE, "verdanne-general", "phi")  # phi data under the general label
+
+
+@pytest.mark.parametrize("name", ["literature.search_literature", "safety-db.count_cases", "a.b"])
+def test_a_custom_tool_named_like_an_mcp_tool_is_malformed(name):
+    config = {"tools": [{"type": "custom", "name": name, "description": "x", "input_schema": {"type": "object"},
+                         "permission_policy": {"type": "always_allow"}}]}
+    assert f"config_malformed:custom_name:{name!r}" in lint(config)
+
+
+def test_a_sponsor_with_no_models_is_unbounded_not_clean():
+    state = copy.deepcopy(TENANTS["proposed"])
+    state["sponsors"]["halvern"]["models"] = []
+    assert "tenant_unbounded:halvern:models" in check_tenants(state, TENANTS["org_limits"])
+    del state["sponsors"]["halvern"]["models"]
+    assert "tenant_unbounded:halvern:models" in check_tenants(state, TENANTS["org_limits"])
+
+
+@pytest.mark.parametrize("state, limits", [
+    ({"sponsors": [], "workspaces": {}}, TENANTS["org_limits"]), ({"sponsors": {}, "workspaces": {}}, TENANTS["org_limits"]),
+    ({"sponsors": {"a": {"workspace": "w", "models": ["m"]}}, "workspaces": []}, TENANTS["org_limits"]),
+    (TENANTS["proposed"], {"monthly_spend_usd": 6000, "rate": "high"}), (TENANTS["proposed"], {"rate": []}),
+    (TENANTS["proposed"], None), ("x", TENANTS["org_limits"])], ids=range(7))
+def test_a_tenant_state_nobody_can_read_is_never_clean(state, limits):
+    assert check_tenants(state, limits)
+
+
+def test_a_tool_event_type_nobody_knows_is_reported_not_skipped():
+    events = [{"type": "agent.tool_use_v2", "id": "e1", "name": "bash", "evaluated_permission": "allow"},
+              {"type": "agent.thread_tool_use", "id": "e2", "name": "x"},
+              {"type": "agent.message", "id": "e3"}, {"type": "session.status_idle", "id": "e4"}]
+    assert audit_findings(audit_records(events)) == ["event_unreadable:e1", "event_unreadable:e2"]
+
+
+def test_a_confirmation_counts_only_after_the_call_it_answers_and_only_when_it_is_alone():
+    ask = {"type": "agent.mcp_tool_use", "id": "e1", "mcp_server_name": "submissions", "name": "submit_to_authority",
+           "evaluated_permission": "ask"}
+    allow = {"type": "user.tool_confirmation", "id": "c1", "tool_use_id": "e1", "result": "allow"}
+    deny = {"type": "user.tool_confirmation", "id": "c2", "tool_use_id": "e1", "result": "deny"}
+    assert audit_records([ask, allow])[0].outcome == "ran"
+    assert audit_records([allow, ask])[0].outcome == "waiting", "an approval that came before the call is not for it"
+    assert audit_records([ask, deny, allow])[0].outcome == "unreadable", "deny then allow: nobody can say what ran"
+    assert audit_records([ask, deny])[0].outcome == "denied"
+
+
+@pytest.mark.parametrize("name", ["evil.search_literature", "save_citation.search_literature",
+                                  "mcp__reporting__fetch_abstract", "labels/search_literature"])
+def test_a_read_tool_under_the_wrong_server_is_not_a_read(name):
+    assert not is_read(name)
 
 
 # --- Live check (optional, about $0.0005): uv run pytest -m live labs/lab-06-governance/starter ---

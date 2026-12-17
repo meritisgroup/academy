@@ -113,8 +113,11 @@ Work in `starter/`. Run the tests after each step.
 `features_of(request) -> (features, reasons)` reads the body as the API will receive it: `extra_body` merged in at any
 depth, `betas` and an `anthropic-beta` header in `extra_headers`, `context_management` edits, server tool types,
 `mcp_servers`, `container`, `file_id` blocks, `output_config`, `thinking`, `cache_control`. Names are compared after
-`normalize` (lab 1) and without their version date (a known limit: `web_search_20260209` and later is
-HIPAA-ineligible unless `allowed_callers: ["direct"]`). `check_request(request, organization, data_class) -> Decision`
+`normalize` (lab 1) and without their version date, except that a `web_search` or `web_fetch` of version 20260209 or
+later is read as `web_search_dynamic_filtering` / `web_fetch_dynamic_filtering` (HIPAA and ZDR "No") unless its
+`allowed_callers` is exactly `["direct"]`; `allowed_callers` on any other tool is `unknown_feature`; `diagnostics` is
+`cache_diagnostics`, `user_profile_id` is `user_profiles`; `temperature`, `top_p` and `top_k` are `unknown_parameter`
+(the API no longer defines them). An organisation that is not a string is `unknown_organization`. `check_request(request, organization, data_class) -> Decision`
 (`allowed`, `organization`, `data_class`, `features`, `reasons`):
 
 | Check | Reason |
@@ -132,7 +135,10 @@ client tools (`bash`, `text_editor`, `computer`), run in your code and add no fe
 
 `fallback(request, data_class, target)`: `phi_reroute_refused` for PHI or a class nobody knows, whatever the target;
 otherwise `check_request` in the target. `send_checked(client, request, organization, data_class)` raises
-`PolicyRefused` (with the decision) before any HTTP call, or sends.
+`PolicyRefused` (with the decision) before any HTTP call, or sends. `client` may be a table organisation -> client, so
+the label picks the credentials (`client_not_for_organization` when there is none). A request with `betas`,
+`context_management` or `mcp_servers` goes through `client.beta.messages.create`: the plain `messages.create` of SDK
+2.22.0 raises `TypeError` on them.
 
 **The trap:** the fallback. The 400 was the platform doing its job; re-sending elsewhere undid it.
 
@@ -172,13 +178,16 @@ none, any casing), `tenant_shared_workspace:<ws>`, `tenant_unbounded:<sponsor>:w
 `tenant_unbounded:<sponsor>:spend` and `tenant_unbounded:<sponsor>:<rpm|itpm|otpm>:<model>` when a limit is unset,
 not a positive finite number (a bool is not), or not strictly below the organisation's; then
 `tenants_oversubscribed:spend` or `tenants_oversubscribed:<metric>:<model>` when the bounded workspaces add up to more
-than the organisation has.
+than the organisation has. A sponsor with no model listed is `tenant_unbounded:<sponsor>:models`; no sponsors, or a
+state that is not made of mappings, is never clean.
 
 `audit_records(events) -> list[AuditRecord]`: one per tool event (`event_id`, `tool` as above, `server`,
 `permission`, `policy`, `reason_code`, `confirmation`, `outcome`, `at`). Outcome `ran` for `allow`, `denied` for
 `deny`, for `ask` the confirmation's answer or `waiting`. Policy from `evaluation.type`; an unknown type is kept as
 `unknown:<type>`; no `evaluation` reads as `always_allow` / `always_ask` / `not_enabled`. An event without a type, an
-id, a name or a valid `evaluated_permission` is a record with outcome `unreadable`. `agent.message` makes no record.
+id, a name or a valid `evaluated_permission` is a record with outcome `unreadable`, and so is a tool event of a type
+nobody knows (`agent.*tool*`). A confirmation counts only when it comes after its call; a deny and an allow for one
+call make it `unreadable`. `agent.message` makes no record.
 `audit_findings(records)`: `event_unreadable:<id>`, and `irreversible_without_approval:<event>:<tool>` for each
 irreversible tool that ran without a confirmation `allow`.
 

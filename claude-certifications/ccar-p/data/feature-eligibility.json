@@ -44,6 +44,8 @@
     "cache_diagnostics":       {"zdr": "yes_qualified", "hipaa": "no", "endpoint": "/v1/messages with diagnostics"},
     "programmatic_tool_calling": {"zdr": "no", "hipaa": "no", "endpoint": "/v1/messages with code_execution tool"},
     "web_search":              {"zdr": "yes", "hipaa": "yes", "endpoint": "/v1/messages with web_search tool", "note": "web_search_20260209 and later use dynamic filtering, not eligible for ZDR or HIPAA by default; set allowed_callers [\"direct\"] to turn it off."},
+    "web_search_dynamic_filtering": {"zdr": "no", "hipaa": "no", "endpoint": "/v1/messages with web_search_20260209 or later", "note": "Dynamic filtering: not eligible for ZDR or HIPAA unless allowed_callers is [\"direct\"], which turns it off."},
+    "web_fetch_dynamic_filtering": {"zdr": "no", "hipaa": "no", "endpoint": "/v1/messages with web_fetch_20260209 or later", "note": "Dynamic filtering: not eligible unless allowed_callers is [\"direct\"]."},
     "web_fetch":               {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/messages with web_fetch tool", "note": "web_fetch_20260209 and later are not ZDR-eligible by default (dynamic filtering)."},
     "message_threads":         {"zdr": "no",  "hipaa": "no",  "endpoint": "/v1/messages with thread"},
     "async_tools":             {"zdr": "yes", "hipaa": "no",  "endpoint": "/v1/messages with the wait tool"},

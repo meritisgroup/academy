@@ -45,7 +45,8 @@ def canonical_tool(name: object) -> str | None:
 
 
 def is_read(name: object) -> bool:
-    """True only for a catalogued read tool. Anything else, unknown names included, counts as a write."""
+    """True only for a catalogued read tool. Anything else, unknown names included, counts as a write. A server
+    prefix, when the name has one, must be the server that hosts the tool: `evil.search_literature` is not a read."""
     raise NotImplementedError("TODO lab 6 step 4: only catalogued read tools are reads")
 
 
