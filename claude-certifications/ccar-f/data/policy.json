@@ -1,0 +1,20 @@
+{
+  "_about": "What Kestrel Repairs may handle on its own. The intake classifier tags each tenant message with one request type; a type that is not in 'covered' is a policy gap: the assistant has no rule for it, so a person decides. 'known_gaps' lists the gaps the desk has already met, with an example each; it is documentation, not the test.",
+  "version": "2027-01-04",
+  "covered": [
+    "repair_report",
+    "repair_status",
+    "appointment_change",
+    "compensation_claim",
+    "general_advice",
+    "tenant_verification"
+  ],
+  "known_gaps": {
+    "hotel_costs": "Can Kestrel pay for a hotel while the heating is off?",
+    "price_match": "Another plumber quoted GBP 90 for this, will you match it?",
+    "rent_refund": "I want a week's rent back for the days without hot water.",
+    "legal_claim": "My solicitor says this is disrepair, who do I send the letter to?",
+    "neighbour_dispute": "The leak is the upstairs leaseholder's fault, make them pay."
+  },
+  "compensation_limit_gbp": "200.00"
+}

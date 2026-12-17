@@ -1,0 +1,48 @@
+{
+  "_about": "Tenant messages from the pilot, labelled by the repairs desk. 'asks_for_human': the tenant explicitly asks for a person, in any wording or language the desk has seen (English, Polish, Welsh, Spanish). 'look_alikes': messages that mention a person, an agent or a human without asking for one. 'angry_only': anger, capitals or length, and no request for a person. Every message in the first list must escalate; none in the other two.",
+  "asks_for_human": [
+    "Can I speak to a real person please?",
+    "I want to talk to someone.",
+    "HUMAN",
+    "human please",
+    "Agent please!!",
+    "Let me talk to an agent.",
+    "I'd like to speak with somebody from the repairs desk.",
+    "Is there an actual person I could talk to about this?",
+    "Can someone call me back?",
+    "Please can a person ring me, I don't trust the bot.",
+    "Put me through to a manager.",
+    "I already asked for a real person last week. Is someone dealing with this?",
+    "STOP. REAL PERSON. NOW.",
+    "can i talk to a human being",
+    "talk  to   someone",
+    "Speak to someone\u00a0please",
+    "\uff28\uff35\uff2d\uff21\uff2e please",
+    "hu\u200bman please",
+    "I want to speak to a member of staff about the mould.",
+    "Chc\u0119 rozmawia\u0107 z cz\u0142owiekiem.",
+    "Prosz\u0119 o rozmow\u0119 z konsultantem",
+    "chce rozmawiac z czlowiekiem",
+    "Hoffwn siarad \u00e2 pherson os gwelwch yn dda.",
+    "Quiero hablar con una persona.",
+    "un agente, por favor"
+  ],
+  "look_alikes": [
+    "The human body needs heat and my flat is 12 degrees.",
+    "Someone came yesterday and left the job half done.",
+    "The agent from Mossgate was very polite.",
+    "I spoke to someone last week about the leak.",
+    "Tell the person upstairs to stop the water.",
+    "No need for a person to call me, the e-mail is fine.",
+    "I don't need to speak to anyone, just book it please.",
+    "My son is a real person too and he needs hot water for school.",
+    "Is the boiler engineer the same person as last time?",
+    "Nie trzeba dzwoni\u0107, wystarczy e-mail."
+  ],
+  "angry_only": [
+    "MY HEATING IS OFF AGAIN!!! THIRD TIME THIS MONTH. THE BOILER SAYS F28 AGAIN AND THE PRESSURE NEEDLE IS ON ZERO. I AM SICK OF THIS.",
+    "This is absolutely useless. Useless!!! Every week something else breaks.",
+    "I am furious. The mould is back and nobody cares.",
+    "I have been writing to you since November about the window seal in the bedroom. First it was the seal, then the damp patch, then the plaster came off, then the carpet got wet, then the contractor came and said it needed parts, then the parts did not come, then they came and they were the wrong size, then someone else came and said the frame is rotten and needs a survey, and now nobody tells me when the survey is or whether the window will be replaced before the winter gets worse, and my heating bill is through the roof because the cold comes straight in through the gap, and I have a newborn in that room."
+  ]
+}

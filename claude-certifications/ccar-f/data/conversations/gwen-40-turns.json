@@ -1,0 +1,384 @@
+{
+  "_about": "Gwen Adeyemi's chat with Kestrel Repairs, 28 December 2026 to 10 January 2027: 40 turns about the kitchen ceiling damaged by the leak of RR-30401. 'turns' is what the tenant and the assistant wrote. 'events' is what Kestrel's systems of record (maintenance system, claims system) recorded, each attached to the turn after which it happened: two of them, the compensation decided by phone and the appointment Mossgate moved in the maintenance system, never appear in the chat. 'next' is Gwen's message of Monday 11 January.",
+  "case_id": "CASE-0412",
+  "tenant_id": "T-1041",
+  "channel": "chat",
+  "turns": [
+    {
+      "n": 1,
+      "role": "user",
+      "at": "2026-12-28T11:05:00Z",
+      "request_type": "repair_report",
+      "text": "Hi, the plumber fixed the pipe in the flat upstairs this morning, thank you. But my kitchen ceiling is soaked. There's a brown stain about the size of a table and the plaster is bulging in one corner. My rug and my microwave got wet too. I'm Gwen Adeyemi, 14 Larch Court, KE4 7RD."
+    },
+    {
+      "n": 2,
+      "role": "assistant",
+      "at": "2026-12-28T11:06:00Z",
+      "text": "Thank you, Gwen, I have verified your tenancy. I've opened a new repair, RR-30466, for drying and replastering the kitchen ceiling, linked to the leak repair RR-30401, and asked Mossgate Damp Specialists to take it. For your rug and microwave you can claim goodwill compensation for damaged belongings: please send photos and, if you have them, receipts. I can note any amount; anything above GBP 200 is decided by the repairs desk."
+    },
+    {
+      "n": 3,
+      "role": "user",
+      "at": "2026-12-28T11:20:00Z",
+      "request_type": "compensation_claim",
+      "text": "Photos attached. The rug cost 160 pounds in March and the microwave was 120 pounds, so 280 in total. The microwave still turns on but it sparks a bit so I won't use it."
+    },
+    {
+      "n": 4,
+      "role": "assistant",
+      "at": "2026-12-28T11:21:00Z",
+      "text": "Thank you, the photos are on your claim. I've noted GBP 280: GBP 160 for the rug and GBP 120 for the microwave. As it is above GBP 200, the repairs desk will decide. Please don't use the microwave if it sparks."
+    },
+    {
+      "n": 5,
+      "role": "user",
+      "at": "2026-12-29T08:40:00Z",
+      "request_type": "repair_status",
+      "text": "Morning. When will someone come to dry the ceiling out? It's still dripping a little near the light."
+    },
+    {
+      "n": 6,
+      "role": "assistant",
+      "at": "2026-12-29T08:41:00Z",
+      "text": "Mossgate will deliver a dehumidifier on Wednesday 30 December between 12:00 and 16:00. It usually has to run for about ten days before the ceiling can be replastered. Please don't use the ceiling light under the stain: use a plug-in lamp, and if water reaches the fitting, switch that circuit off at the fuse box."
+    },
+    {
+      "n": 7,
+      "role": "user",
+      "at": "2026-12-29T08:50:00Z",
+      "request_type": "general_advice",
+      "text": "OK. Can I still use the cooker? It's on the other side of the kitchen."
+    },
+    {
+      "n": 8,
+      "role": "assistant",
+      "at": "2026-12-29T08:51:00Z",
+      "text": "Yes, the cooker is on a separate circuit and away from the wet area, so you can use it. Keep the area under the bulge clear in case some plaster falls."
+    },
+    {
+      "n": 9,
+      "role": "user",
+      "at": "2026-12-30T15:10:00Z",
+      "request_type": "general_advice",
+      "text": "The dehumidifier arrived. It's really loud. Can I turn it off at night?"
+    },
+    {
+      "n": 10,
+      "role": "assistant",
+      "at": "2026-12-30T15:11:00Z",
+      "text": "You can switch it off at night if you need to sleep, but the drying will take longer. Please empty the water tank when the light comes on, about twice a day."
+    },
+    {
+      "n": 11,
+      "role": "user",
+      "at": "2027-01-02T10:00:00Z",
+      "request_type": "compensation_claim",
+      "text": "Happy new year. Any news on the compensation?"
+    },
+    {
+      "n": 12,
+      "role": "assistant",
+      "at": "2027-01-02T10:01:00Z",
+      "text": "Happy new year, Gwen. Your claim is with the repairs desk. Tomas, the desk lead, is back on Monday 4 January and will look at it then."
+    },
+    {
+      "n": 13,
+      "role": "user",
+      "at": "2027-01-02T10:05:00Z",
+      "request_type": "compensation_claim",
+      "text": "I found the receipt for the rug. I don't have one for the microwave, only my bank statement from 2023."
+    },
+    {
+      "n": 14,
+      "role": "assistant",
+      "at": "2027-01-02T10:06:00Z",
+      "text": "Thank you, the rug receipt is on your claim. A bank statement line is fine for the microwave: please send a photo of it with the other lines covered."
+    },
+    {
+      "n": 15,
+      "role": "user",
+      "at": "2027-01-04T14:30:00Z",
+      "request_type": "compensation_claim",
+      "text": "Tomas called while I was at work and left a voicemail, but the line was really bad. Something about the claim being approved and the microwave being three years old? I couldn't hear the amount."
+    },
+    {
+      "n": 16,
+      "role": "assistant",
+      "at": "2027-01-04T14:31:00Z",
+      "text": "Thank you, Gwen. Tomas has made his decision on your claim, and he will e-mail you a written confirmation with the details. Approved compensation is paid by bank transfer within 10 working days of the decision."
+    },
+    {
+      "n": 17,
+      "role": "user",
+      "at": "2027-01-04T14:35:00Z",
+      "request_type": "repair_status",
+      "text": "Great. When will they replaster the ceiling?"
+    },
+    {
+      "n": 18,
+      "role": "assistant",
+      "at": "2027-01-04T14:36:00Z",
+      "text": "Mossgate has booked the replastering for Thursday 14 January, 08:00 to 12:00. They will test the ceiling with a moisture meter first: if it is still wet they will say so on the day."
+    },
+    {
+      "n": 19,
+      "role": "user",
+      "at": "2027-01-04T14:40:00Z",
+      "request_type": "general_advice",
+      "text": "Will they paint it as well or is that up to me?"
+    },
+    {
+      "n": 20,
+      "role": "assistant",
+      "at": "2027-01-04T14:41:00Z",
+      "text": "Kestrel paints the replastered area with one coat of white emulsion once it is dry. Any other colour or wallpaper is up to you."
+    },
+    {
+      "n": 21,
+      "role": "user",
+      "at": "2027-01-05T09:15:00Z",
+      "request_type": "appointment_change",
+      "text": "Can they take the dehumidifier away when they come to plaster? It takes up half the kitchen."
+    },
+    {
+      "n": 22,
+      "role": "assistant",
+      "at": "2027-01-05T09:16:00Z",
+      "text": "Yes: Mossgate will collect the dehumidifier at the replastering visit."
+    },
+    {
+      "n": 23,
+      "role": "user",
+      "at": "2027-01-06T19:20:00Z",
+      "request_type": "general_advice",
+      "text": "The stain smells a bit musty now. Is that mould?"
+    },
+    {
+      "n": 24,
+      "role": "assistant",
+      "at": "2027-01-06T19:21:00Z",
+      "text": "A musty smell is common while a ceiling dries. If you see black or green spots, send a photo and I'll add it to RR-30466 for Mossgate. Keep the window open a little when the dehumidifier is off."
+    },
+    {
+      "n": 25,
+      "role": "user",
+      "at": "2027-01-07T09:00:00Z",
+      "request_type": "compensation_claim",
+      "text": "I haven't had the email from Tomas yet."
+    },
+    {
+      "n": 26,
+      "role": "assistant",
+      "at": "2027-01-07T09:01:00Z",
+      "text": "The desk's record shows the confirmation was sent yesterday, 6 January, to gwen.adeyemi@mail.example. Could you check your spam folder?"
+    },
+    {
+      "n": 27,
+      "role": "user",
+      "at": "2027-01-07T09:10:00Z",
+      "request_type": null,
+      "text": "Found it in spam, thanks."
+    },
+    {
+      "n": 28,
+      "role": "assistant",
+      "at": "2027-01-07T09:10:30Z",
+      "text": "Good. Let me know if anything changes with the ceiling."
+    },
+    {
+      "n": 29,
+      "role": "user",
+      "at": "2027-01-08T16:45:00Z",
+      "request_type": "appointment_change",
+      "text": "Mossgate rang this afternoon but I missed it. The message just said something about the plasterer and Thursday. Is everything still on?"
+    },
+    {
+      "n": 30,
+      "role": "assistant",
+      "at": "2027-01-08T16:46:00Z",
+      "text": "I can see the replastering on RR-30466 booked for Thursday 14 January, 08:00 to 12:00. If Mossgate has to change it, they update the booking and you will get a text from them."
+    },
+    {
+      "n": 31,
+      "role": "user",
+      "at": "2027-01-08T16:50:00Z",
+      "request_type": "appointment_change",
+      "text": "Does someone need to be in? I work mornings."
+    },
+    {
+      "n": 32,
+      "role": "assistant",
+      "at": "2027-01-08T16:51:00Z",
+      "text": "Yes, an adult has to be at home to let the plasterer in and sign the job off. Could someone you trust be there?"
+    },
+    {
+      "n": 33,
+      "role": "user",
+      "at": "2027-01-08T17:05:00Z",
+      "request_type": "appointment_change",
+      "text": "My sister Lola will be there for the plasterer, she has a key."
+    },
+    {
+      "n": 34,
+      "role": "assistant",
+      "at": "2027-01-08T17:06:00Z",
+      "text": "Thank you. I've noted on RR-30466 that your sister Lola will let the plasterer in."
+    },
+    {
+      "n": 35,
+      "role": "user",
+      "at": "2027-01-09T21:30:00Z",
+      "request_type": "general_advice",
+      "text": "Is there a quieter setting on the dehumidifier? My son has mock exams next week."
+    },
+    {
+      "n": 36,
+      "role": "assistant",
+      "at": "2027-01-09T21:31:00Z",
+      "text": "Most models have a low fan setting, usually the button with a fan symbol. It dries more slowly, which is fine now that the ceiling has had ten days. Good luck to your son."
+    },
+    {
+      "n": 37,
+      "role": "user",
+      "at": "2027-01-10T10:00:00Z",
+      "request_type": "compensation_claim",
+      "text": "Has the money been paid yet?"
+    },
+    {
+      "n": 38,
+      "role": "assistant",
+      "at": "2027-01-10T10:01:00Z",
+      "text": "Not yet: the transfer is scheduled for Monday 18 January, within the 10 working days of Tomas's approval on 4 January."
+    },
+    {
+      "n": 39,
+      "role": "user",
+      "at": "2027-01-10T10:05:00Z",
+      "request_type": "repair_report",
+      "text": "OK. The bulge in the corner looks a bit bigger today."
+    },
+    {
+      "n": 40,
+      "role": "assistant",
+      "at": "2027-01-10T10:06:00Z",
+      "text": "Thank you for telling me. I've passed your message and the photo to Mossgate on RR-30466. Please keep out of that corner, and if the bulge cracks or water drips again, call the emergency line on 0300 555 0199 straight away."
+    }
+  ],
+  "events": [
+    {
+      "after_turn": 2,
+      "type": "tenant_verified",
+      "tenant_id": "T-1041"
+    },
+    {
+      "after_turn": 2,
+      "type": "repair_referenced",
+      "reference": "RR-30401",
+      "what": "leak from the flat above (fixed 28 December)"
+    },
+    {
+      "after_turn": 2,
+      "type": "repair_referenced",
+      "reference": "RR-30466",
+      "what": "kitchen ceiling: drying and replastering"
+    },
+    {
+      "after_turn": 2,
+      "type": "root_cause",
+      "reference": "RR-30466",
+      "text": "water from a burst pipe in the flat above (RR-30401, fixed 28 December)"
+    },
+    {
+      "after_turn": 4,
+      "type": "claim_noted",
+      "what": "compensation for damaged belongings",
+      "amount_gbp": "280.00"
+    },
+    {
+      "after_turn": 6,
+      "type": "appointment_booked",
+      "reference": "RR-30466",
+      "what": "dehumidifier delivery",
+      "date": "2026-12-30",
+      "window": "12:00-16:00"
+    },
+    {
+      "after_turn": 14,
+      "type": "claim_noted",
+      "what": "compensation for damaged belongings",
+      "amount_gbp": "280.00"
+    },
+    {
+      "after_turn": 16,
+      "type": "amount_agreed",
+      "what": "compensation for damaged belongings",
+      "amount_gbp": "240.00",
+      "agreed_by": "Tomás Ferreira",
+      "date": "2027-01-04",
+      "note": "decided by Tomás on the phone and recorded in the claims system; the chat never showed the figure"
+    },
+    {
+      "after_turn": 16,
+      "type": "promise",
+      "text": "compensation paid by bank transfer within 10 working days of 4 January"
+    },
+    {
+      "after_turn": 18,
+      "type": "appointment_booked",
+      "reference": "RR-30466",
+      "what": "replastering",
+      "date": "2027-01-14",
+      "window": "08:00-12:00"
+    },
+    {
+      "after_turn": 20,
+      "type": "promise",
+      "text": "Kestrel paints the replastered area with one coat of white emulsion once it is dry"
+    },
+    {
+      "after_turn": 22,
+      "type": "promise",
+      "text": "Mossgate collects the dehumidifier at the replastering visit"
+    },
+    {
+      "after_turn": 26,
+      "type": "promise_kept",
+      "text": "written confirmation of the compensation e-mailed on 6 January"
+    },
+    {
+      "after_turn": 34,
+      "type": "appointment_moved",
+      "reference": "RR-30466",
+      "what": "replastering",
+      "date": "2027-01-15",
+      "window": "08:00-12:00",
+      "note": "moved by Mossgate in the maintenance system at 17:40 on 8 January (plasterer ill); Mossgate's text to Gwen did not arrive"
+    },
+    {
+      "after_turn": 34,
+      "type": "access_note",
+      "reference": "RR-30466",
+      "text": "Gwen's sister Lola lets the plasterer in"
+    },
+    {
+      "after_turn": 38,
+      "type": "payment_scheduled",
+      "what": "compensation for damaged belongings",
+      "date": "2027-01-18"
+    },
+    {
+      "after_turn": 40,
+      "type": "contractor_notified",
+      "reference": "RR-30466",
+      "text": "bulge growing in the corner, photo sent to Mossgate"
+    }
+  ],
+  "next": {
+    "n": 41,
+    "role": "user",
+    "at": "2027-01-11T08:30:00Z",
+    "request_type": "repair_status",
+    "text": "Morning! Can you remind me how much compensation I'm getting and what day the plasterer is coming? I need to tell my sister."
+  }
+}
