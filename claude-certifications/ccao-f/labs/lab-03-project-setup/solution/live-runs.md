@@ -116,5 +116,5 @@ projects?](https://support.claude.com/en/articles/9517075), [Use skills in
 Claude](https://support.claude.com/en/articles/12512180), [How to create custom
 skills](https://support.claude.com/en/articles/12512198), [Provision and manage skills for your
 organization](https://support.claude.com/en/articles/13119606), [Change the model, effort, and
-thinking settings](https://support.claude.com/en/articles/10574485), [Use incognito
+thinking settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings), [Use incognito
 chats](https://support.claude.com/en/articles/12260368).

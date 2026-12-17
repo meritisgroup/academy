@@ -2,7 +2,7 @@
 
 *The solution of step 3. The model menu next to the send button sets the model and the effort
 level for the chat ([help centre: Change the model, effort, and thinking
-settings](https://support.claude.com/en/articles/10574485), checked 17 December 2026). Which
+settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings), checked 17 December 2026). Which
 models you see depends on your plan: Fable models, for example, are not on Free.*
 
 | Task | Choice | Why, in one line |

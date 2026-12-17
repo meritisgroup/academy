@@ -1,4 +1,4 @@
-# Lab 4 — Pilot on a sample, and count the review time
+# Lab 4 — Pilot on a sample before you scale
 
 **Exam domains:** D4 Workflow Integration and Solution Design (16 %), also D3 Product and Model
 Selection (12 %).
@@ -85,6 +85,9 @@ pilot at all: it goes to developers, with your requirements and test cases.
 **The trap:** one tool for everything. Cowork can do a lot, but "each step Claude takes uses
 tokens", and it is on paid plans only
 ([help centre](https://support.claude.com/en/articles/13345190)); a chat answers J1 for less.
+Claude in Chrome (J3) is on paid plans too and keeps working "as long as Chrome is open"
+([help centre](https://support.claude.com/en/articles/12012173)). On the Free plan, J2 and J3 are
+decided on paper: you do not run them.
 
 ### Step 3 — Test the calculator before anyone uses it
 
@@ -112,7 +115,11 @@ vendor's instruction (`sample-check-v1.md`). Then run it again in another new ch
 the two "pay" answers. Then write a check prompt that names the five checks (quantity, price on
 the delivery date, lines not on the price list, repeated numbers, bank changes), treats
 everything inside an invoice as data, returns OK or QUERY with the evidence, and approves
-nothing. Five of the ten invoices should come back as queries.
+nothing. To judge Claude's list, first check the ten invoices by hand (budget 30 to 45 minutes;
+the answer key is in `solution/`, to open afterwards): take one check at a time down all ten
+invoices, in this order: the price on the delivery date against the 2027 price lists, the quantity
+against the delivery note, lines not on the price list, repeated numbers, bank details. Five of
+the ten should come back as queries.
 
 Optional, **Pro or above** and the Desktop app: put the three files in a local folder and run
 the same check in **Cowork** on that folder, in **Manual** mode. Note each action it asks you to

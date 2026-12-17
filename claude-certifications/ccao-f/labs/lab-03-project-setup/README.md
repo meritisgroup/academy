@@ -28,8 +28,8 @@ After a week of drafts, her test of the five usual requests shows:
 
 Priya wants to share the project with the 13 other people of the helpdesk next Monday. Odile,
 the marketing manager, wrote a **skill** for the newsletter, described "Use for any writing
-task", and shared it with the pilot group: Tomasz's e-mail to a supplier about a late delivery
-went out signed "From all of us at Bramblewick". Kwame, the HR manager, wants his new HR project
+task", and shared it with the pilot group; Tomasz turned it on, and his e-mail to a supplier about a
+late delivery went out signed "From all of us at Bramblewick". Kwame, the HR manager, wants his new HR project
 to "remember nothing from anywhere else".
 
 You have this morning to put every rule where it belongs, and to test it before anyone else
@@ -105,7 +105,10 @@ Only when the five pass would Priya share it with the helpdesk (Team plan: the p
 
 ### Step 3 — Model and effort per task
 
-Open the model menu next to the send button. Write one line each: which model and effort for
+Open the model menu next to the send button (the help centre lists no plan restriction for its
+**Effort** entry; if your menu has none, write the two lines and skip the comparison run). Write
+one line each, naming the help-centre sentence that backs it, in this form: "Haiku 5.5 at Low: a
+two-sentence thank-you to a supplier, nothing to reason about": which model and effort for
 the routine drafts (R1 to R5, about 1,100 a month in spring), and which for the rare hard
 e-mail (H1: blight or watering, pellets and a cat, a refund on seeds). Then run H1 in the
 repaired project at a **low** effort and at a **high** one, and compare: did the higher effort
@@ -113,7 +116,7 @@ find something the lower one missed?
 
 **The trap:** the strongest model at the highest effort "to be safe". The help centre: "Low and
 Medium work well for routine tasks and stretch your usage further", and higher effort "uses more
-tokens" ([help centre](https://support.claude.com/en/articles/10574485)).
+tokens" ([help centre](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings)).
 
 ### Step 4 — Odile's skill: say when, and when not
 
@@ -121,10 +124,12 @@ Rewrite the skill in `skill-as-found.md` as a `SKILL.md`: a **description** that
 skill does, when to use it (marketing copy for customers: newsletter, leaflets, web pages,
 social posts) and when not (helpdesk replies, internal notes, supplier e-mails); then the voice
 rules with their reasons, and three varied examples from Odile's extracts, in `<example>` tags.
-Put it in a folder named `bramblewick-voice`, zip the folder, and upload it: **Plugins** in the
-sidebar, **Add**, **Upload plugin**; if your sidebar still shows **Customize**, then **Skills**,
-**+**, **Create skill**, **Upload a skill** ([help
-centre](https://support.claude.com/en/articles/12512180); the layout moves). The description is
+Put it in a folder named `bramblewick-voice`, zip the folder so that the folder is the root of
+the zip (the help centre spells the file `skill.md`; keep one file at the folder's root), and
+upload it: **Plugins** in the sidebar, **Add**, **Upload plugin** ([help
+centre](https://support.claude.com/en/articles/12512180); the layout moves). The screen says
+"plugin", the help centre does not define the word, and what you upload is your one skill
+folder. The description is
 "critical—Claude uses this to determine when to invoke your skill", 1,024 characters at most
 ([help centre](https://support.claude.com/en/articles/12512198)).
 
@@ -210,5 +215,5 @@ telling the team. The **D5** and **D3** revision sheets of the training by domai
 Academy, training 915) cover the facts. Help centre: [How can I create and manage
 projects?](https://support.claude.com/en/articles/9519177), [How to create custom
 skills](https://support.claude.com/en/articles/12512198), [Change the model, effort, and thinking
-settings](https://support.claude.com/en/articles/10574485), [Use incognito
+settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings), [Use incognito
 chats](https://support.claude.com/en/articles/12260368).
