@@ -19,6 +19,7 @@ class NightlyReport:
     status: str  # "in_progress" | "ended"
     routed: dict[str, Routed] = field(default_factory=dict)  # e-mail id -> its triage and queue
     resubmit: list[str] = field(default_factory=list)  # e-mail ids to send again, in the order they were given
+    to_fix: list[str] = field(default_factory=list)  # e-mail ids whose request was rejected: fix it, do not resend
     cost_usd: float = 0.0
 
 
@@ -45,8 +46,8 @@ class Nightly:
     def collect(self, batch_id: str, emails: list[dict] | None = None) -> NightlyReport:
         """Reads the batch's results; `emails` are the ones submitted (default: the whole inbox)."""
         # TODO step 4: return NightlyReport("in_progress") until the batch has ended; match each result by its
-        #   custom_id, never by position; errored, expired, canceled or missing -> resubmit; a custom_id that was
-        #   not sent -> ignored; a succeeded result -> self.triager.read(message, batch=True), then settle.
+        #   custom_id, never by position; errored with a server error (api_error, overloaded_error), expired, canceled or missing ->
+        #   resubmit; errored with any other error -> to_fix, not resubmit; a custom_id that was not sent -> ignored; a succeeded result -> self.triager.read(message, batch=True), then settle.
         emails = emails if emails is not None else data.inbox()
         report = NightlyReport("ended")
         for email, item in zip(emails, self.client.messages.batches.results(batch_id)):  # Hugo: n-th result, n-th e-mail

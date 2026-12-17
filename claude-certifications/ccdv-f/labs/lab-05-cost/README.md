@@ -128,14 +128,15 @@ In `nightly.py`:
 - `Nightly.submit(emails) -> batch id`: one `client.messages.batches.create` call, one request per e-mail with
   `"custom_id"`: the e-mail id and `"params"`: `self.triager.request(email)` (lab 3's request, unchanged). An empty
   list or a repeated e-mail id raises `ValueError` before any call: the ids are what match the results.
-- `Nightly.collect(batch_id, emails) -> NightlyReport(status, routed, resubmit, cost_usd)`: `status` is
+- `Nightly.collect(batch_id, emails) -> NightlyReport(status, routed, resubmit, to_fix, cost_usd)`: `status` is
   `in_progress` (nothing else read) until `client.messages.batches.retrieve(batch_id).processing_status` is
   `ended`. Then, for each item of `client.messages.batches.results(batch_id)`, matched by `item.custom_id`:
 
 | `item.result.type` | in the report |
 |---|---|
 | `succeeded` | `self.triager.read(item.result.message, batch=True)`, then `self.triager.settle(email, triage)` into `routed[email id]`; its cost into `cost_usd` |
-| `errored`, `expired`, `canceled` | the e-mail id in `resubmit` (an `errored` with an `invalid_request_error` fails again the same way: the docs say to fix the request first, so a real pipeline reads the error type before it resends) |
+| `errored` with `item.result.error.error.type` `api_error` or `overloaded_error`, `expired`, `canceled` | the e-mail id in `resubmit` (a server-side failure: the same request can work next time) |
+| `errored` with any other type (`invalid_request_error` first) | the e-mail id in `to_fix`, **not** in `resubmit`: it fails again the same way, the docs say to fix the request before sending it again |
 | no result at all for an e-mail | the e-mail id in `resubmit` |
 | a `custom_id` that was not sent, or one that comes back twice | ignored (the second is not routed or billed again) |
 

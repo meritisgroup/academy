@@ -95,7 +95,7 @@ To run one test: pytest tests/test_lab01.py -k remembers
 
 - One batch, one request per e-mail, custom_id = e-mail id.
 - Match results by custom_id, never by position.
-- errored, expired, canceled, missing: resubmit.
+- errored with api_error or overloaded_error, expired, canceled, missing: resubmit. Any other errored (invalid_request_error): to_fix, never resent.
 
 ## Booking (booking.py)
 

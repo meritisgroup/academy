@@ -377,6 +377,24 @@ def test_errored_expired_canceled_and_missing_results_are_resubmitted():
     assert report.routed["IM-04"].triage.category == next(e for e in emails if e["id"] == "IM-04")["label"]["category"]
 
 
+def errored(error_type: str) -> dict:
+    return {"type": "errored", "error": {"type": "error", "error": {"type": error_type, "message": "x"}}}
+
+
+def test_only_a_server_error_is_resubmitted_a_bad_request_is_to_fix():
+    """An invalid_request_error fails again the same way: the docs say to fix the request, not to resend it."""
+    emails = inbox()[:6]
+    failures = {"IM-01": errored("invalid_request_error"), "IM-02": errored("overloaded_error"),
+                "IM-03": errored("api_error"), "IM-04": errored("something_new"), "IM-05": {"type": "expired"}}
+    api = FakeBatchAPI(lambda custom_id, params: failures.get(custom_id) or succeeded(custom_id, params))
+    nightly = make_nightly(api)
+    run(nightly.submit, emails)
+    report = run(nightly.collect, FakeBatchAPI.BATCH_ID, emails)
+    assert report.resubmit == ["IM-02", "IM-03", "IM-05"]
+    assert report.to_fix == ["IM-01", "IM-04"]
+    assert sorted(report.routed) == ["IM-06"]
+
+
 def test_a_custom_id_that_comes_back_twice_is_counted_once():
     """A second line for the same e-mail must not be routed (and billed) a second time."""
     emails = inbox()[:3]

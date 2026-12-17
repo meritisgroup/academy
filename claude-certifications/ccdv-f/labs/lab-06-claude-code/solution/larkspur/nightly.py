@@ -7,9 +7,15 @@
     collect  only once the batch has ended; results matched by custom_id,       a triage on the wrong e-mail
              NEVER by position (the results come back in any order)
              succeeded            -> Triager.read (half price) -> settle         (lab 3's checks and routes)
-             errored, expired,    -> resubmit                                   an e-mail nobody sorts
-             canceled, or no
-             result at all
+             errored with a       -> resubmit                                   an e-mail nobody sorts
+             server error
+             (api_error,
+             overloaded_error),
+             expired, canceled,
+             or no result at all
+             errored with any     -> to_fix, NOT resubmitted: it fails the      a loop that resends a bad request
+             other error          same way until the request is fixed           for ever
+             (invalid_request_error)
              a custom_id we did not send -> ignored
 
 Results stay available for 29 days; most batches end within an hour, all within 24 hours.
@@ -29,7 +35,11 @@ class NightlyReport:
     status: str  # "in_progress" | "ended"
     routed: dict[str, Routed] = field(default_factory=dict)  # e-mail id -> its triage and queue
     resubmit: list[str] = field(default_factory=list)  # e-mail ids to send again, in the order they were given
+    to_fix: list[str] = field(default_factory=list)  # e-mail ids whose request was rejected: fix it, do not resend
     cost_usd: float = 0.0
+
+
+SERVER_ERRORS = ("api_error", "overloaded_error")  # the only errors worth sending again as they are
 
 
 def run_one_by_one(emails: list[dict], triager: Triager | None = None) -> dict[str, Routed]:
@@ -62,6 +72,7 @@ class Nightly:
             return NightlyReport("in_progress")
         by_id = {email["id"]: email for email in (emails if emails is not None else data.inbox())}
         report = NightlyReport("ended")
+        rejected: set[str] = set()
         for item in self.client.messages.batches.results(batch_id):
             email = by_id.get(item.custom_id)
             if email is None or item.custom_id in report.routed:
@@ -70,5 +81,8 @@ class Nightly:
                 result = self.triager.read(item.result.message, batch=True)
                 report.routed[item.custom_id] = self.triager.settle(email, result)
                 report.cost_usd += result.cost_usd
-        report.resubmit = [email_id for email_id in by_id if email_id not in report.routed]
+            elif item.result.type == "errored" and item.result.error.error.type not in SERVER_ERRORS:
+                rejected.add(item.custom_id)
+        report.to_fix = [email_id for email_id in by_id if email_id in rejected]
+        report.resubmit = [email_id for email_id in by_id if email_id not in report.routed and email_id not in rejected]
         return report

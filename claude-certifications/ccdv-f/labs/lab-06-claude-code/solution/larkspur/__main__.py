@@ -161,7 +161,7 @@ def nightly(argv: list[str]) -> None:
         report = runner.collect(argv[1])
         for email_id, routed in report.routed.items():
             print(f"{email_id} {routed.triage.category or routed.triage.reason:<10} -> {routed.queue} {' '.join(routed.problems)}")
-        print(f"=== {report.status} · {len(report.routed)} sorted · resubmit {report.resubmit} · ${report.cost_usd:.4f}")
+        print(f"=== {report.status} · {len(report.routed)} sorted · resubmit {report.resubmit} · to fix {report.to_fix} · ${report.cost_usd:.4f}")
     else:
         print(__doc__)
 
