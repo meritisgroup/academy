@@ -1,0 +1,55 @@
+"""Fictional Larkspur Cycles data: the shop's facts, recorded chat conversations, policies, the golden set,
+customer accounts and the e-mail inbox."""
+
+import json
+import os
+from functools import lru_cache
+from pathlib import Path
+
+
+def data_dir() -> Path:
+    if os.environ.get("LARKSPUR_DATA"):
+        return Path(os.environ["LARKSPUR_DATA"])
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "data" / "shop.json").exists():
+            return parent / "data"
+    raise FileNotFoundError("data/shop.json not found; set LARKSPUR_DATA")
+
+
+@lru_cache
+def shop() -> dict:
+    return json.loads((data_dir() / "shop.json").read_text(encoding="utf-8"))
+
+
+@lru_cache
+def conversations() -> dict[str, dict]:
+    records = json.loads((data_dir() / "conversations.json").read_text(encoding="utf-8"))
+    return {record["id"]: record for record in records}
+
+
+@lru_cache
+def policies() -> dict[str, str]:
+    """Priya's policy files, {file name: text}, in file-name order (the same bytes on every call)."""
+    folder = data_dir() / "policies"
+    return {path.name: path.read_text(encoding="utf-8").strip() for path in sorted(folder.glob("*.md"))}
+
+
+@lru_cache
+def golden_questions() -> list[dict]:
+    """The golden set: id, question, slice ("answerable" | "not_in_policies"), must_include, must_not_include."""
+    return json.loads((data_dir() / "golden-questions.json").read_text(encoding="utf-8"))
+
+
+@lru_cache
+def customers() -> dict[str, dict]:
+    """Customer accounts by account id: name, email, bikes [{bike_id, type}]."""
+    records = json.loads((data_dir() / "customers.json").read_text(encoding="utf-8"))
+    return {record["account_id"]: record for record in records}
+
+
+@lru_cache
+def inbox() -> list[dict]:
+    """A morning of e-mails: id, from, account_id (None if the sender has no account), subject, body, and
+    Priya's label {category, urgency, bike_id}."""
+    lines = (data_dir() / "inbox.jsonl").read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]

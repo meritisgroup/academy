@@ -7,7 +7,7 @@ the CCDV-P pilot was built with (`ccdv-p/`, formation 949). This file is for the
 labs; learners read `README.md`.
 
 - **Meritis Academy formation:** 950 — "Hands-on labs — Claude Certified Developer – Foundations (CCDV-F)", draft,
-  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749, lab 2 = 1753.
+  English, AUTO_EVALUATION, `quizShuffleChoices` true. Welcome module 1745 ("How these labs work"). Lab modules: lab 1 = 1749, lab 2 = 1753, lab 3 = 1757.
 - **Code:** `claude-certifications/ccdv-f/`, package `larkspur`, same pins as `ccdv-p` (`anthropic` 2.22.0).
 
 ## Exam domains and weights (source: formation 877, module 1395)
@@ -218,7 +218,13 @@ including adversarial bike ids (`cb-3107-2` lower case, `CB-3107-2 ` with a spac
 route table; accuracy maths on a fixed result set.
 
 **Live.** 3 e-mails on Sonnet 5.5 with `output_config.format`: assert the JSON parses and the category matches
-the label. About 1 cent.
+the label. About 1 cent. *Checked live 17 Dec 2026, corrections:* Haiku 5.5 rejects the prefill too (same 400 as Sonnet 5.5), so
+"on Haiku it ran" is wrong. Without the prefill, both models wrapped 30 of 30 replies in a ```json fence (json.loads
+crashed on all 30; no "Sure! Here is the JSON"), with every category right inside. With `output_config.format` on
+Sonnet 5.5: 30/30 parsed, category 30/30, urgency 25/30, $0.072; the format adds 345 input tokens per request (853 vs
+508, count_tokens). The model copied `CB-3107-2` from Ruth's e-mail (IM-07) as written: `validate` catches it. The
+ambiguous e-mails did not split from Priya's labels on category; urgency did. `Accuracy` gained an `urgency` field
+(it decides `workshop_today`); `validate` adds `unknown_customer` (sender without an account, IM-29).
 
 **Exam.** Structured outputs versus instructions versus prefill on recent models, simplest design first (single
 call, routing workflow, agent), validate meaning not only shape, enum spelling under structured outputs, accuracy
