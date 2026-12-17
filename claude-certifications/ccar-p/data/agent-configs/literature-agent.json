@@ -1,0 +1,68 @@
+{
+ "_comment": "Lab 6: the literature agent on Managed Agents, as Ngozi found it on Tuesday 16 February 2027 (fictional). Version 1 is what the session of 9 February was created with; version 2 is Thursday's update, which removed the submissions server. The shapes are those the API returned live on 17 Dec 2026 (create, update and retrieve of an agent; a custom tool sent without permission_policy came back with always_allow).",
+ "id": "agent_lit_7Kq2",
+ "name": "literature-reviewer",
+ "versions": [
+  {
+   "version": 1,
+   "updated_on": "2027-02-08",
+   "updated_by": "a developer of the literature team",
+   "model": "claude-haiku-5-5",
+   "mcp_servers": [
+    {"type": "url", "name": "literature", "url": "https://mcp.literature.verdanne.example/mcp"},
+    {"type": "url", "name": "submissions", "url": "https://mcp.submissions.verdanne.example/mcp"}
+   ],
+   "tools": [
+    {"type": "agent_toolset_20260401", "default_config": {"enabled": false},
+     "configs": [{"name": "read", "enabled": true}, {"name": "grep", "enabled": true}]},
+    {"type": "mcp_toolset", "mcp_server_name": "literature",
+     "configs": [{"name": "search_literature", "permission_policy": {"type": "always_allow"}},
+                 {"name": "fetch_abstract", "permission_policy": {"type": "always_allow"}}]},
+    {"type": "mcp_toolset", "mcp_server_name": "submissions",
+     "default_config": {"enabled": true, "permission_policy": {"type": "always_allow"}}},
+    {"type": "custom", "name": "flag_abstract", "description": "Flag an abstract for the weekly literature review.",
+     "input_schema": {"type": "object", "properties": {"abstract_id": {"type": "string"}}, "required": ["abstract_id"]},
+     "permission_policy": {"type": "always_allow"}}
+   ]
+  },
+  {
+   "version": 2,
+   "updated_on": "2027-02-11",
+   "updated_by": "a developer of the literature team",
+   "model": "claude-haiku-5-5",
+   "mcp_servers": [
+    {"type": "url", "name": "literature", "url": "https://mcp.literature.verdanne.example/mcp"}
+   ],
+   "tools": [
+    {"type": "agent_toolset_20260401", "default_config": {"enabled": false},
+     "configs": [{"name": "read", "enabled": true}, {"name": "grep", "enabled": true}]},
+    {"type": "mcp_toolset", "mcp_server_name": "literature",
+     "configs": [{"name": "search_literature", "permission_policy": {"type": "always_allow"}},
+                 {"name": "fetch_abstract", "permission_policy": {"type": "always_allow"}}]},
+    {"type": "custom", "name": "flag_abstract", "description": "Flag an abstract for the weekly literature review.",
+     "input_schema": {"type": "object", "properties": {"abstract_id": {"type": "string"}}, "required": ["abstract_id"]},
+     "permission_policy": {"type": "always_allow"}}
+   ]
+  }
+ ],
+ "sessions": [
+  {
+   "id": "sesn_lit_0209",
+   "status": "idle",
+   "created_on": "2027-02-09",
+   "agent": {"id": "agent_lit_7Kq2", "version": 1}
+  },
+  {
+   "id": "sesn_lit_0215",
+   "status": "running",
+   "created_on": "2027-02-15",
+   "agent": {"id": "agent_lit_7Kq2", "version": 2}
+  },
+  {
+   "id": "sesn_lit_0201",
+   "status": "terminated",
+   "created_on": "2027-02-01",
+   "agent": {"id": "agent_lit_7Kq2", "version": 1}
+  }
+ ]
+}

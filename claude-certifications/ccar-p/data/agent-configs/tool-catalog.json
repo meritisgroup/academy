@@ -1,0 +1,53 @@
+{
+ "_comment": "Lab 6: what each tool a Managed Agents agent of the Safety Desk can reach does, and whether its effect can be undone. Fictional servers; the agent toolset's tool names and the defaults are copied from the pages in _sources on _checked. An effect is read (changes nothing), write (changes something Verdanne can put back: a draft, a flag, a citation in its own list) or irreversible (leaves Verdanne: reaches an authority, a site, an inbox, the internet, and cannot be called back).",
+ "_sources": [
+  "https://platform.claude.com/docs/en/managed-agents/tools",
+  "https://platform.claude.com/docs/en/managed-agents/permission-policies",
+  "https://platform.claude.com/docs/en/managed-agents/mcp-connector"
+ ],
+ "_checked": "2026-12-17",
+ "agent_toolset": {
+  "type": "agent_toolset_20260401",
+  "tools": {
+   "bash": "irreversible",
+   "read": "read",
+   "write": "write",
+   "edit": "write",
+   "glob": "read",
+   "grep": "read",
+   "web_fetch": "irreversible",
+   "web_search": "read"
+  },
+  "why": {
+   "bash": "runs any command; with network access it can send any request, upload included (environments docs, risks of allowed hosts)",
+   "web_fetch": "a fetched URL can carry data out in its query string, and a GET can change data on some sites (environments docs)"
+  }
+ },
+ "mcp_servers": {
+  "literature": {
+   "url": "https://mcp.literature.verdanne.example/mcp",
+   "owner": "Rafael Duarte, pharmacovigilance",
+   "tools": {"search_literature": "read", "fetch_abstract": "read", "save_citation": "write"}
+  },
+  "safety-db": {
+   "url": "https://mcp.safety.verdanne.example/mcp",
+   "owner": "Soren Lund, security architect",
+   "tools": {"count_cases": "read", "list_case_ids": "read", "get_case_summary": "read", "export_cases": "read",
+             "open_safety_query": "irreversible", "update_case": "write", "close_safety_query": "write"}
+  },
+  "submissions": {
+   "url": "https://mcp.submissions.verdanne.example/mcp",
+   "owner": "Dr. Elif Kaya, safety physician",
+   "tools": {"list_submissions": "read", "submit_to_authority": "irreversible"}
+  },
+  "reporting": {
+   "url": "https://mcp.reporting.verdanne.example/mcp",
+   "owner": "Astrid Holm, CTO",
+   "tools": {"send_report_email": "irreversible"}
+  }
+ },
+ "custom_tools": {
+  "flag_abstract": "write",
+  "notify_sponsor": "irreversible"
+ }
+}

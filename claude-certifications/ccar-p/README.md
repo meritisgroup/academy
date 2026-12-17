@@ -21,7 +21,7 @@ Each lab's `starter/` is the previous lab's `solution/`. Shared data lives in `c
 | 3. Agents and integration (`labs/lab-03-agents-integration/`) | D3 (21 %), D1 | orchestrator-workers with typed briefs; per-agent tool allowlists; MCP gateway (authorization URLs, consent); idempotent side effects | ready |
 | 4. Capacity (`labs/lab-04-capacity/`) | D3 (21 %) | the binding limit at the busiest minute, as each limiter counts; real time or batch per job, never PHI on Batches; batch results joined by `custom_id`; spend limits that halt, rate limits and stream errors that retry | ready |
 | 5. Evaluation (`labs/lab-05-evaluation/`) | D4 (17 %) | criteria agreed before the run, every one reported; an eval set stratified to production with no prompt example; code graders and a judge checked against a physician's labels; paired comparison with the trials a gap needs; pin, retune, rebaseline or defer | ready |
-| 6. Governance (`labs/lab-06-governance/`) | D5 (16 %) | policy before every request; Managed Agents permission-policy linter; limits per tenant; audit from platform events; injection suite | planned |
+| 6. Governance (`labs/lab-06-governance/`) | D5 (16 %) | every request checked before it leaves, PHI never re-routed; Managed Agents permission policies resolved as documented, `always_ask` on irreversible tools, stale sessions found; one bounded workspace per sponsor; audit from platform events; injection suite; risks ranked by residual exposure | ready |
 | 7. Rollout and lifecycle (`labs/lab-07-rollout-lifecycle/`) | D7 (8 %), D6 (7 %) | Claude Code managed settings, deny rules and a hook for 320 developers; headless CI; commitment linter for the client contract | planned |
 
 ## Setup

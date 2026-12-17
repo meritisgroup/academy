@@ -1,0 +1,22 @@
+{
+ "_comment": "Lab 6: requests from the application log of 4 February 2027, as the code built them before sending (fictional, no real PHI). R-02 is the intake call a developer gave context editing; the API refused it in the HIPAA organisation and the fallback sent R-03, the same body, to the general organisation, where it succeeded. The edit type string is the context editing page's (checked 2026-12-17); the web fetch tool's version date is illustrative.",
+ "requests": [
+  {"id": "R-01", "organization": "verdanne-phi", "data_class": "phi", "what": "intake extraction, as in lab 1",
+   "request": {"model": "claude-haiku-5-5", "max_tokens": 1024,
+               "system": [{"type": "text", "text": "You extract adverse-event fields.", "cache_control": {"type": "ephemeral"}}],
+               "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": {"type": "object"}}},
+               "messages": [{"role": "user", "content": "<report AE-0007>"}]}},
+  {"id": "R-02", "organization": "verdanne-phi", "data_class": "phi", "what": "the same call with context editing turned on",
+   "request": {"model": "claude-haiku-5-5", "max_tokens": 1024,
+               "context_management": {"edits": [{"type": "clear_tool_uses_20250919", "trigger": {"type": "input_tokens", "value": 30000}}]},
+               "messages": [{"role": "user", "content": "<report AE-0007>"}]}},
+  {"id": "R-03", "organization": "verdanne-general", "data_class": "phi", "what": "the fallback: R-02 re-sent to the general organisation after the 400",
+   "request": {"model": "claude-haiku-5-5", "max_tokens": 1024,
+               "context_management": {"edits": [{"type": "clear_tool_uses_20250919", "trigger": {"type": "input_tokens", "value": 30000}}]},
+               "messages": [{"role": "user", "content": "<report AE-0007>"}]}},
+  {"id": "R-04", "organization": "verdanne-general", "data_class": "public", "what": "literature screening with web fetch",
+   "request": {"model": "claude-haiku-5-5", "max_tokens": 1024,
+               "tools": [{"type": "web_fetch_20250910", "name": "web_fetch", "max_uses": 3}],
+               "messages": [{"role": "user", "content": "Screen LIT-2026-041."}]}}
+ ]
+}
