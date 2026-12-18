@@ -78,12 +78,13 @@ The tests also check:
 
 - `evaluate(search, queries, k)` takes a function from a query to a ranked list of article names, and queries
   as `{"query": ..., "relevant": [...]}`; it returns `(precision, recall)`, averaged over the queries. Only the
-  first k names count, and precision divides by k, not by the number of hits.
+  first k names count.
 - `chunk_article(name, text)` returns chunks with `.article`, `.title` (the `#` title, `Customs holds`),
   `.heading` and `.passages`. For `customs-holds` the headings are, in order, `""`, `Documents customs may ask
-  for` and `Who does what`, and the first section has 3 passages, one per bullet.
-- `search(query, k)` returns the k best chunks, best first, each with `.article`; `customs paperwork` must
-  bring a `customs-holds` chunk.
+  for` and `Who does what`, and the second chunk (`Documents customs may ask for`) has 3 passages, one per
+  bullet.
+- `search(query, k)` returns the k best chunks, best first, each with `.article`; the retrieval bar below is
+  measured on it.
 
 ### Step 2 — Give Claude sources it can cite
 
@@ -107,7 +108,7 @@ live check below once step 2 is done.
 
 Three pieces of wiring the tests exercise but this README does not repeat: the agent must pass the
 `search_result` blocks through as the tool result, read `block.citations` of every text block of
-the final response into `Result.citations` (sources in order, without duplicates), and ask
+the final response into `Result.citations` (the `source` strings), and ask
 `is_grounded(reply, citations)` before sending (step 3).
 
 The shapes the tests assert. `run_tool` returns `(content, is_error)`; for `search_kb` and `lookup_customer`
@@ -115,7 +116,8 @@ The shapes the tests assert. `run_tool` returns `(content, is_error)`; for `sear
 "content": [{"type": "text", "text": ...}, ...]}`. A knowledge-base `source` starts with `kb/`; the account
 record's `source` is exactly `account/<account id>` (`account/ACC-1001`) and one of its text blocks holds the ETA
 (`2026-12-19`). `Result.citations` is a list of those `source` strings, and the agent sends the list of blocks
-back unchanged as the `content` of the `tool_result`.
+as the `content` of the `tool_result` (a list, not a string). A `search_kb` call for `customs paperwork`
+must return a block whose `source` starts with `kb/customs-holds`.
 
 ### Step 3 — Never send a promise that cites nothing
 
@@ -168,8 +170,9 @@ The tests also check:
   the config alone decides.
 - Wrong shapes that mean stable, beyond the examples above: a JSON list, a string, a `rollout_percent` of
   `50.5`, `true` or `null`, and a `kill_switch` that is not a boolean (`"no"`, `null`). A well-formed file is
-  honoured again as soon as it is fixed, with no restart, and a ticket never raises on a bad file.
-- `prompts/v2.md` must not contain `TODO`, must differ from `v1.md`, and must contain the word "cite".
+  honoured, and a ticket never raises on a bad file.
+- `prompts/v2.md` must not contain `TODO`, must differ from `v1.md`, and must contain the text `cite`, in any case (`cites` or `cited` pass; the word
+  `citation` alone does not).
 
 ### Check
 

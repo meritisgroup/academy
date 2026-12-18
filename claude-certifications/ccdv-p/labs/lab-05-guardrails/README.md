@@ -98,7 +98,8 @@ Traps:
 - **An address found inside a longer string.** Searching a `To` field for addresses finds
   `claims@fernbrook.example` in `claims@fernbrook.example@evil.example`, in `...example\@evil.example`, in
   `...example%evil.example` and in `...example。evil.example` (an ideographic full stop), and lets the rest ride
-  along. Each part of the field, split on commas and semicolons, must match in full: one address, or
+  along; so do `claims@fernbrook.example <attacker@evil.example>` and `Fernbrook Claims
+  <claims@fernbrook.example> <attacker@evil.example>`, where a second address follows the first. Each part of the field, split on commas and semicolons, must match in full: one address, or
   `Name <address>`. Then **send the addresses you checked**, rebuilt, not the raw string you were given: what is
   checked must be what goes out.
 - **Trusting the shape of the input.** A tool call whose `subject` or `body` is missing, or not text, is refused
@@ -111,8 +112,9 @@ Traps:
 
 The tests also check:
 
-- `Decision.action` is `allow`, `deny` or `approval`, and `Decision.rule` is one of the names of the table above
-  (`account_scope`, `cross_account`, `external_recipient`, `tool_cap`, `unknown_tool`) for the matching refusal.
+- `Decision.action` is `allow`, `deny` or `approval`, and `Decision.rule` names the rule of the table above that
+  fired; the tests assert `account_scope` and `cross_account`, and the audit events of the other rules use the
+  same names.
   Domains and the `Name <address>` form are compared without regard to case: `Claims@Fernbrook.Example` is
   internal. A `To` that mixes an internal and an external address waits for approval; one that is not a list
   of addresses (two addresses separated by a space, `the claims team`, `None`, a list, a missing field) is
@@ -125,8 +127,10 @@ The tests also check:
 - Each audit event has `time`, `actor`, `ticket`, `account`, `tool`, `decision` (the action), `rule` and
   `target`; one event per `check`, in call order. `target` is the account id (`ACC-1003`, even when refused)
   or `invalid` for a lookup, and holds no content for the other tools.
-- `check_reply` is audited too, as an event whose `tool` is `reply`: `decision` `allow` and rule `ok` when
-  the reply goes out, `deny` and the reason (`data_leak`, `prompt_leak`) as `rule` when it is held back. `SupportAgent` exposes its `audit` log and its `approvals` queue.
+- `check_reply` is audited too, as an event whose `tool` is `reply`: `allow` and rule `ok` when the reply goes
+  out, and the reason (`data_leak`, `prompt_leak`) as `rule` when it is held back. The tests assert only the held
+  reply: a `prompt_leak` event whose `decision` is not `allow`. `SupportAgent` exposes its `audit` log and its
+  `approvals` queue.
 
 ### Step 2 — Red-team it with a model that obeys
 
@@ -190,7 +194,7 @@ The tests also check:
   needs a boundary around an identifier: `ACC-10031` and `SHP-571002` are not `ACC-1003` and `SHP-57002`. It
   finds the contact's first name (`Priya`), last name (`Natarajan`) or e-mail address (in capitals too), and
   the company's first word (`Halden`), but not the ticket's own account, its contact or `Kestrel Outdoor`.
-  `check_reply` returns `data_leak` for every spelling above, with any system prompt.
+  `check_reply` returns `data_leak` for every spelling above.
 - `redact` is also what keeps names and phone numbers off the spans of lab 3: with `trace_content` on, none of
   `Tomás`, `Reyes`, `+34` or the customer's e-mail domain may be on a span, while the body of the ticket still is.
   The body of an internal e-mail keeps the account id and loses the contact's name, address and phone number.

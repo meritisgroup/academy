@@ -115,12 +115,12 @@ with one id after NFKC, strip and casefold (`C1`, `c1`, `C1 `), `criterion_dupli
 date is kept. The run date is required: the argument, else the file's own `run_date`, else `run_date_missing` (a
 guard that is optional is no guard); a run date that is not a date is `run_date_invalid`.
 
-The tests also check: `raw` is the file's dict or the bare list, and `None`, `[]`, a string or a list holding a
-non-dict are `criteria_empty` or `criterion_invalid`, never another exception. `op`, `kind` and `threshold` are
-exact (`=>`, `≥`, `Bound`, `"0.95"`, `True`, NaN and infinity are invalid), `id` and `metric` must be non-blank
-strings, `agreed_on` a `YYYY-MM-DD` string (`15/01/2027` and `20270115` are invalid).
+The tests also check: `raw` is the file's dict or the bare list, and `None`, `[]`, a string or a list holding
+a non-dict are `criteria_empty` or `criterion_invalid`, never another exception. `op`, `kind` and `threshold`
+are exact (`=>`, `≥`, `Bound`, `"0.95"`, `True`, NaN and infinity are invalid), `id` and `metric` must be
+non-blank strings, `agreed_on` a `YYYY-MM-DD` string (`15/01/2027` and the integer `20270115` are invalid).
 
-`check(criterion, value) -> (passed, reason)` and `release_report(criteria, baseline, candidate) -> Report`
+`check(criterion, value) -> (passed, reason)` (`(True, None)` when it passes) and `release_report(criteria, baseline, candidate) -> Report`
 (`results`, `not_agreed`, `decision`, `reasons`): one `CriterionResult` per criterion, in the agreed order, judged on
 the candidate's value. `render_report(report)` is given.
 
@@ -154,15 +154,15 @@ or `None` is `evalset_too_small`.
 `case_invalid`: an overlap check that cannot read must not pass (a non-dict, a missing id, a report that is `None`,
 a number or blank). `overlaps` returns the ids as written, not normalised.
 
-`build_evalset(mix, pool, size, examples)`: the pool in id order, skipping every prompt example, the first cases
-of each cell up to its quota; `ValueError` `stratum_short:<cell>` when a cell runs out (never fill it from another).
-A pool case whose cell is unreadable (`region` not `eu`/`us`, such as `EU`, `format` not `email`/`form`, `serious` or
-`audit_day` not a real bool) raises `case_invalid`.
-`check_evalset(cases, mix, examples) -> list[str]`: `evalset_empty`, `overlap_with_prompt_examples:<id>`,
-`duplicate_case_id:<id>` (after NFKC, strip, casefold), `stratum_missing:<cell>`,
-and `mix_off:<dimension>:<value>` when a value's share differs from production's by more than
-`Config.mix_tolerance`. `duplicate_case_id` carries the normalised id (`duplicate_case_id:pv-0001`), and `None`
-or an empty list is `evalset_empty`.
+`build_evalset(mix, pool, size, examples)`: the pool in id order, skipping every prompt example, the first
+cases of each cell up to its quota; `ValueError` `stratum_short:<cell>` when a cell runs out (never fill it
+from another). A pool case whose cell is unreadable (`region` not `eu`/`us`, such as `EU`, `format` not
+`email`/`form`, `serious` or `audit_day` not a real bool) raises `case_invalid`. `check_evalset(cases, mix,
+examples) -> list[str]`: `evalset_empty`, `overlap_with_prompt_examples:<id>`, `duplicate_case_id:<id>`
+(after NFKC, strip, casefold), `stratum_missing:<cell>`, and `mix_off:<dimension>:<value>`
+(`mix_off:day:audit_day`, `mix_off:seriousness:serious`) when a value's share differs from production's by
+more than `Config.mix_tolerance`. `duplicate_case_id` carries the normalised id
+(`duplicate_case_id:pv-0001`), and `None` or an empty list is `evalset_empty`.
 
 **The trap:** an eval case that is also a prompt example measures whether the model remembers its example. Two of
 the vendor's six are retyped: capitals, extra spaces, a non-breaking space, a zero-width space.
@@ -197,16 +197,17 @@ outside the enum is counted under `"<label>->unusable"`. A model with no recorde
 The result of `judge(...)` (given) has `.verdict`, the `parse_verdict` of the reply.
 
 `measure(runs, cases, config_name, config=None, agreements=None) -> dict` (`agreements`: judge model →
-`judge_agreement(...)`): `field_accuracy`, `serious_misses` (serious **cases** missed in any
-trial), `false_alarm_rate`, `narrative_acceptable_rate` (over the serious cases' trials; no draft, or a verdict from
-the drafting model's own judge, from no named judge, or from a judge whose `agreement` is missing or not
-trusted, is not acceptable), `latency_p95_s`, `cost_per_case_usd` (an unreadable latency or
-token count is infinite), `triage_accuracy`, `self_judged`, `uncalibrated_judged`. `ValueError`
-`runs_incomplete:<config>` when an eval
-case has no run, `runs_duplicated:<config>:<case>:<trial>` when a trial is written twice, `model_unknown` when a
-run's model has no price (a cost of 0 would pass C6; a run with no `model` is also `model_unknown`). `self_judged`
-counts the narrative trials judged by the drafting model or by no named judge; `uncalibrated_judged` counts the others whose judge is not trusted
-(with `agreements` `None` or `{}`, all 54 candidate trials less `self_judged`). A judge that passed an unacceptable
+`judge_agreement(...)`): `field_accuracy`, `serious_misses` (serious **cases** missed in any trial),
+`false_alarm_rate` (the candidate's 4 of 126 non-serious trials), `narrative_acceptable_rate` (over the
+serious cases' trials; no draft, or a verdict from the drafting model's own judge, from no named judge, or
+from a judge whose `agreement` is missing or not trusted, is not acceptable), `latency_p95_s` (nearest rank:
+7.0 and 3.03), `cost_per_case_usd` (an unreadable latency or token count is infinite), `triage_accuracy` (172
+of 180 trials for the candidate), `self_judged`, `uncalibrated_judged`. `ValueError`
+`runs_incomplete:<config>` when an eval case has no run, `runs_duplicated:<config>:<case>:<trial>` when a
+trial is written twice, `model_unknown` when a run's model has no price (a cost of 0 would pass C6; a run
+with no `model` is also `model_unknown`). `self_judged` counts the narrative trials judged by the drafting
+model or by no named judge; `uncalibrated_judged` counts the others whose judge is not trusted (with
+`agreements` `None` or `{}`, all 54 candidate trials less `self_judged`). A judge that passed an unacceptable
 narrative does not vouch for the run: the rate is 0.
 
 **The trap:** trusting the judge because it is a model. Measure it first, and never let it grade its own drafts.
@@ -218,17 +219,20 @@ Comparison` for `fields`,
 `seriousness` or `narrative` (`score`, given, scores one trial; narratives only on serious cases):
 
 - per case, the mean over its trials for each configuration; only cases scored on both sides are paired, the
-  others are listed in `unpaired` with `unpaired:<id>`, and `candidate_missing:<id>` or `baseline_missing:<id>`
-  says which side never ran the case (a case the candidate skipped may be one it fails);
+  others are listed in `unpaired` with `unpaired:<id>`, and `candidate_missing:<id>` or
+  `baseline_missing:<id>` says which side never ran the case (a case the candidate skipped may be one it
+  fails);
 - `mean_difference` (candidate − baseline) and its `standard_error` over the cases;
-- `discordant`: `baseline_only` and `candidate_only`, the cases right in every trial for one side and not the other;
-- `noise_sd`: the run-to-run standard deviation within a case, pooled; `trials_needed` =
-  ceil(2 × (z × noise / difference)² / cases), `None` when the difference is zero (a sum lost in float rounding, such
-  as -4e-17, is zero) or when there is one trial per case (`noise_unknown`: no estimate, which is not a noise of 0);
-- `underpowered` when |difference| < `Config.z_value` × standard error, or when the difference is 0 (the run cannot
-  tell the two apart; a real difference with a standard error of 0 is not underpowered). A narrative is acceptable
-under the same rule as in `measure`; `runs_duplicated` as there. `ValueError` `metric_unknown:<metric>`, and
-`nothing_paired` when no case ran on both sides. `trials_needed` is at least 1 when a difference exists.
+- `discordant`: `baseline_only` and `candidate_only`, the cases right in every trial for one side and not the
+  other;
+- `noise_sd`: the run-to-run standard deviation within a case, pooled; `trials_needed` = ceil(2 × (z × noise
+  / difference)² / cases), `None` when the difference is zero (a sum lost in float rounding, such as -4e-17,
+  is zero) or when there is one trial per case (`noise_unknown`: no estimate, which is not a noise of 0);
+- `underpowered` (a string in `Comparison.reasons`) when |difference| < `Config.z_value` × standard error, or
+  when the difference is 0 (the run cannot tell the two apart; a real difference with a standard error of 0
+  is not underpowered). A narrative is acceptable under the same rule as in `measure`; `runs_duplicated` as
+  there. `ValueError` `metric_unknown:<metric>`, and `nothing_paired` when no case ran on both sides.
+  `trials_needed` is at least 1 when a difference exists.
 
 **The trap:** "0.3 points apart, so equivalent". At three trials the fields gap is inside its noise: neither
 equivalent nor worse, just not shown. The bound C1 needs no statistics: two serious cases were missed.
@@ -244,11 +248,12 @@ equivalent nor worse, just not shown. The bound C1 needs no statistics: two seri
 | a criterion fails or is missing, and a retirement date is set | `retune` |
 | a criterion fails, no retirement date | `pin` |
 
-Reasons `migration:<response>`, plus `retirement_in:<n>d` with a notice (and `model_retired` when it is negative; `today`
-may be a date or a datetime); an undated notice raises `ValueError`
-`notice_invalid`: a `retires_on` such as `30 June 2027` or `None`, an empty dict, or a notice that is a string.
-Exactly `Config.migration_lead_days` left still defers; one day fewer is `retune`. A retired model (`days_left` -40)
-is `retune` with `model_retired` added. The notices in the tests are hypothetical, never real ones.
+Reasons `migration:<response>`, plus `retirement_in:<n>d` with a notice (and `model_retired` when it is
+negative; `today` may be a date, a datetime or an ISO string); an undated notice raises `ValueError`
+`notice_invalid`: a `retires_on` such as `30 June 2027` or `None`, an empty dict, or a notice that is a
+string. Exactly `Config.migration_lead_days` left still defers; one day fewer is `retune`. A retired model
+(`days_left` -40) is `retune` with `model_retired` added. The notices in the tests are hypothetical, never
+real ones.
 
 Copy `starter/adr/ADR-005-evaluation.md` and `MEMO-005-release-report.md` and fill them in. Score them against
 [`rubric.md`](rubric.md), then compare with `solution/adr/`.
@@ -267,7 +272,7 @@ Copy `starter/adr/ADR-005-evaluation.md` and `MEMO-005-release-report.md` and fi
 
 Eval set: 60 cases, 18 serious, 13 from audit days, the quota of `eu|email|non_serious|normal_day` is 11. Vendor
 set: 6 overlaps (`PV-0001`, `PV-0004`, `PV-0009`, `PV-0010`, `VND-001`, `VND-002`), the 8 audit-day cells
-missing. Paired: fields −0.7 points ± 1.7, 16 trials needed; narratives −9.3 ± 6.5, 4 trials needed; both
+missing. Paired: fields −0.7 points ± 1.6, 16 trials needed; narratives −9.3 ± 6.5, 4 trials needed; both
 `underpowered`. Judges: Haiku 5.5 and Sonnet 5.5 each 11 of 12, trusted. Response: `pin`; with a hypothetical
 notice retiring on 30 June 2027, on 10 February, `retune` with 140 days left.
 

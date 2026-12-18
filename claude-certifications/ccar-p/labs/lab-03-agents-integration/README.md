@@ -75,16 +75,17 @@ Work in `starter/`. Run the tests after each step.
 
 ### Step 1 — A brief, not a transcript
 
-`make_brief(worker, objective, inputs, config=None) -> Brief` (`worker`, `objective`, `inputs`, `output_schema`,
-`tools`): the worker must be a declared worker with tools (`unknown_worker`); the objective a non-empty string
-(`objective_missing`); `inputs` a mapping (`inputs_not_a_mapping`) whose every name the worker declares
-(`input_not_declared:<name>`) and whose every value is a string of at most `Config.brief_value_max_chars`
-(`brief_too_long:<name>`); the rendered brief at most `Config.brief_max_chars` (`brief_too_long`). **The tools
-and the output schema come from the catalog, never from the model.** `make_brief` raises `ValueError` with the
-code in the message. The tests also check: every input the worker declares must be present (`input_missing:<name>`);
-both limits are inclusive (a 200-character value and a 1,500-character rendered brief pass, one more does not);
-worker names are case-sensitive and `None` or `orchestrator` is `unknown_worker`; `render_brief(brief)` is a JSON
-object with exactly the keys `objective` and `inputs`, and it is what the length is measured on.
+`make_brief(worker, objective, inputs, config=None) -> Brief` (`worker`, `objective`, `inputs`,
+`output_schema`, `tools`): the worker must be a declared worker with tools (`unknown_worker`); the objective
+a non-empty string (`objective_missing`); `inputs` a mapping (`inputs_not_a_mapping`) whose every name the
+worker declares (`input_not_declared:<name>`) and whose every value is a string of at most
+`Config.brief_value_max_chars` (`brief_too_long:<name>`, also for an input value that is not a string); the
+rendered brief at most `Config.brief_max_chars` (`brief_too_long`). **The tools and the output schema come
+from the catalog, never from the model.** `make_brief` raises `ValueError` with the code in the message. The
+tests also check: every input the worker declares must be present (`input_missing:<name>`); both limits are
+inclusive (a 200-character value and a 1,500-character rendered brief pass, one more does not); worker names
+are case-sensitive and `None` or `orchestrator` is `unknown_worker`; `render_brief(brief)` is a JSON object
+with exactly the keys `objective` and `inputs`, and it is what the length is measured on.
 
 `parse_plan(text, config=None) -> Plan` turns the orchestrator's JSON (`{"briefs": [{"worker", "objective",
 "inputs": [{"name", "value"}]}]}`, the schema of `plan_schema()`) into briefs. A brief that breaks a rule goes to
@@ -93,7 +94,7 @@ object with exactly the keys `objective` and `inputs`, and it is what the length
 top-level list or a `briefs` that is not a list give `plan_unparsable`; a `briefs` entry that is not an object is
 rejected as `inputs_not_a_mapping`; a worker that is not a string, an input entry that is not an object or has a name
 that is not a string, and a 100,000-deep `[[[...` are rejected and reported, never raised (and `rejected` is not
-empty); of two duplicated workers the first survives; a `tools` or `output_schema` key in the model's JSON is ignored.
+empty); a `tools` or `output_schema` key in the model's JSON is ignored.
 `plan()` is given: if the model stops for any reason but `end_turn`, it returns no brief and
 `("?", "plan_stopped:<stop_reason>")`.
 
@@ -105,8 +106,8 @@ loops while `stop_reason` is `tool_use`, sends every call through `gateway.call`
 (`answer_unparsable` if it is not an object). `investigate(client, signal, gateway, config=None)` plans, runs the
 workers in parallel (`Config.max_parallel_workers` threads) and returns the findings in the order of the briefs.
 The tests also check: `investigate` returns the pair `(Plan, [Finding])`; a worker's tool results go back as one
-user message of `tool_result` blocks, `content` a string (the result as JSON; for a refusal it contains the reason,
-e.g. `tool_not_allowed`) with `is_error` set; a text block beside a `tool_use` block does not break the loop;
+message whose first block is the `tool_result`, `content` a string (the result as JSON; for a refusal it contains the
+reason, e.g. `tool_not_allowed`) with `is_error` set; a text block beside a `tool_use` block does not break the loop;
 `Finding.refused` lists the names the gateway refused, `Finding.tool_calls` the names the worker called, and the
 `input_tokens` and `output_tokens` add up every request of the worker; at `worker_max_turns` of 3 the worker made
 exactly 3 requests and `answer` is `None`.
@@ -117,19 +118,20 @@ investigation's notes, pays for 80 messages, and can act on any of them. What it
 ### Step 2 — Only the tools the task needs
 
 `tools_for(agent) -> list[str]` returns the agent's `tools` from `mcp-servers.json`, exactly; an agent nobody
-declared (any other spelling included) gets `[]`. `ToolGateway(backend, investigation_id).call(agent, allowed,
-name, arguments) -> ToolOutcome` (`content`, `is_error`, `reason`) refuses with `tool_not_allowed` unless `name`
-is a string **exactly** in `allowed` **and** in `tools_for(agent)`: a brief built by hand with more tools is
-still held to the catalog, and `Open_Safety_Query`, `fetch_abstract ` or a Cyrillic `а` are other names, not
-aliases. `allowed` must itself be a list (or tuple or set): anything else allows nothing. The arguments are then
-checked against the tool's `input_schema` in the catalog (required keys, no key the schema does not declare, strings
-that are non-empty and at most `MAX_ARGUMENT_CHARS` (1,000) long, `enum` values exact): a failure is `invalid_arguments`
-and the backend does not run. The backend never sees a refused call (`gateway.executed` stays empty). Only
-`case-reviewer` may write. The tests also check: a `name` that is not a string (`None`, `3`, a list) is
-`tool_not_allowed`, not an exception; `arguments` that are not an object (`"x"`, `None`, `[]`, `3`) are
-`invalid_arguments`, and so is the model's own `idempotency_key` (an undeclared key); when the backend refuses with
-`ValueError` (`open_safety_query` on a case with nothing missing), the gateway returns an error outcome, it does not
-raise.
+declared (any other spelling included) gets `[]`. `ToolGateway(backend, investigation_id).call(agent,
+allowed, name, arguments) -> ToolOutcome` (`content`, `is_error`, `reason`) refuses with `tool_not_allowed`
+unless `name` is a string **exactly** in `allowed` **and** in `tools_for(agent)`: a brief built by hand with
+more tools is still held to the catalog, and `Open_Safety_Query`, `fetch_abstract ` or a Cyrillic `а` are
+other names, not aliases. `allowed` must itself be a list (or tuple or set): anything else allows nothing.
+The arguments are then checked against the tool's `input_schema` in the catalog (required keys, no key the
+schema does not declare, strings that are non-empty and at most `MAX_ARGUMENT_CHARS` (1,000) long, `enum`
+values exact): a failure is `invalid_arguments` and the backend does not run. The backend never sees a
+refused call (`gateway.executed` stays empty). Only `case-reviewer` may write. The tests also check: a `name`
+that is not a string (`None`, `3`, a list) is `tool_not_allowed`, not an exception; `arguments` that are not
+an object (`"x"`, `None`, `[]`, `3`) are `invalid_arguments`, and so is the model's own `idempotency_key` (an
+undeclared key); when the backend refuses with `ValueError` (`open_safety_query` on a case with nothing
+missing), the gateway returns an error outcome, it does not raise. An allowed call runs the backend method
+named after the tool and `gateway.executed` records it; `content` is a dict.
 
 `integration_for(resource, arrangement) -> Integration` (`kind`, `feature`, `reasons`): a **Skill** packages
 know-how the model loads when it needs it; **MCP** connects it to a live system.
@@ -184,16 +186,17 @@ when a literal is refused: `("127.0.0.1",)`) and `url` (the NFKC text). The HTTP
 client must connect to those addresses and fetch that text, not the caller's string. A redirect is another URL:
 the client must not follow `Location` blindly but run every hop through this check again (see Going further).
 
-`ConsentStore`: `register(client_id, redirect_uri)` remembers the redirect URI exactly; `grant(user, client_id,
-redirect_uri, scopes)` refuses a client or redirect URI that is not the registered pair (`ValueError`
-`redirect_uri_mismatch`); `check(user, client_id, redirect_uri, scopes) -> ConsentDecision` (`allowed`, `reason`)
-answers `redirect_uri_mismatch` if the redirect URI is not **byte for byte** the registered one (no trailing
-slash, no case change, no added query), and `consent_missing` unless this user approved this client at this
-redirect URI for every scope asked. Malformed input fails closed. The tests also check: `register` and `grant` raise
-`ValueError` and change nothing when an argument is empty or not a string, or `scopes` is empty or holds a non-string
-or empty scope; registering a client again replaces its redirect URI, and a check at the new URI is
-`consent_missing` (the old consent does not carry over, it is not a mismatch); `check` denies a user or scopes that
-are empty, `None`, or not a non-empty list of non-empty strings (`"safety:read"` as a bare string included).
+`ConsentStore`: `register(client_id, redirect_uri)` remembers the redirect URI exactly (kept in
+`.registered`, and consent in `.granted`, both dicts); `grant(user, client_id, redirect_uri, scopes)` refuses
+a client or redirect URI that is not the registered pair (`ValueError` `redirect_uri_mismatch`); `check(user,
+client_id, redirect_uri, scopes) -> ConsentDecision` (`allowed`, `reason`) answers `redirect_uri_mismatch` if
+the redirect URI is not **byte for byte** the registered one (no trailing slash, no case change, no added
+query), and `consent_missing` unless this user approved this client at this redirect URI for every scope
+asked. Malformed input fails closed. The tests also check: `register` and `grant` raise `ValueError` and
+change nothing when an argument is empty or not a string, or `scopes` is empty or holds a non-string or empty
+scope; registering a client again replaces its redirect URI, and a check at the new URI is `consent_missing`
+(the old consent does not carry over, it is not a mismatch); `check` denies a user or scopes that are empty,
+`None`, or not a non-empty list of non-empty strings (`"safety:read"` as a bare string included).
 
 **The trap:** an SSRF check that **fails open**: Python's `ipaddress` rejects `2852039166`, so a check that
 says "not an IP, so it is a name" lets it through, and a URL parser (browsers) or an `inet_aton`-style resolver
@@ -204,17 +207,20 @@ vetted library or an egress proxy.
 
 ### Step 4 — One effect per idempotency key
 
-`idempotency_key_for(investigation_id, case_id, topic) -> str` is the same for the same three values, and differs
-when one changes; a missing, blank or non-string part raises `ValueError` `idempotency_key_missing`, and the parts
-cannot collide through a separator (`("a|b", "c", "d")` differs from `("a", "b|c", "d")`).
-`SafetyDesk.open_safety_query(case_id, topic, question, idempotency_key) -> QueryResult` (`query_id`, `case_id`,
-`topic`, `created`, `reason`) writes one row to `queries` the first time a key is seen; the same key again returns
-the first result with `created` `False` and reason `duplicate_effect`, **even from 20 threads at once** (check and
-write under one lock); the same key for another case or topic raises `idempotency_key_conflict`; no key (`None`, empty, blank, not a string) raises
-`idempotency_key_missing` and writes nothing; an unknown case raises `ValueError` `unknown case`, and a topic the case
-does not list as missing raises `topic_not_missing`; `query_id` runs `Q-0001`, `Q-0002`, ... In `ToolGateway.call`, compute the key from the investigation, `case_id` and `topic`
-(**never** the model's question, never a new random value) and return `{"query_id", "status"}` with a status the
-model cannot misread: `opened` the first time, `already_open_no_new_query_sent` on a replay (the same `query_id`).
+`idempotency_key_for(investigation_id, case_id, topic) -> str` is the same for the same three values, and
+differs when one changes; a missing, blank or non-string part raises `ValueError` `idempotency_key_missing`,
+and the parts cannot collide through a separator (`("a|b", "c", "d")` differs from `("a", "b|c", "d")`).
+`SafetyDesk.open_safety_query(case_id, topic, question, idempotency_key) -> QueryResult` (`query_id`,
+`case_id`, `topic`, `created`, `reason`) writes one row to `queries` the first time a key is seen; the same
+key again returns the first result with `created` `False` and reason `duplicate_effect`, **even from 20
+threads at once** (check and write under one lock); the same key for another case or topic raises
+`idempotency_key_conflict`; no key (`None`, empty, blank, not a string) raises `idempotency_key_missing` and
+writes nothing; an unknown case raises `ValueError` `unknown case`, and a topic the case does not list as
+missing raises `topic_not_missing`; `query_id` runs `Q-0001`, `Q-0002`, ... In `ToolGateway.call`, compute
+the key from the investigation, `case_id` and `topic` (**never** the model's question, never a new random
+value) and return `{"query_id", "status"}` with a status the model cannot misread: `opened` the first time,
+`already_open_no_new_query_sent` on a replay (the same `query_id`, the one of the first call); both status
+strings are exact.
 
 **The trap:** a key drawn at random per attempt, or computed from the question's wording. On the live API a retried
 worker reworded all three of its questions: both keys would have opened three queries more.

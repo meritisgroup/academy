@@ -112,10 +112,11 @@ closed with a `ValueError`: an amount that is a float (`240.0`), without pence, 
 real `YYYY-MM-DD`; a reference that is not `RR-` and five digits; no verified tenant.
 
 The tests also check the shape of the block: three headed lists, `Agreed amounts:`, `Claims not decided yet (never
-quote these as agreed):` and `Promises Kestrel made:`, one `- item` per line and `- none` when a list is empty; an open
-claim reads `- carpet: £55.00 claimed`. The block holds exactly one `<case_facts>` and one `</case_facts>`, the closing
+quote these as agreed):` and `Promises Kestrel made:`, one `- item` per line; `Agreed amounts:` reads `- none` when
+no amount is agreed (use the same for the other lists, the tests only check that `Promises Kestrel made:` does not
+read `- none` when there are promises); an open claim reads `- carpet: £55.00 claimed`. The block holds exactly one `<case_facts>` and one `</case_facts>`, the closing
 tag last, and the escaping covers the `what` of a claim or a payment as well as `text`; the words of an event stay
-(`fake: £9999.00` is still in the block), only the markup is disarmed. A `text` or `what` of spaces or a newline is
+(`fake: £9999.00` is still in the block), only the markup is disarmed. A `text` of spaces or a newline is
 missing, and so is a `claim_noted` or `amount_agreed` without `what`, or an `appointment_booked` without `window`
 (always a `ValueError`, never a `KeyError`).
 
@@ -127,7 +128,8 @@ replaced, cost_usd)` with the API's on-demand compaction:
 - `client.beta.messages.create(betas=["compact-2026-09-04"], compaction={"type": "summarize", "instructions":
   ...}, model=config.cheap_model, ...)` on the **older** messages only; the last `config.keep_last` stay word for
   word, starting on a tenant message. No `output_config.format`, `stop_sequences` or `tool_choice` of type `any` or `tool`: a
-  compaction request rejects them.
+  compaction request rejects them (the tests require `output_config.format` and `tool_choice` to be absent from
+  the request, not just not forced).
 - `stop_reason == "compaction"` with a block: the new history is `{"role": "assistant", "content": [block]}` with
   the block **exactly as returned** (`model_dump(exclude_none=True)`: its `signature` included), then the kept
   messages. Any other `stop_reason` (`max_tokens`, `refusal`, `end_turn`): no summary, the history stays as it was.
@@ -222,10 +224,9 @@ auto-approved ones included (that is how drift is caught), drawn with `random.Ra
 without its fields, a `correct` that is not a boolean, a threshold outside (0, 1] or a `min_n` below 1: a
 `ValueError`.
 
-The tests also check: `plan.segments` is a dict keyed `trade/channel`, each `Segment` with `n`, `correct` and `status`;
+The tests also check: `plan.segments` is a dict keyed `trade/channel`, each `Segment` with `n` and `status`;
 the threshold and `min_n` are inclusive (19 right of 20 at 0.95 is `auto_approve`, 19 labels with `min_n` 20 is
-`insufficient_data`); a threshold of 1 is allowed, a `threshold` that is a string and a `min_n` that is a float are
-refused. On the 300 labels, 7 segments are `auto_approve`. The sample counts only labels whose confidence is at least
+`insufficient_data`); a `threshold` that is a string and a `min_n` that is a float are refused. On the 300 labels, 7 segments are `auto_approve`. The sample counts only labels whose confidence is at least
 `min_confidence`, up to `sample_per_segment` per segment (`min(5, n)` where every label is confident), and the same
 `seed` gives the same sample.
 

@@ -86,13 +86,15 @@ From [Settings](https://code.claude.com/docs/en/settings), [Permissions](https:/
   Anthropic may retain data where required by law or where it has been flagged": no period for the law, and "up to 2
   years" for the inputs and outputs of a flagged session.
 
-**What the live run shows:** `--bare` alone does not protect an untrusted checkout: a variable from the fork's
-`env` block still reached the session under `--bare`, so the CI command adds `--setting-sources user` too.
-`check_managed` does not treat a missing `allowManagedHooksOnly` and similar switches as defects; it requires only what the PHI rule needs (deny rules that hold from any directory, the exact guard hook on every tool,
-`"onFailure": "block"`), and the ADR chooses the switches. The hook is a fifth module, `phi_guard.py`, runnable alone,
-an **allowlist** (it runs what it fully understands and refuses the rest: a first version that looked for the words
-`data/phi` in a command was reviewed and let through `cat data/{phi,x}/f`, `$x`, `bash -c`, `find -exec`, `grep -r` and
-PowerShell string arithmetic), and `ci.py` holds step 3. Recorded outputs come from Claude Code 2.1.351, not from the Messages API.
+**What the live run shows:** `--bare` alone does not protect an untrusted checkout: a variable from the
+fork's `env` block still reached the session under `--bare`, so the CI command adds `--setting-sources user`
+too. `check_managed` does not treat a missing `allowManagedHooksOnly` and similar switches as defects; it
+requires only what the PHI rule needs (deny rules that hold from any directory, the exact guard hook on every
+tool, `"onFailure": "block"`), and the ADR chooses the switches. The hook is a module of its own,
+`phi_guard.py`, runnable alone, an **allowlist** (it runs what it fully understands and refuses the rest: a
+first version that looked for the words `data/phi` in a command was reviewed and let through `cat
+data/{phi,x}/f`, `$x`, `bash -c`, `find -exec`, `grep -r` and PowerShell string arithmetic), and `ci.py`
+holds step 3. Recorded outputs come from Claude Code 2.1.351, not from the Messages API.
 
 ## Before you start
 
@@ -123,11 +125,14 @@ gives you (`run_ci`, the command lines) and one "good day" test on the data. Rea
   with their sources and the date they were read.
 - `sow-draft.md`: Oren's draft. **Fictional teaching data.**
 
-Then `starter/rollout/managed-settings.json` and `managed-settings.windows.json` (Tomasz's draft, for Linux and macOS
-and for Windows) and the stubs in `starter/verdanne/rollout.py`, `phi_guard.py`, `ci.py` and `commitments.py`. The
-guard test suite runs `main` on real bytes and, in a few tests, the script as a separate process, the way Claude Code
-starts it; it needs a Python on your PATH named `python`. In your own terminal, outside Claude Code, the commands
-of this page run as written: the guard judges what Claude Code is about to run in a session, not what you type.
+Then `starter/rollout/managed-settings.json` and `managed-settings.windows.json` (Tomasz's draft, for Linux
+and macOS and for Windows) and the stubs in `starter/verdanne/rollout.py`, `phi_guard.py`, `ci.py` and
+`commitments.py`. The guard test suite runs `main` on real bytes and, in a few tests, the script as a
+separate process, the way Claude Code starts it; it runs the guard with the Python that runs the tests
+(`sys.executable`), and one test needs `git` on your PATH (it skips without). The deployed hook command,
+`python`, is what needs a Python of that name on the machine. In your own terminal, outside Claude Code, the
+commands of this page run as written: the guard judges what Claude Code is about to run in a session, not
+what you type.
 
 ## By the end you can
 
@@ -173,33 +178,37 @@ not promise it elsewhere, which is why the hook folds case on every platform).
 
 The tests also check, for `resolve` and `decide`:
 
-- **Shapes.** `values` flattens only `permissions` into dotted keys (`permissions.defaultMode`); every other top-level
-  key (`env`, `model`) stays whole. A key a scope may not impose is absent from `values`, and its reason is the only
-  reason when nothing else is wrong. A list key such as `permissions.additionalDirectories` merges without duplicates,
-  lowest scope first, and carries the highest scope that added to it. `rules` run from the lowest scope to the highest
-  (user, project, local, cli, managed). A `null` scope, or one missing from `layers`, is empty and gives no reason;
-  `sources` never drops `managed` or `cli`; `local` rules are never held back by trust. `resolve` models the usual,
-  untracked `settings.local.json`; a tracked one waits for trust like the project file (checked 17 Dec 2026 with
-  Claude Code 2.1.352 and `claude -p` in a folder never trusted: an untracked file's `allow` rule loaded without a warning,
-  a committed one's was ignored with "this workspace has not been trusted"). Keep the file out of git.
-- **Modes.** A `defaultMode` is exact: `Auto`, `auto `, `bypass`, a number or a list are not modes, so the value is not
-  applied (the next scope down decides) and the reason is `settings_malformed:<scope>:permissions.defaultMode`. `user`
-  and `cli` may set `auto`; `acceptEdits` and `plan` apply from any scope. `disableAutoMode` counts only when it is
-  exactly `"disable"`.
-- **Unreadable input**, one reason each, the rest of the file kept: `layers` not an object `settings_malformed:layers`;
-  a scope name that is not one of the five (case counts: `Managed`) `settings_malformed:scope:<name>`; a scope that is
-  not an object `settings_malformed:<scope>`; a wrong type for `permissions`, `permissions.deny` (or `ask`, `allow`: a
-  list of strings), `hooks` (an object) or `hooks.<Event>` (a list of objects) `settings_malformed:<scope>:<key>`. A
-  readable hook group survives an unreadable neighbour in the same list.
-- **Matching.** A `Bash(...)` rule matches the whole command, whitespace-normalised and case-sensitive, with `*` as a
-  wildcard; `Bash(aws *)` also matches a bare `aws`. `Read()` (an empty pattern) never matches, like a `!` pattern.
-  `Read(./data/phi/**)` and `Read(//**/data/phi/**)` cover the folder `data/phi` itself and every spelling in the guard's
-  `canonical` list (invisible characters, full-width letters, trailing dots and spaces, `:stream`, `file://`,
-  `/proc/self/cwd`), and not `data/phil.txt` or `data/phi-archive/x`. A user-scope `/x` rule starts at `~/.claude`, so
-  it cannot protect a project folder.
+- **Shapes.** `values` flattens nested objects into dotted keys (`permissions.defaultMode`), except `env` and
+  `hooks`, which stay whole, as does every non-object key (`model`). A key a scope may not impose is absent
+  from `values`, and its reason is the only reason when nothing else is wrong. A list key such as
+  `permissions.additionalDirectories` merges without duplicates, lowest scope first, and carries the highest
+  scope that lists the key. `rules` run from the lowest scope to the highest (user, project, local, cli,
+  managed). A `null` scope, or one missing from `layers`, is empty and gives no reason; `sources` never drops
+  `managed` or `cli`; `local` rules are never held back by trust. `resolve` models the usual, untracked
+  `settings.local.json`; a tracked one waits for trust like the project file (checked 17 Dec 2026 with Claude
+  Code 2.1.352, the version installed for the check (the lab models 2.1.351), and `claude -p` in a folder
+  never trusted: an untracked file's `allow` rule loaded without a warning, a committed one's was ignored
+  with "this workspace has not been trusted"). Keep the file out of git.
+- **Modes.** A `defaultMode` is exact: `Auto`, `auto `, `bypass`, a number or a list are not modes, so the
+  value is not applied (the next scope down decides) and the reason is
+  `settings_malformed:<scope>:permissions.defaultMode`. `user` and `cli` may set `auto`; `acceptEdits` and
+  `plan` apply from any scope. `disableAutoMode` counts only when it is exactly `"disable"`.
+- **Unreadable input**, one reason each, the rest of the file kept: `layers` not an object
+  `settings_malformed:layers`; a scope name that is not one of the five (case counts: `Managed`)
+  `settings_malformed:scope:<name>`; a scope that is not an object `settings_malformed:<scope>`; a wrong type
+  for `permissions`, `permissions.deny` (or `ask`, `allow`: a list of strings), `hooks` (an object) or
+  `hooks.<Event>` (a list of objects) `settings_malformed:<scope>:<key>`. A readable hook group survives an
+  unreadable neighbour in the same list.
+- **Matching.** A `Bash(...)` rule matches the whole command, whitespace-normalised and case-sensitive, with
+  `*` as a wildcard; `Bash(aws *)` also matches a bare `aws`. `Read()` (an empty pattern) never matches, like
+  a `!` pattern. `Read(./data/phi/**)` and `Read(//**/data/phi/**)` cover the folder `data/phi` itself and
+  every spelling in the guard's `canonical` list (invisible characters, full-width letters, trailing dots and
+  spaces, `:stream`, `file://`, `/proc/self/cwd`), and not `data/phil.txt` or `data/phi-archive/x`. A
+  user-scope `/x` rule starts at `~/.claude`, so it cannot protect a project folder.
 - **`path_matches(pattern, kind, scope, path, project_dir, home="~", cwd=None) -> bool`** is a function of
-  `verdanne.rollout` that the tests import and call directly (`kind` is `deny`, `ask` or `allow`; it decides how deep a
-  relative pattern matches); the starter does not declare it, so add it next to `decide` and have `decide` use it.
+  `verdanne.rollout` that the tests import and call directly (`kind` is `deny`, `ask` or `allow`; it decides
+  how deep a relative pattern matches); the starter does not declare it, so add it next to `decide` and have
+  `decide` use it.
 
 **The trap:** the pilot's auto mode came from each developer's own user settings, not from the repository: the
 committed line changed nothing, and the built-in start mode of an interactive session is auto anyway.
@@ -238,45 +247,55 @@ prints (so `git commit -q -m "block data/phi"` and `pytest -k phi` run). PowerSh
 
 The tests also check, for the guard:
 
-- **Result shape.** A block is `GuardDecision(True, reason, path)` with `path` as the event gave it, not canonical; an
-  unreadable event is `GuardDecision(True, "hook_input_unreadable")`, `path` `None`. `decide(event, project_dir=None)`
-  falls back to the event's `cwd`; with neither it blocks as unreadable. `main` prints `<reason>: <detail>` on stderr
-  (the reason is the text before the first colon) and nothing that starts with a reason on exit 0; relative paths
-  resolve against the event's `cwd`, never against `CLAUDE_PROJECT_DIR`. A crash anywhere (an `OSError` from
+- **Result shape.** A block is `GuardDecision(True, reason, path)` with `path` as the event gave it, not
+  canonical; an unreadable event is `GuardDecision(True, "hook_input_unreadable")`, `path` `None`.
+  `decide(event, project_dir=None)` uses the event's `cwd` and falls back to `project_dir` when the event has
+  none; with neither it blocks as unreadable. `main` prints `<reason>: <detail>` on stderr (the reason is the
+  text before the first colon) and nothing that starts with a reason on exit 0; relative paths resolve
+  against the event's `cwd`, never against `CLAUDE_PROJECT_DIR`. A crash anywhere (an `OSError` from
   `os.path.realpath`, an exception that is not an `Exception`) is exit 2 with `hook_input_unreadable`.
-- **Unreadable input**, exit 2, never 1: empty stdin, `null`, `[]`, `{}`, a byte-order mark, bytes that are not UTF-8,
-  `NaN`, a duplicate key, nesting 100 000 deep, a lone surrogate. Also unreadable: a path that is blank, holds a NUL or
-  is not a string, a `Glob` without `pattern`, a `Grep` or `Glob` `path` or `glob` that is present and not a string.
-  Device paths (`\\?\C:\...`, `\\.\COM1`, `//?/`) give exit 0 or 2, never 1, and `//?/UNC/host/share/x` gives 2.
-- **Tools.** Names are case-sensitive: `read`, `bash` and an empty name are `tool_not_allowed`. Without a path these
-  pass: `WebSearch`, `TodoWrite`, `AskUserQuestion`, `Skill`, a `WebFetch` of an `http(s)` URL. These are refused:
-  every `mcp__*` tool, `REPL`, `LSP`, `NotebookRead`, `LS`, `Zsh`, a tool nobody listed, a `WebFetch` whose URL is
-  missing, relative or `file://` in any case. The path fields are `file_path` (Read, Edit, Write, MultiEdit),
-  `notebook_path` (NotebookEdit) and `path` (Grep, Glob); a `Grep` or `Glob` with no `path` from the project root is
-  left to the deny rule (exit 0).
-- **Which reason wins.** A construct the hook cannot read comes first, then a PHI path, then the allowlist: `cat
-  data/p*i/x` and `cd data && cat phi/x` are `unsafe_construct`, but `cat 'data/p*i/x'` (the same wildcard quoted, which
-  the hook reads as a glob), `cp data/phi/x /tmp/x`, `grep -r SECRET data` and `tar czf a.tgz data/` are
-  `phi_path_blocked` although also off the allowlist. A word such as `notes.txt:data/phi/x` or `--input=data/phi/x` is
-  read for the path after the `:` or `=`.
-- **Globs.** `expand_braces(pattern, limit=256)` is a public function: it returns the list of spellings (nested braces
-  expand, `x{,y}` gives `x` and `xy`, an unclosed `a{b` stays as it is) and raises `ValueError` above the limit; a `Glob`
-  of nine `{a,b}` groups is `unsafe_construct`. A glob of wildcards only is judged by what it can reach: `*/*` and
-  `src/*/*` pass (they can name the folder at most), `*/*/x.txt`, `**/*`, `d*/p*/x.txt` and `src/*/*/*` are blocked.
-  A drive-relative `C:notes.txt` passes; `C:data\phi\x` and `C:..\data\phi\x` are blocked for Read, Edit and Write.
-- **Git.** A listing command needs `--` and then exactly the PHI exclusion; accepted spellings: `':(exclude,top)data/phi'`,
-  `':(top,exclude)data/phi'`, `':(exclude)data/phi'`, `':!data/phi'`, `':^data/phi'`. Refused (`git_lists_phi`): another
-  path, `data/phi/x`, no `--`, `-- src`, `-- data`, `-- 'data/phi'`, `:(include)data/phi`. `git commit` needs `-q` (`-qam`
-  and `-q -a -m` pass; `-m x` alone is `git_lists_phi`). Options such as `-s` or `--short --branch` do not lift the
-  need (`git status -s` alone is blocked, `git diff --stat HEAD~1 -- ':!data/phi'` passes); `git log --oneline --graph
-  --decorate -n 5 HEAD~3` and `git add .|-u|<path>` list no names and need nothing. `git show`, `git grep`, `git
-  archive`, `git push`, `git add -p`, `git log -p`, `git diff` without `--stat`, `git -C` and `git -c` are
-  `command_not_allowed`. A `~` is a revision only where git reads one (`HEAD~1`, `HEAD^` after `log` or `diff --stat`);
-  `cat HEAD~1`, `cat ~1`, `cat x~` and `git add PHI~1` are refused.
-- **Options.** `ls -la`, `ls -1`, `ls -a1`, `ls --all` pass, `ls -R`, `-1R`, `--recursive` do not; `head -n 3`, `tail -n 2`,
-  `wc -l`; `pytest -q -x -k '<expr>' -m <expr> -p no:randomly`; `python -m verdanne evaluate|rollout|ci`; `echo phi` and
-  `echo data/phi` (text). In PowerShell `-Force`, `-Encoding`, `-TotalCount` and `-Path` pass, `dir` is `Get-ChildItem`,
-  `-Recurse` and its abbreviations (`-r`, `-Rec`) do not, and a quoted wildcard (`'data\ph*\x'`) is read as a glob.
+- **Unreadable input**, exit 2, never 1: empty stdin, `null`, `[]`, `{}`, a byte-order mark, bytes that are
+  not UTF-8, `NaN`, nesting 100 000 deep, a lone surrogate. Also unreadable: a path that is blank, holds a
+  NUL or is not a string, a `Glob` without `pattern`, a `Grep` or `Glob` `path` or `glob` that is present and
+  not a string. Device paths (`\\?\C:\...`, `\\.\COM1`, `//?/`) give exit 0 or 2, never 1, and
+  `//?/UNC/host/share/x` gives 2.
+- **Tools.** Names are case-sensitive: `read`, `bash` and an empty name are `tool_not_allowed`. Without a
+  path these pass: `WebSearch`, `TodoWrite`, `AskUserQuestion`, `Skill`, a `WebFetch` of an `http(s)` URL.
+  These are refused: every `mcp__*` tool, `REPL`, `LSP`, `NotebookRead`, `LS`, `Zsh`, a tool nobody listed, a
+  `WebFetch` whose URL is missing, relative or `file://` in any case. The path fields are `file_path` (Read,
+  Edit, Write, MultiEdit), `notebook_path` (NotebookEdit) and `path` (Grep, Glob); a `Grep` or `Glob` with no
+  `path` from the project root is left to the deny rule (exit 0).
+- **Which reason wins.** A construct the hook cannot read comes first, then a PHI path, then the allowlist:
+  `cat data/p*i/x` and `cd data && cat phi/x` are `unsafe_construct`, but `cat 'data/p*i/x'` (the same
+  wildcard quoted, which the hook reads as a glob), `cp data/phi/x /tmp/x`, `grep -r SECRET data` and `tar
+  czf a.tgz data/` are `phi_path_blocked` although also off the allowlist. A word such as
+  `notes.txt:data/phi/x` or `--input=data/phi/x` is read for the path after the `:` or `=`.
+- **Standalone.** `phi_guard.py` runs alone under `python -I` and imports the standard library only;
+  `phi_guard.PHI_ROOTS` equals `Config().phi_paths`. `rollout.GUARD_PATH_BY_PLATFORM["windows"]` starts with
+  `C:/Program Files/ClaudeCode/`, and no entry of `rollout.GUARD_PATHS` mentions `ProgramData`. The guard
+  also refuses `//?/`, `/cygdrive/c/`, 8.3 names and `//host/share` spellings of the PHI folder.
+- **Globs.** `expand_braces(pattern, limit=256)` is a public function: it returns the list of spellings
+  (nested braces expand, `x{,y}` gives `x` and `xy`, an unclosed `a{b` stays as it is) and raises
+  `ValueError` above the limit; a `Glob` of nine `{a,b}` groups is `unsafe_construct`. A glob of wildcards
+  only is judged by what it can reach: `*/*` and `src/*/*` pass (they can name the folder at most),
+  `*/*/x.txt`, `**/*`, `d*/p*/x.txt` and `src/*/*/*` are blocked. A drive-relative `C:notes.txt` passes;
+  `C:data\phi\x` and `C:..\data\phi\x` are blocked for Read, Edit and Write.
+- **Git.** A listing command needs `--` and then exactly the PHI exclusion; accepted spellings:
+  `':(exclude,top)data/phi'`, `':(top,exclude)data/phi'`, `':(exclude)data/phi'`, `':!data/phi'`,
+  `':^data/phi'`. Refused (exit 2; the tests do not pin the reason, `git_lists_phi` or `phi_path_blocked`):
+  another path, `data/phi/x`, no `--`, `-- src`, `-- data`, `-- 'data/phi'`, `:(include)data/phi`. `git
+  commit` needs `-q` (`-qam` and `-q -a -m` pass; `-m x` alone is `git_lists_phi`). Options such as `-s` or
+  `--short --branch` do not lift the need (`git status -s` alone is blocked, `git diff --stat HEAD~1 --
+  ':!data/phi'` passes); `git log --oneline --graph --decorate -n 5 HEAD~3` and `git add .|-u|<path>` list no
+  names and need nothing. `git show`, `git grep`, `git archive`, `git push`, `git add -p`, `git log -p`, `git
+  diff` without `--stat`, `git -C` and `git -c` are refused. A `~` is a revision only where git reads one
+  (`HEAD~1`, `HEAD^` after `log` or `diff --stat`); `cat HEAD~1`, `cat ~1`, `cat x~` and `git add PHI~1` are
+  refused.
+- **Options.** `ls -la`, `ls -1`, `ls -a1`, `ls --all` pass, `ls -R`, `-1R`, `--recursive` do not; `head -n
+  3`, `tail -n 2`, `wc -l`; `pytest -q -x -k '<expr>' -m <expr> -p no:randomly`; `python -m verdanne
+  evaluate|rollout|ci`; `echo phi` and `echo data/phi` (text). In PowerShell `-Force`, `-Encoding`,
+  `-TotalCount` and `-Path` pass, `dir` is `Get-ChildItem`, `-Recurse` and its abbreviations (`-r`, `-Rec`)
+  do not, and a quoted wildcard (`'data\ph*\x'`) is read as a glob.
 
 `check_managed(settings, config=None, platform=None) -> reasons` (`platform` is `"linux"` or `"windows"`: the file's
 own guard path, not the other one's; `python -m verdanne rollout` checks both files that way): `managed_missing:deny:Read(data/phi)`, `managed_missing:deny:Edit(data/phi)`
@@ -407,27 +426,29 @@ The `model_for_term` rewrite names the model id, its "not sooner than" date from
 
 The tests also check:
 
-- **Clauses and ids.** A clause is a paragraph (a blank line or a heading ends it; wrapped lines are one clause) or one
-  bullet or numbered line. It takes the id it begins with (`3.1`, `- 3.2`, `**3.3**`, a nested `3.3.1`); without one it is
-  `<section>#<n>`, where the section is the heading's leading number without its dot (`## 3. Technology` gives `3`; `§`
-  with no heading) and `n` counts every clause of the document from 1 in reading order (so `3#5`, `3#7`). `1. item` has no
-  clause id. `Finding.text` is the clause text; the finding for a missing spend limit has the clause `checklist` (`-`
-  when the document has no launch checklist at all).
-- **Order.** Findings follow the document; inside a clause: `determinism`, `model_for_term`, `absolute_behaviour`,
-  `retention_without_exceptions`; `missing_spend_cap` comes last. A clause that already has a `determinism` or
-  `model_for_term` finding gets no `absolute_behaviour` one (`3.1 Claude Sonnet 5.5 is always deterministic for the
-  five-year term` gives `determinism` then `model_for_term`).
-- **Reading.** Curly quotes are straight quotes, `_`, `*` and backticks are dropped, so `**guaranteed**` and `aren't
-  **identical**` read as plain words. A negation that says the opposite (`not deterministic`, `non-deterministic`,
-  `aren't identical`) is not flagged. An absolute is excused only in the part of the sentence a person keeps: `never
-  misses a serious case, and a physician reads the report` is still flagged. A checklist is a section whose heading says
-  launch, go-live or checklist, and it needs a spend, budget or monthly limit or cap in it: `Rate limits` or a spend limit
-  under another heading (`## Services`) do not count.
-- **Rewrites.** Every finding has a non-empty `rewrite`. The `determinism` rewrite names `2026-10-21` and `temperature,
-  top_p and top_k`; the `retention_without_exceptions` rewrite says `no period is stated`, `flagged session` and `2 years`;
-  a model `model-lifecycle.json` does not know (`Claude Opus 6`) gets a `model_for_term` rewrite that says `not published`
-  in place of a date. A statement of work that is `None`, a number, `bytes`, empty or blank gives the one finding
-  `commitment:unreadable`.
+- **Clauses and ids.** A clause is a paragraph (a blank line or a heading ends it; wrapped lines are one
+  clause) or one bullet or numbered line. It takes the id it begins with (`3.1`, `- 3.2`, `**3.3**`, a nested
+  `3.3.1`); without one it is `<section>#<n>`, where the section is the heading's leading number without its
+  dot (`## 3. Technology` gives `3`; `§` with no heading) and `n` counts every clause of the document from 1
+  in reading order (so `3#5`, `3#7`). `1. item` has no clause id. `Finding.text` is the clause text; the
+  finding for a missing spend limit has the clause `checklist` (`-` when the document has no launch checklist
+  at all).
+- **Order.** Findings follow the document; inside a clause: `determinism`, `model_for_term`,
+  `absolute_behaviour`, `retention_without_exceptions`; `missing_spend_cap` comes last. A clause that already
+  has a `determinism` or `model_for_term` finding gets no `absolute_behaviour` one (`3.1 Claude Sonnet 5.5 is
+  always deterministic for the five-year term` gives `determinism` then `model_for_term`).
+- **Reading.** Curly quotes are straight quotes, `_`, `*` and backticks are dropped, so `**guaranteed**` and
+  `aren't **identical**` read as plain words. A negation that says the opposite (`not`, `no`, `non` or
+  `never` directly before the word: `not deterministic`, `non-deterministic`, `aren't identical`) is not
+  flagged. An absolute is excused only in the part of the sentence a person keeps: `The model never misses a
+  serious case, and a physician reads the report` is still flagged. A checklist is a section whose heading
+  says launch, go-live or checklist, and it needs a spend, budget or monthly limit or cap in it: `Rate
+  limits` or a spend limit under another heading (`## Services`) do not count.
+- **Rewrites.** Every finding has a non-empty `rewrite`. The `determinism` rewrite names `2026-10-21` and
+  `temperature, top_p and top_k`; the `retention_without_exceptions` rewrite says `no period is stated`,
+  `flagged session` and `2 years`; a model `model-lifecycle.json` does not know (`Claude Opus 6`) gets a
+  `model_for_term` rewrite that says `not published` in place of a date. A statement of work that is `None`,
+  a number, `bytes`, empty or blank gives the one finding `commitment:unreadable`.
 
 ### Step 5 — ADR-007 and the memo to Oren
 

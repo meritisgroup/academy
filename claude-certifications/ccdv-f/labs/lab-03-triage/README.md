@@ -99,15 +99,15 @@ Work in `starter/`. Run the tests after each step.
 | `refusal` | `unparsed` / `refusal`, not parsed even if the text is valid JSON, not retried |
 | `max_tokens` | `unparsed` / `max_tokens`, not parsed |
 | any other stop reason | `unparsed` / `stop_reason:<reason>` |
-| `end_turn`, but not JSON, not an object, a category or urgency outside the enums, a `bike_id` that is neither a string nor null, a `summary` that is not a string, or text the JSON parser itself refuses (nested 100,000 deep, a number of 5,000 digits), or a key missing (`bike_id` and `summary` included: required means present) | `unparsed` / `invalid_output` |
+| `end_turn`, but not JSON, not an object, a category or urgency outside the enums, a `bike_id` that is neither a string nor null, a `summary` that is not a string, or text the JSON parser itself refuses (nested 100,000 deep, a number of 5,000 digits), or a key missing (required means present: the tests drop `summary`) | `unparsed` / `invalid_output` |
 
 **The trap:** the docs list two cases where the reply may not match the schema: a refusal (the refusal text takes
 precedence) and a cut reply. Code that calls `json.loads` first and looks at the stop reason later either crashes or,
 worse, trusts JSON that was never finished. An unparsed e-mail is never an exception, not even for text that makes
 `json.loads` itself raise (`RecursionError`, `ValueError`): it goes to a person.
 
-The tests also check that every `Triage`, parsed or not, carries the call's `request_id` and `cost_usd` (a refused
-call was paid for too: its cost is on the unparsed triage), that `stop_reason:<reason>` triages have no category, that
+The tests also check that a parsed `Triage` carries the call's `request_id`, that a parsed or a refused one carries
+its `cost_usd` (a refused call was paid for too: its cost is on the unparsed triage), that `stop_reason:<reason>` triages have no category, that
 a refusal is not retried (one HTTP call), and that `process` on an unparsed e-mail gives `problems == []` and queue
 `human`.
 

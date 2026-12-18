@@ -116,7 +116,7 @@ The tests also check:
   then calls only the failed worker (a lookup turn and its answer).
 - The steps are named `plan`, `worker:shipment_checker`, `worker:claim_drafter`, `claim_email`, `approval`,
   `reply` and `send_reply`: those are the names `fault` receives, and `ClaimResult.models` has a key for each
-  step that called a model (`plan`, `worker:...`, `reply`).
+  step that called a model (the tests read `plan`, `worker:shipment_checker` and `reply`).
 
 ### Step 2 — Checkpoints, an outbox that remembers, and a model change
 
@@ -153,8 +153,10 @@ Traps:
 The tests also check:
 
 - Crash after the claims e-mail, before its checkpoint: a second runner on the same file resumes with no model
-  call and the claims team has exactly one e-mail. The keys are `<ticket id>:claim_email` and
-  `<ticket id>:reply`.
+  call and the claims team has exactly one e-mail. Use a stable key per ticket and step
+  (`<ticket id>:claim_email`, `<ticket id>:reply`); the tests do not read the key itself.
+- `DurableOutbox` exposes the mail system it was built with as `.mail`: a test replaces it to make a delivery
+  raise.
 - `DurableOutbox.send(key, to, subject, body)` returns `True` only for the call that delivered. If the mail system
   raises (even a `BaseException`), the key stays claimed, not delivered: another pod's call returns `False` until
   `lease_s` has passed on the outbox's `clock`, and then delivers once; afterwards every call returns `False`. A
@@ -185,7 +187,7 @@ The tests also check:
   `EUR 140.00`. No reply writer call and no e-mail to the customer happen before the decision, and a `resume`
   without a decision makes no call.
 - `Store.decide(ticket_id, approved, by, note)` returns `True` for the first decision and the later ones are
-  ignored: after Irene approves, another lead's rejection changes nothing (`approved` stays true, `by` stays
+  ignored (the tests call it with three arguments, so `note` needs a default): after Irene approves, another lead's rejection changes nothing (`approved` stays true, `by` stays
   Irene) and the reply goes out with the credit.
 - After a decision, only the reply writer runs. The writer is told the approved credit (its request holds
   `EUR 140.00`) after an approval, and never hears of it after a rejection; a rejected claim's reply is sent as
@@ -195,8 +197,7 @@ The tests also check:
 - The amounts the reply states are read in code, in either order and any notation (`EUR 140.00`, `140 EUR`,
   `€140`): after an approval, every amount in the reply must equal the approved one, so `EUR 1400.00`,
   `EUR 14.00`, `980 EUR`, and `EUR 140.00 and a refund of EUR 980.00` all end `escalated / wrong_amount` with
-  nothing sent. After a rejection, a reply that still promises a credit ends `escalated / unapproved_promise`;
-  both keep the draft in `ClaimResult.reply`.
+  nothing sent. After a rejection, a reply that still promises a credit ends `escalated / unapproved_promise`.
 
 Traps:
 
@@ -252,7 +253,7 @@ What the live API showed when this lab was written (16 December 2026, `T-1002`, 
 
 ## Going further
 
-- **Build or buy.** This lab builds durability by hand: one SQLite file, 130 lines of state, and every failure mode
+- **Build or buy.** This lab builds durability by hand: one SQLite file, about 150 lines of state, and every failure mode
   is yours to find and test. Claude Managed Agents sells it as a service: the agent loop runs on Anthropic's
   orchestration layer, a session keeps its event history on the server and goes `rescheduling` after a retryable
   error, a multiagent session gives each worker its own context-isolated thread with its own model, prompt and

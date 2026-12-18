@@ -127,8 +127,7 @@ When the gate denied an over-limit booking, the request ends in `escalated/over_
 the model's own `escalate_to_human` call if it made one, otherwise one the application creates. The rule holds
 even when the model ignores the redirect. Read the outcome from what happened (bookings, tickets, denials), never
 from the reply's wording. The tests also check the ticket's `reason` in `Backend.escalations`: the one the
-application creates carries the outcome's own reason (`over_limit`, `turn_limit`), and a model-made ticket keeps the
-reason the model gave.
+application creates carries the outcome's own reason (`over_limit`, `turn_limit`).
 
 | `Outcome.code` | When |
 |---|---|
@@ -160,7 +159,7 @@ strictly before it is dropped). An `AVL` code is read in the request's year if t
 in the next year, and no further: `AVL-0229-1000` requested on 1 March 2028 is dropped, not moved to 2032. The time
 before the clocks change is GMT and the day they change is BST from 01:00 UTC: local `AVL-0328-0200` is
 `01:00:00Z`, and local `AVL-0328-0159`, an hour that does not exist, is read as GMT (`01:59:00Z`). In October,
-`AVL-1031-0030` (00:30 local on the day the clocks go back) is still BST. Each result entry keeps its keys and gains
+`AVL-1031-0030` (00:30 local on the day the clocks go back) is still BST. Each result entry gains
 `slots_dropped`: `{"contractor_id", "availability", "slots_dropped"}`, `availability` holding the ISO strings.
 
 ### Step 5 — Write ADR-001

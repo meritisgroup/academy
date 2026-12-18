@@ -91,9 +91,11 @@ A tool that is not an object, or has no description, is reported, never skipped 
 name to a list of tool names. The tests also check the new catalogue as a whole: `lint_catalogue(CATALOGUE,
 ROLE_TOOLS)` is `[]`; `ROLE_TOOLS` has exactly the keys `intake`, `scheduling` and `reporting`; every name in it is
 a tool of `CATALOGUE`, and every tool of `CATALOGUE` is in at least one role. The new catalogue replaces
-`get_data` with `count_repairs` and `list_overdue_repairs` (enums, no SQL), `fetch_url` with
-`load_policy_document` (an enum of document ids), and the pair with **`find_open_repairs_for_tenant`** and
-**`get_repair_by_reference`**, each saying when to use the other. Every tool `strict: true`, every object
+`get_data` and `fetch_url` (suggested: `count_repairs` and `list_overdue_repairs` with enums and no SQL,
+`load_policy_document` with an enum of document ids; the tests name none of these), and the pair with
+**`find_open_repairs_for_tenant`** and **`get_repair_by_reference`**, which the tests do require and which
+should each say when to use the other. The four old tools must be gone. Parameter names are matched
+case-insensitively by the linter (`Query` counts as `query`). Every tool `strict: true`, every object
 `additionalProperties: false` (strict tool use makes the model's tool inputs match the schema exactly; the
 [structured-outputs page](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) caps a request at 20 strict
 tools and 24 optional parameters, read on 17 December 2026).
@@ -103,7 +105,7 @@ The trap is the next step: the descriptions were not what made the model pick wr
 ### Step 2 — Measure the choice before you blame the model
 
 Remove Ravi's line from `SYSTEM` (the test checks that no lookup tool is named in it) and the forced
-`tool_choice`. Then, if you have a key, measure: `uv run python -m kestrel.tool_choice --grid` runs the 8 most
+`tool_choice` (the tests accept a request with no `tool_choice` or with `auto`, nothing else). Then, if you have a key, measure: `uv run python -m kestrel.tool_choice --grid` runs the 8 most
 ambiguous logged requests on Haiku 5.5 with four combinations of catalogue and prompt (live, about 1 cent). Which
 change moved the accuracy? Write the answer in your ADR with the numbers.
 

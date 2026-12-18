@@ -101,10 +101,9 @@ block, so your check is the only one.
 
 The tests also check: a `Violation` has a `.reason`; the result holds one violation per offending feature, in the
 order of the request (`["messages_api", 3, "files_api"]` under `hipaa` gives `unknown_feature`, then
-`feature_not_hipaa_eligible:files_api`), and `[]` when everything is covered; the reason names the canonical feature,
-not the alias that was typed. Only spaces, hyphens and underscores are folded: a tab or newline inside or after the
-name, a zero-width space, a Cyrillic look-alike, `batches`, `batch`, `messagebatches`, `b"message_batches"` or a
-list are not known features. The arrangement name gets the same normalisation (`HIPAA`, `" Hipaa "` work); an
+`feature_not_hipaa_eligible:files_api`), and `[]` when everything is covered. Only spaces, hyphens and underscores are folded: a tab or newline inside or
+after the name, a zero-width space, a Cyrillic look-alike, `batches`, `batch`, `messagebatches`,
+`b"message_batches"` or a list are not known features. The arrangement name gets the same normalisation (`HIPAA`, `" Hipaa "` work); an
 unknown or non-string one (`hipaa-ish`, `zdr`, `""`, `None`) returns exactly one violation, `unknown_arrangement`,
 whatever the features. In `standard` every known feature passes and an unknown one is still `unknown_feature`. A
 `hipaa` column other than `yes` is a violation, and checking every feature of the table under `hipaa` yields one

@@ -121,13 +121,15 @@ The tests also check:
 
 - The prefix compared between two tickets is the model, the `tools` and the `system` blocks, with
   `cache_control` removed. `system` is a list of text blocks whose last block carries `{"type": "ephemeral"}`
-  (with `Config.cache_ttl`; `None` means no marker at all), the request has the top-level `cache_control` too,
+  (with `Config.cache_ttl`), the request has the top-level `cache_control` too,
   and at most 4 markers in all. The user message carries the text `Current time`; the system prompt does not.
   `SupportAgent` takes a `now` function (a `datetime`) for that line, and a `clock` for latencies.
 - `cost_usd(model, input, output, cache_read=, cache_write_5m=, cache_write_1h=, batch=)` takes token counts
   in those keyword names. Haiku 5.5's second rate card applies to the whole call, so 1,000 input and 120,000
   cache-read tokens cost `1000 x $0.50 + 120000 x $0.05` per million, plus the output at $2.50. `batch=True`
   halves the total.
+- `Policy.check` (lab 5) returns the rule `ok` for an allowed tool call: after a cascade, the audit holds one
+  `ok` event for each of the two allowed `lookup_customer` calls (one per attempt).
 - An unknown model costs 0 and logs a warning on the `fernbrook` logger that names the model.
 - The agent prices what `usage` reports: `cache_read_input_tokens`, and the writes split by TTL in
   `usage.cache_creation` (`ephemeral_5m_input_tokens`, `ephemeral_1h_input_tokens`); `Result` exposes
@@ -161,7 +163,7 @@ the Message Batches API, at half price. Write `batch_requests` (one request per 
 The tests also check:
 
 - The triage request has `model` set to the triage model and `output_config.format.type` `json_schema`
-  (the schema of `TRIAGE_SCHEMA`), and no `tool_choice`. `Result.route` is `simple` or `complex`. On the simple
+  (the schema of `TRIAGE_SCHEMA`): no forced tool call. `Result.route` is `simple` or `complex`. On the simple
   route, every call of the ticket (including its tool turns) uses the model and effort of `Config.simple_route`,
   a `(model, effort)` pair. A refusal, text that is not JSON, or an API error from the triage means `complex`,
   and the ticket goes to the primary model.

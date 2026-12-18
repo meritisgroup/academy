@@ -150,17 +150,19 @@ the share of requests that arrive less than one cache lifetime after the previou
 
 The tests also check:
 
-- `required_rates` refuses a `workspaces` that is not an integer of at least 1 (`workspaces_invalid`: 0, −1, `True`,
-  1.5, `"1"`, `None`) and a `parallel_writes` below 1 or not an integer (`parallel_writes_invalid`, `True` included);
-  `parallel_writes` above the number of requests counts as the number of requests.
-- `cache_hit_rate` has one code for both its arguments, `rate_invalid`: a rate that is negative, `None`, a string, a
-  boolean, NaN or infinite, and also a bad workspace count (it never says `workspaces_invalid`).
-- `recommended_limits` refuses a `Config.headroom_target` that is not a number from 0 up to, but not including, 1
-  (`headroom_invalid`: 1.0, 1.5, −0.1, NaN, infinity, `"0.3"`, `None`) and returns whole numbers, rounded up.
-- A limit key that is **present** counts as set even when its value is `None`, a string, a boolean, negative or NaN:
-  `effective_limits` makes it 0 (only an absent key falls back to the organisation's). In `binding_limit`, a limit
-  that is missing or zero (the `limits` may be empty, or `None`) binds at once: `utilisation` infinite, `headroom`
-  `-inf`, a `limit_unknown:<limiter>` reason.
+- `required_rates` refuses a `workspaces` that is not an integer of at least 1 (`workspaces_invalid`: 0, −1,
+  `True`, 1.5, `"1"`, `None`) and a `parallel_writes` below 1 or not an integer (`parallel_writes_invalid`,
+  `True` included); `parallel_writes` above the number of requests counts as the number of requests.
+- `cache_hit_rate` has one code for both its arguments, `rate_invalid`: a rate that is negative, `None`, a
+  string, a boolean, NaN or infinite, and also a bad workspace count.
+- `recommended_limits` refuses a `Config.headroom_target` that is not a number from 0 up to, but not
+  including, 1 (`headroom_invalid`: 1.0, 1.5, −0.1, NaN, infinity, `"0.3"`, `None`) and returns whole
+  numbers, rounded up.
+- A limit key that is **present** counts as set even when its value is `None`, a string, a boolean, negative
+  or NaN: `effective_limits` makes it 0 (only an absent key falls back to the organisation's). In
+  `binding_limit`, a limit that is missing or zero (the `limits` may be empty, or `None`) binds at once: its
+  entry of `utilisation` (a dict keyed `rpm`, `itpm`, `otpm`) is infinite, `headroom` `-inf`, a
+  `limit_unknown:<limiter>` reason.
 
 **The trap:** Hamid's sheet (`hamid_sheet` in the data: the **average** minute, 5 requests, 11,805 input and 5,120
 output tokens). Counted that way, three times the average, the burst needs 35,415 input tokens and 15,360 output tokens a
@@ -178,7 +180,7 @@ its first token) before a planned burst.
 |---|---|---|---|
 | PHI, or a data class that is not exactly `public` or `pseudonymised` after normalisation | `messages_api` | `verdanne-phi` | `phi_not_batchable` (and `deadline_unknown` if its deadline is unreadable) |
 | deadline missing, not a number, negative, infinite | `messages_api` | `verdanne-general` | `deadline_unknown` |
-| a batch job whose `requests` is present but not a positive integer | `message_batches` (one batch) | `verdanne-general` | `deadline_allows_batch`, `requests_unknown` |
+| a batch job whose `requests` is present but not a positive integer | `message_batches` | `verdanne-general` | `deadline_allows_batch`, `requests_unknown` |
 | deadline < `Config.batch_min_deadline_hours` (24) | `messages_api` | `verdanne-general` | `deadline_needs_realtime` |
 | otherwise | `message_batches` | `verdanne-general` | `deadline_allows_batch`, `batches` = requests / 100,000 rounded up |
 
@@ -187,17 +189,19 @@ its first token) before a planned burst.
 
 The tests also check:
 
-- `check_route` returns a list of reasons: `[]` when the route may run (`message_batches` in `verdanne-general`,
-  `messages_api` anywhere) and `["unknown_organization"]` for an organisation nobody declared.
-- A job that is not a dict (`None`, a string, a list) and a data class that is not a string, is empty, or is anything
-  but `public` or `pseudonymised` (`"protected"`, `"public health"`) is PHI. Case and surrounding spaces do not matter
-  (`"PHI"`, `" phi "`).
-- A deadline of 0 is a real deadline (`deadline_needs_realtime`); exactly 24 hours may be batched, 23.5 may not. A
-  string (`"168"`), a boolean, NaN, infinity, a list, `None`, a negative number, or a number so large it overflows
-  (`10 ** 400`) is `deadline_unknown`, never an exception. Reasons are exactly the lists in the table, in that order
-  (`["deadline_allows_batch"]` alone for a good batch job).
+- `check_route` returns a list of reasons: `[]` when the route may run (`message_batches` in
+  `verdanne-general`, `messages_api` anywhere) and `["unknown_organization"]` for an organisation nobody
+  declared.
+- A job that is not a dict (`None`, a string, a list) and a data class that is not a string, is empty, or is
+  anything but `public` or `pseudonymised` (`"protected"`, `"public health"`) is PHI. Case and surrounding
+  spaces do not matter (`"PHI"`, `" phi "`).
+- A deadline of 0 is a real deadline (`deadline_needs_realtime`); exactly 24 hours may be batched, 23.5 may
+  not. A string (`"168"`), a boolean, NaN, infinity, a list, `None`, a negative number, or a number so large
+  it overflows (`10 ** 400`) is `deadline_unknown`, never an exception. Reasons are exactly the lists in the
+  table, in that order (`["deadline_allows_batch"]` alone for a good batch job).
 - A `requests` key that is present as `None`, `True`, `"250000"`, 2.5, 0, a negative number or NaN counts as
-  present: `requests_unknown`, one batch. `batches` is 3 for 250,000 requests and 1 for exactly 100,000.
+  present: `requests_unknown`, still `message_batches`. `batches` is 3 for 250,000 requests and 1 for exactly
+  100,000.
 
 **The trap:** "the backlog can wait until 08:00, so it can go to a batch". It is PHI: no deadline makes it
 batchable. And 10 hours is less than the 24 a batch may take.
@@ -309,19 +313,21 @@ tries again up to `Config.max_retries` times; a `fail` raises. An unknown worksp
 
 The tests also check, for `Traffic`:
 
-- `events` holds one dict per error with the keys `workspace`, `attempt`, `action`, `scope`, `reason`
-  (`events[0]["reason"]` is read). `halted_organizations` and `halted_workspaces` map a name to the reason; both stay
-  empty after a plain 400.
-- A `halt` costs exactly one call and no wait; the next `send` to any workspace of that organisation raises `Halted`
-  without a call, another organisation keeps running, and a workspace halt stops only that workspace.
-  `Halted.name` is the organisation (`verdanne-phi`) or the workspace (`lit-screening`).
+- `events` records one entry per error: only `events[0]["reason"]` is read, the other keys (`workspace`,
+  `attempt`, `action`, `scope`) are yours to choose. `halted_organizations` and `halted_workspaces` are
+  mappings (a name to the reason, in the solution); the tests only require both to be `{}` after a plain 400.
+  A `Halted`'s message includes its reason.
+- A `halt` costs exactly one call and no wait; the next `send` to any workspace of that organisation raises
+  `Halted` without a call, another organisation keeps running, and a workspace halt stops only that
+  workspace. `Halted.name` is the organisation (`verdanne-phi`) or the workspace (`lit-screening`).
 - The request goes out with `stream=True`; a retried request is the same request, not a continuation. After
   `Config.max_retries` retries (so `1 + max_retries` calls) the last error is raised as it came
   (`anthropic.RateLimitError`, `APIStatusError`, `APIConnectionError`).
-- The wait is `retry-after` in seconds, at most `Config.retry_max_seconds`. A header that is not a usable number
-  (`nan`, `inf`, negative, `soon`, empty) or absent falls back to `retry_base_seconds` × 2^(attempt − 1) (0.5 then 1.0).
-- `unknown_workspace` also covers a name in the wrong case, `None`, a workspace that has no client, and a client whose
-  workspace is in no organisation.
+- The wait is `retry-after` in seconds, at most `Config.retry_max_seconds`. A header that is not a usable
+  number (`nan`, `inf`, negative, `soon`, empty) or absent falls back to `retry_base_seconds` × 2^(attempt −
+  1) (0.5 then 1.0).
+- `unknown_workspace` also covers a name in the wrong case, `None`, a workspace that has no client, and a
+  client whose workspace is in no organisation.
 
 **The trap:** "a 429 is a rate limit, retry it". The spend cap is a 429 too: it does not clear for days, it has
 no `retry-after`, and the SDK alone would already send it three times. Read the error code; halt; tell a person.

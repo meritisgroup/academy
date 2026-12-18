@@ -49,7 +49,8 @@ cd claude-certifications\ccdv-f
 uv run pytest labs\lab-06-claude-code\starter
 ```
 
-The tests that pass already are labs 1 to 5's and one "good day" test. This lab's code base is lab 5's solution plus
+The tests that pass already are labs 1 to 5's 342 and 29 of lab 6's (the good day test, 25 of the "same characters
+are text" cases, two of the PowerShell test and the ordinary commands the hook lets through). This lab's code base is lab 5's solution plus
 four files: `starter/CLAUDE.md` (Hugo's), `starter/.claude/settings.json`, `starter/.claude/hooks/guard.py` and
 `starter/larkspur/review.py`; `config.py` gains the review settings (`claude_bin`, `review_model`, `review_tools`,
 `review_max_turns`, `review_timeout_s`). Read `starter/tests/test_lab06.py` and `tests/fake_claude.py`, a stand-in for
@@ -79,7 +80,7 @@ Work in `starter/`. Run the tests after each step.
 
 Rewrite `CLAUDE.md`. The tests check that it is **under 200 lines** (the docs' target: "longer files consume more
 context and reduce adherence"), that it gives **one** test command (`uv run pytest`; no other `pytest`), that it
-states **one** line length, and that it names `.claude/settings.json` and `guard.py` as where the rules that must
+states **one** line length (exactly one distinct number: none at all fails too), and that it names `.claude/settings.json` and `guard.py` as where the rules that must
 hold are enforced. Keep what Claude needs at every session: what the package does, the commands, the conventions.
 Meeting notes and the review checklist go elsewhere (the README, the PR template). How the tests read it: the word
 `pytest` counts as a second command whenever it is not preceded by `uv run `, and a line length is a number of two or
@@ -105,7 +106,8 @@ nothing else.**
 
 Keep the hook registration (step 3 explains it, and the "good day" test checks it).
 
-The tests also check: every `allow` rule starts with one of the six commands above, none is a `PowerShell(...)` rule
+The tests also check: every `allow` rule starts with one of the commands above (the test knows five prefixes: the
+`Bash(git diff` prefix covers `git diff` and `git diff *`), none is a `PowerShell(...)` rule
 (nothing is pre-approved there), and **the two layers agree**: `uv run pytest -q`, `uv run python -m larkspur models`,
 `git status`, `git diff`, `git diff HEAD -- larkspur` and `git commit -m 'Count the cache read'` must each match an allow
 rule **and** pass the hook of step 3. Each `deny` and `Edit`/`Write` rule may be written `X`, `./X` or `**/X`; the
@@ -178,16 +180,18 @@ What the tests pin down, beyond the table:
   wherever it stands, and so do a non-breaking space and a Unicode space. Tabs between words are fine; an empty or blank
   command is blocked.
 - **The git allowlist.** `status`, `diff`, `log`, `show` take plain options: `-sb`, `--stat`, `--cached`,
-  `--name-only`, `--oneline`, `--format=%h`, `-3`, `HEAD`, `HEAD^`, `--` and paths. Blocked: `HEAD~1` (`~`), an option
+  `--name-only`, `--oneline`, `--format=%h`, `-3`, `HEAD`, `HEAD^`, `--` and paths (`git log --oneline -3 -- larkspur` runs). Blocked: `HEAD~1` (`~`), an option
   with a space inside it (`-x'a b'`, `--format="%h %s"`). `add` takes `.`, `-u` and paths, not `-A`, `--all` or `-p`. `commit` needs `-m`
-  with a message (`-a -m x` and `-am "x"` run, `git commit`, `git commit -m` and `git commit -am` do not), and refuses
+  with a message (an empty one, `-m ''`, and a message followed by a path, `git commit -m 'y' larkspur/cost.py`,
+  run; `-a -m x` and `-am "x"` run, `git commit`, `git commit -m` and `git commit -am` do not), and refuses
   `--amend`, `-F`, `-c`, `--allow-empty`, `--no-verify`. Any `git` with a word before the subcommand (`-C`, `-c`,
   `--git-dir`, `--work-tree`, `-P`), and `fetch`, `pull`, `reset`, `checkout`, `clean`, `branch`, `stash`, `rebase`,
   `config`, `push` itself, are `not_allowed`. `git diff --output`, `--out`, `--ou`, `--o`, `--ext-diff`, `--ex`, `--e`
   and the same on `log` and `show` are `not_allowed`, `--oneline` is not.
 - **The uv allowlist.** `uv run pytest` takes `-q -qq -v -vv -x -s --lf --ff --co --collect-only`, `--tb=short|long|
   line|no|auto|native`, `-r` followed by letters (`-rA`), `-k <expr>` and `-m <expr>` (each needs its value),
-  `-p no:randomly` (any other `-p` is blocked), and test paths with `::`. Everything else is
+  `-p no:randomly` (any other `-p` is blocked), and test paths with `::` (the tests run `-q`, `-x`, `-rA`, `-k`,
+  `-m`, `--tb=short`, `-p no:randomly` and paths; the rest of this list is the spec, not tested). Everything else is
   `not_allowed`: `--junitxml`, `--junit-xml`, `-o`, `-c`, `--rootdir`, `--basetemp`, `--ini`, `--override-ini`,
   `--confcutdir`, `--debug`, `--pastebin`, `--html`, `--no-header`, `-W`, `--import-mode`, `-n`, `--durations`,
   `--report-log`, `--result-log`, `-r=x`, `-r.x`. `uv run python -m larkspur models` is allowed only exactly so (no extra
@@ -202,8 +206,10 @@ What the tests pin down, beyond the table:
   expect `git commit -m 'Réparation du frein'` to pass: read `sys.stdin.buffer`). Input that is empty, not JSON, not UTF-8
   (a stray `\xff\xfe` in front counts), not an object, without a string `tool_name`, or a shell call whose `tool_input`
   is missing or whose `command` is not a string, exits 2 with `bad_input` on stderr and no traceback. The reason is
-  always printed on stderr. `entry()` calls `main()` through the module (the tests replace it) and returns 2 for every
-  `BaseException`: `SystemExit(0)`, `KeyboardInterrupt`, `RecursionError`. The hook's `timeout` is an integer from 1 to 30
+  always printed on stderr. `entry()` calls `main()`, and `main()` calls `check`, through the module's globals (the tests replace both), and
+  `entry()` returns 2 for every `BaseException`: `SystemExit(0)`, `KeyboardInterrupt`, `RecursionError` (the tests
+  pin the exit code, not the `guard_error` reason). `guard.py` must also import cleanly: the test module loads it
+  when it starts, so an import error fails every lab 6 test at collection. The hook's `timeout` is an integer from 1 to 30
   and the group has exactly one hook.
 
 Both shell tools are checked: `tool_name` `Bash` or `PowerShell`. Any other tool exits 0, and a plain `git push` is also
@@ -243,16 +249,16 @@ In `larkspur/review.py`:
 | `subtype` other than `success` (`error_max_turns`, `error_max_budget_usd`, `error_during_execution`, `error_max_structured_output_retries`) | `no_review` / the subtype |
 | `subtype` `success` but `is_error` true | `no_review` / `is_error` |
 | no `structured_output` | `no_verdict` / `no_structured_output` |
-| `structured_output` that breaks `REVIEW_SCHEMA` | `no_verdict` / `bad_verdict` |
+| `structured_output` that breaks `REVIEW_SCHEMA` | `no_verdict` / `bad_verdict` (the tests check the status) |
 | `verdict` `approve` with a `blocker` finding | `changes_requested` / `blocker_finding` |
-| `verdict` `request_changes` | `changes_requested` / `""` |
+| `verdict` `request_changes` | `changes_requested` / `""` (the tests check the status, not the reason) |
 | `verdict` `approve`, no blocker | `approved` / `""` |
 
 - `exit_code(result)`: 0 only for `approved`.
 
 The tests also check: `review_command` starts with `[config.claude_bin, "-p"]`; `--json-schema` carries `REVIEW_SCHEMA`
 as JSON text; the model is `claude-haiku-5-5`, `--max-turns` is 5, `--allowedTools` is `Read,Grep,Glob` joined by commas,
-and `bypassPermissions` appears nowhere. `run_review` sends `PROMPT` with the diff between `<diff>` tags on stdin, runs in
+and `bypassPermissions` appears nowhere. `run_review` sends a prompt and the diff on stdin (the tests look for the diff text and the string `<diff>`), runs in
 `cwd`, and passes `review_command(config)` unchanged. `read_result` takes the **last** line of stdout that parses as a JSON
 object (a log line before it, or text such as `Error: Invalid API key`, `[]` or an empty output, is skipped or is `no_json`);
 for a subtype other than `success` it ignores any stale `result` or `structured_output` in the same JSON. A valid result

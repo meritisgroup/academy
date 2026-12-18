@@ -40,8 +40,9 @@ cd claude-certifications\ccdv-f
 uv run pytest labs\lab-02-prompting\starter
 ```
 
-The 19 that pass are lab 1's tests (its good-day test included) and lab 2's own good-day test. Read `starter/larkspur/prompting.py` (Hugo's v1 and
-the stubs), `starter/larkspur/evals.py` and `starter/tests/test_lab02.py`. Priya's policies are in
+The 38 that pass are lab 1's 37 tests and lab 2's own good-day test (`test_good_day_v1_sends_every_policy`). Read
+`starter/larkspur/prompting.py` (Hugo's v1 and the stubs), `starter/larkspur/evals.py` and
+`starter/tests/test_lab02.py`. Priya's policies are in
 `ccdv-f/data/policies/` (six Markdown files, about 3,000 tokens together), the test set in
 `ccdv-f/data/golden-questions.json`. `data.policies()` and `data.golden_questions()` already load them.
 
@@ -90,10 +91,10 @@ Work in `starter/`. Run the tests after each step.
   ```
 
 - **The trap:** "DO NOT MAKE THINGS UP!!!" is a rule without a reason, shouted. The tests reject any line whose
-  letters are all capitals, in `system` or outside the documents.
+  letters are all capitals (three letters or more), in `system` or outside the documents.
 - The tests also check: the question is **trimmed** (`"  Hello?  \n"` gives `<question>\nHello?\n</question>`); each
   document is exactly `<document_content>\n<the file's text>\n</document_content>` with one `<documents>` wrapper;
-  `system` holds no question and no policy text; `v2` is the default version and differs from `v1`; and `system`
+  `system` holds no question and none of the policy text (the tests look for the question and for "Riverside Yard"); `v2` is the default version and differs from `v1`; and `system`
   contains the word "promise" and, **word for word**, three rules: **`only from the policy documents`**, **`exactly this
   sentence and nothing else`** (step 2) and **`at most 60 words`**.
 

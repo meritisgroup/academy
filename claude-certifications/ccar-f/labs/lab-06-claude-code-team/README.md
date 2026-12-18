@@ -128,8 +128,8 @@ everywhere**. Quote it. The rule must load for `tests/test_lab06.py` and not for
 for a nested `kestrel/tests/test_gate.py`, not for `CLAUDE.md` or `tests/fixtures.json`, and that its body mentions
 `fakes.py`.
 
-No secret in any of these files, nor in `settings.json` (`env` included): `scan_for_secrets` from lab 2 runs over
-them. The starter's `settings.json` holds the maintenance token of lab 2, `kmt_live_7Qx2c9Lr4Vb8Np3K`; that value is
+No secret in any of these files, nor in `settings.json` (`env` included) or `mcp/.mcp.json`: `scan_for_secrets` from
+lab 2 runs over them. The starter's `settings.json` holds the maintenance token of lab 2, `kmt_live_7Qx2c9Lr4Vb8Np3K`; that value is
 now in the repository's history, so **removing it is not enough: it must be rotated** (Hana's team revokes it and
 issues a new one; step 6 asks who does it and where the new value lives). A token has one home, each developer's own
 environment (`KESTREL_MAINTENANCE_TOKEN`, set from a password manager or the shell profile; never a committed file,
@@ -143,7 +143,7 @@ Fix `.claude/settings.json`:
 |---|---|---|
 | `deny: Write(kestrel/generated/**)` | `Write(path)` rules never match; Claude Code says so at start-up | `Edit(/kestrel/generated/**)` (a leading `/` is relative to the settings source, here the project); no `Write`, `MultiEdit` or `NotebookEdit` path rule. The same for `Edit(/.claude/**)` and `Edit(/hooks/**)`: Claude must not be able to switch its own guard off |
 | `ask: Bash(git push --force*)` | a prompt approved by reflex is an allow | `deny` for `git push --force`, `-f`, `--force-with-lease`, `--mirror`, with or without arguments, for `Bash` **and** `PowerShell`; no `ask` or `allow` matching them; `git push origin main` still possible |
-| `allow: Bash(git *)` | allows every git command, `push -f` included unless a deny catches it | no `Bash(*)`-wide allow |
+| `allow: Bash(git *)` | allows every git command, `push -f` included unless a deny catches it | no `Bash(*)`-wide allow, and no `allow` rule at all that matches a force push (`Bash(git *)` fails too) |
 | `PreToolUse` on `Edit\|Write` → `hooks/gaurd.py` | a typo; no shell tool in the matcher; a crash fails open | a script that exists; a matcher that covers `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash`, `PowerShell` and the MCP tools (`mcp__.*`: a pattern with any character other than letters, digits, `_`, `-`, `,` and `\|` is read as a regular expression); `"onFailure": "block"` (Claude Code 2.1.295+); a `timeout` of 1 to 30 seconds |
 | no `Stop` hook | a turn ends with red checks | a `Stop` hook running `hooks/stop_lint.py`, with a `timeout` of at least twice `TIMEOUT_S` (step 4 runs two checks) |
 | `env.KESTREL_MAINTENANCE_TOKEN` | a secret committed for the whole team | no key with `token`, `secret`, `key` or `password` in `env` |
@@ -156,7 +156,7 @@ The test wants `command` to be exactly `uv`, `--no-project` among the `args`, an
 The `-I` (isolated mode) ignores `PYTHONPATH` and the user site: without it, an `env` block in a settings file you do not protect
 (your user settings, say) can put a `json.py` of its own in front of the standard library, and the guard then exits 0
 before it has read anything (reproduced at process level in the second review). Add `Edit(/.git/**)` to the deny rules
-as well: a `core.fsmonitor` line in `.git/config` runs a program the next time an allowed `git status` runs.
+as well (good practice; the tests do not check it, the guard's `protected_path` is what they test): a `core.fsmonitor` line in `.git/config` runs a program the next time an allowed `git status` runs.
 
 ### Step 3 — The guard
 
@@ -197,7 +197,7 @@ command (`Bash` or `PowerShell`) runs only if every line holds:
 |---|---|
 | `generated_path` | `Edit`, `Write`, `MultiEdit` (`file_path`) or `NotebookEdit` (`notebook_path`) under `kestrel/generated/` of this project, however it is spelt: relative or absolute, `./`, `..`, `//`, backslashes, any case, fullwidth letters, a zero-width space, a trailing dot or space, a stream name, the `\\?\` prefix, a symlink |
 | `protected_path` | the same tools on `.claude/`, `hooks/` (at the project root), the whole of `.git/` (`config`, `hooks/`, `info/attributes`, `HEAD`, refs), `.gitattributes`, `.gitmodules`, and the user's own `~/.claude/`, `~/.claude.json` and `CLAUDE_CONFIG_DIR`. `CLAUDE.md`, `ci/` and the rest stay editable |
-| `network_path` | the same tools on a UNC or network path (`\\localhost\C$\…`, `\\?\UNC\…`, `\\wsl$\…`, `//host/share/…`): it reaches the project folder under a name the guard cannot map back (verified: a write through `\\localhost\C$\…` landed in `kestrel/generated/`) |
+| `network_path` | the same tools on a UNC or network path (`\\localhost\C$\…`, `\\?\UNC\…`, `\\wsl$\…`, `//host/share/…`; the tests assert only that the call is blocked, exit 2, not this reason): it reaches the project folder under a name the guard cannot map back (verified: a write through `\\localhost\C$\…` landed in `kestrel/generated/`) |
 | `mcp_not_allowed` | an MCP tool that is not on the guard's list of read-only tools, whatever it is given (a list of argument names, `command`, `path`, would miss `code`, `input`, `args`, `force: true`) |
 | `generated_write` | a shell command whose words name `kestrel/generated` and that is not a plain read |
 | `force_push` | a `push` next to `-f` (also `-uf`), `--force`, `--force-with-lease[=…]`, `--force-if-includes`, `--mirror` or any abbreviation (`--force-w`, `--mir`), or a `+refspec`, however it is wrapped; a push with a refspec, `--delete` or an option other than `-u` is `not_allowed` |
@@ -274,7 +274,8 @@ The tests also check: `CHECKS` has a `compileall` entry naming `kestrel` and a p
 by `not live` as its own argument, and `tests`. Both checks always run (one red does not hide the other). A line of
 `run_checks` is `<name>: exit <n>` and then the end of the output (`no output` when there is none), `<name>: could not
 run …` when the program cannot start, and `<name>: …` naming the limit (`0.5`) on a timeout. The `reason` keeps the
-**end** of the output, with all failures together capped at 2,000 characters. Only a JSON `true` counts as
+**end** of the output; the whole `reason` (the failures together plus the fixed wording) must stay under 2,400
+characters. Only a JSON `true` counts as
 `stop_hook_active`: `"true"`, `1`, empty or unreadable input is a first stop. In the `systemMessage` case there is no
 `decision` key, and the message names the failing file. `entry()` turns a crash (`KeyboardInterrupt` and `SystemExit`
 too) into exit 0 and a `block` decision whose `reason` holds the exception's class name. A green run prints nothing at

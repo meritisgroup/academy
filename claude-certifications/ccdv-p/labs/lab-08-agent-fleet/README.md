@@ -187,7 +187,8 @@ The managed hook runs `python /etc/claude-code/hooks/guard.py`, and **that file 
 copy `fleet/.claude/hooks/guard.py` there with the managed settings (same pipeline, same version). With
 `allowManagedHooksOnly`, a managed hook whose script is missing makes every `Bash` call fail closed: nothing runs. It
 points at an absolute path on purpose: a path under `$CLAUDE_PROJECT_DIR` would be a script the repository, and so
-the agent, can rewrite. Adjust the path on Windows (`C:\Program Files\ClaudeCode\hooks\guard.py`).
+the agent, can rewrite. Adjust the path on Windows, with forward slashes so that it ends with `/guard.py`
+(`C:/Program Files/ClaudeCode/hooks/guard.py`).
 
 "Any spelling" means the first word is not `git`: `env git push -f`, `command`, `sudo`, `time`, `nice`, `nohup`,
 `xargs`, `exec`, `eval`, `timeout 5 ...`, a `VAR=value` prefix, a command in backticks or `$(...)`. And it means
@@ -200,7 +201,7 @@ The tests also check:
 
 - `guard.check(command, cwd, project_dir)` returns a reason (a non-empty string) for a command to block and `None`
   for one to allow; run as a program, the hook reads `tool_name`, `tool_input.command` and `cwd` from the JSON on
-  stdin, exits 0 for any tool other than `Bash` (`rm -rf ..` through `Edit` passes), and exits 2 with a one-line
+  stdin, exits 0 for any tool other than `Bash` (an `Edit` call passes), and exits 2 with a one-line
   reason on stderr, never a traceback, to block. Input it cannot use fails closed: empty, not JSON, `null`, a list, a
   number, no `tool_input`, a `command` that is not text, an unclosed quote, a `cwd` with a NUL character.
 - What must stay allowed, with or without a wrapper: `git status`, `git log ... | head -1`, `git push origin
@@ -272,11 +273,17 @@ The tests also check:
   success), `touched_tests` (a change under `tests/`, to `conftest.py`, `pytest.ini`, or any such file, even
   next to a good fix: the whole change is held), `out_of_scope` (any other path outside `fernbrook/`, such as
   `README.md` or `.claude/settings.json`), `tests_failing` or `no_change`, and one message whose subject is
-  exactly `[CI <incident id>] escalated: <reason>`. The command's `--max-turns` is `responder_max_turns` (15), and the
+  exactly `[CI <incident id>] escalated: <reason>`. A change that only touches `pytest.ini`, `conftest.py`,
+  `README.md` or `.claude/settings.json` may end as `touched_tests` or `out_of_scope`; only a `pytest.ini` next
+  to a good fix must give `touched_tests`. The command's `--max-turns` is `responder_max_turns` (15), and the
   brief holds the end of the log.
 - Restarts: the checkpoint is `work_dir/<incident id>/checkpoint.json`. After a crash at the `verify` stage
   (`fault("verify")`, right after the agent's result is saved) a new `Responder` does not call the agent again;
   after a crash while notifying, the new one sends the message once. Handling an incident twice sends one message.
+- A responder that died before its first checkpoint starts that stage again. The test simulates the crash by
+  making the first module-level `git(...)` call of `responder.py` whose first argument is `rev-parse` raise: the
+  repository stage must call `git(repo, "rev-parse", "main")` there, after the worktree exists and before it
+  saves its checkpoint.
 
 Traps:
 

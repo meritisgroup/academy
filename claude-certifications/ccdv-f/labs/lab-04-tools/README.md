@@ -44,15 +44,15 @@ cd claude-certifications\ccdv-f
 uv run pytest labs\lab-04-tools\starter
 ```
 
-The 206 that pass are labs 1 to 3's tests and one "good day" test. Read `starter/larkspur/booking.py` (Hugo's
-tools, loop and `run_tool`, the `Policy.check` stub, and the `Ledger`, which is given and correct) and `starter/tests/test_lab04.py`. The
+The 206 that pass are labs 1 to 3's 203 tests and three of lab 4's (a good day test, the slots that have started
+and the full day). Read `starter/larkspur/booking.py` (Hugo's tools, loop and `run_tool`, the `Policy.check` stub, and the `Ledger`, which is given and correct) and `starter/tests/test_lab04.py`. The
 calendar has 76 slots from Monday 15 to Saturday 27 March and 8 bookings; `data.workshop_slots()` loads it, and
 `Ledger.from_data()` gives each assistant its own copy in memory. The customers and their bikes are lab 3's
 `ccdv-f/data/customers.json`. The Ledger also enforces the calendar's own rules, in code and not only in the
 prompt: a slot that has started cannot be booked (and is not offered by `find_slots`), a cargo bike is serviced at
 Riverside only, a service fits its bike (`E-bike full service` for an e-bike, `Cargo bike full service` for a cargo
-bike). It takes the clock as an argument, so your `run_tool` passes `session.now`: to `find_slots` as a third argument
-and to `book_repair` as the keyword `now`.
+bike). It takes the clock as an argument, so your `run_tool` should pass `session.now`: to `find_slots` as a third argument
+and to `book_repair` as the keyword `now` (the tests enforce only the second).
 
 A **tool** is a function your code runs when Claude asks: Claude answers with `stop_reason: "tool_use"` and one or
 more `tool_use` blocks (an `id`, a tool `name`, an `input`), your code runs them and sends back one `tool_result`
@@ -105,10 +105,10 @@ Every error message **starts with the tool name** and says what to do next, not 
 trace, no `Errno`. A taken slot names the next free slots (the `Ledger` already does).
 
 The tests also check: the prefix is the name as received, even when it is empty (`":..."`); the unknown-tool message
-names the tools that exist (`find_slots` among them); a malformed input names the field (`slot_id`, `bike_id`) or the
-word `object`, and never says "unavailable", which is for the locked calendar only; the required fields of each tool
-are the ones in its schema (`find_slots`: `workshop`, `date`; `book_repair`: `slot_id`, `bike_id`, `service`;
-`cancel_booking`: `booking_id`); a malformed call books nothing; and a customer the booking system does not know gives
+names the tools that exist (`find_slots` among them); a malformed `book_repair` input names the field (`slot_id`, `bike_id`) or the
+word `object`, and never says "unavailable", which is for the locked calendar only (the other tools follow the same
+rule, with the fields of their schemas: `find_slots`: `workshop`, `date`; `cancel_booking`: `booking_id`; the tests
+do not try them); a malformed call books nothing; and a customer the booking system does not know gives
 an error result, not a `KeyError`. Check the name and the input **before** you ask the policy of step 4: an unknown
 tool is an error result, not a hold.
 
@@ -127,7 +127,8 @@ the next free slots, it looked at the other workshops instead.
   and no property of any tool has a name containing `customer` or `account`.
 - `run_tool` passes `session.customer_id` to the `Ledger`; whatever the model put in its input (a `customer_id`
   included) is never read: on **every** tool, `cancel_booking` and `list_bikes` too, and `book_repair`. The tests
-  try a `customer_id` on all four.
+  try a `customer_id` on three of the four (`book_repair`, `cancel_booking`, `list_bikes`); `find_slots` follows the
+  same rule.
 - `request(session, messages)`: `max_tokens` from `Config.booking_max_tokens` (declared in `config.py`, unused so
   far), `tools=TOOLS`, **no `tool_choice`** (the default is `auto`), and a system prompt that never asks for an account
   number and never contains the account id (the test searches the whole request for `LC-2041`). The request's `tools`

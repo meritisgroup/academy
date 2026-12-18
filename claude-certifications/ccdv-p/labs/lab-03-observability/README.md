@@ -75,7 +75,8 @@ your tracer provider with `open_telemetry={"tracer_provider": ...}` in `client.w
 - Open `fernbrook.ticket` around the whole ticket, one `execute_tool` span around each tool, and
   record the outcome on the ticket span once the result is known. Add the three counters.
   Put the span code in a `Telemetry` class in `telemetry.py`, built by `SupportAgent`.
-- The tests read these new `Result` fields, which the starter does not declare yet: `llm_calls`
+- The tests read these as span attributes (`fernbrook.llm_calls`, `fernbrook.kb.articles`, the cache tokens),
+  and they come from new `Result` fields that the starter does not declare yet: `llm_calls`
   (model calls of the ticket), `kb_articles` (knowledge base article ids it retrieved, without
   the `kb/` prefix and the `#anchor`), `cache_read_input_tokens` and `cache_creation_input_tokens`
   (from `usage`, 0 when absent).
@@ -151,8 +152,7 @@ What the tests read. A trace is a dict keyed by span attribute (`fernbrook.statu
 `escalated`. `escalation_rate` returns a dict whose keys are tuples of values in the order of `by`, and whose
 values have `.tickets` and `.escalated`. `most_deviant_cohort` returns an object with `.attributes` (a dict
 such as `{"fernbrook.prompt.version": "v2", "fernbrook.kb.articles": "customs-holds"}`), `.rate` and
-`.rest_rate`, or `None` when no cohort reaches `min_volume`; on the real traces its rate is more than 3 times
-the rest's. `incident_start` takes that `.attributes` dict and returns a `datetime.date` (21 December);
+`.rest_rate`; on the real traces its rate is more than 3 times the rest's. `incident_start` takes that `.attributes` dict and returns a `datetime.date` (21 December);
 `excess_escalations(traces, cohort, since)` takes the same dict and a `date`, and returns about 14.
 
 The traps are in the data: a model that escalates more but served a dozen tickets, a plan that
@@ -168,7 +168,8 @@ looks guilty because it holds most of the real cohort, and the global rate, whic
 | p95 ticket latency | duration of the ticket span, nearest rank (sort the durations; take the value at position `ceil(0.95 * n)`, counting from 1) | ≤ 15 s |
 | cost per resolved ticket | **all** spend divided by the tickets resolved with a reply | ≤ $0.02 |
 
-Then `first_alert`: a multiwindow burn-rate alert on the grounded-reply SLO. The burn rate is the
+Then `first_alert`: a multiwindow burn-rate alert on the grounded-reply SLO, built on `burn_rate(traces,
+objective)`, which `slo.py` must also provide. The burn rate is the
 bad share divided by the error budget (5 %); the alert fires on the first hour when both the last
 24 hours and the last 6 hours burn at 4 times the budget or more, with at least 20 drafts in the
 long window. Run it on all the traffic, then on each prompt version. Would it have fired, and when?

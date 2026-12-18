@@ -33,7 +33,7 @@ uv sync
 uv run pytest labs\lab-01-messages\starter
 ```
 
-Read `starter/larkspur/assistant.py` (about 70 lines) and `starter/tests/test_lab01.py`. The shop's facts are in
+Read `starter/larkspur/assistant.py` (about 80 lines) and `starter/tests/test_lab01.py`. The shop's facts are in
 `ccdv-f/data/shop.json`, the weekend's conversations in `ccdv-f/data/conversations.json`. The tests use a fake API,
 but the **real SDK client** runs against it: when a test counts HTTP calls, it counts what your code would really
 send.
@@ -81,7 +81,8 @@ An HTTP 200 is not a success. `response.stop_reason` says how the reply ended:
 The tests also check: the `system` parameter equals `system_prompt()` exactly; the first call sends
 `Config.max_tokens` and the regeneration `Config.retry_max_tokens` (read from the config, not hard-coded); the
 regeneration sends the same messages, and the cut text is never sent back as a turn; a reply that is not `answered`
-leaves the history untouched (nothing stored for a cut, empty or failed reply); a refusal costs one call.
+leaves the history untouched (nothing stored for a cut, empty or failed reply); a refusal costs one call;
+`history()` returns a copy (clearing what it returns leaves the stored conversation alone).
 
 ### Step 3 — One retry policy, the SDK's
 

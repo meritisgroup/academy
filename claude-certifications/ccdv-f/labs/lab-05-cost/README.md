@@ -117,12 +117,13 @@ with no case is never the cheapest, and a tie goes to the smaller model name.
 Rewrite `build_cached_request(question, now)`:
 
 - `system` is lab 2's `SYSTEM_V2`, byte for byte: no date, no time;
-- the user turn is a list of two text blocks: the `<documents>` of v2 (every policy) with
-  `"cache_control": {"type": "ephemeral"}`, then `<today>Monday 22 March 2027</today>` and the `<question>`, last;
+- the user turn is a list of text blocks: the `<documents>` of v2 (every policy) with
+  `"cache_control": {"type": "ephemeral"}`, then `<today>Monday 22 March 2027</today>` and the `<question>`, last
+  (two blocks is the natural shape; the tests read the first and the last);
 - one breakpoint, no top-level `cache_control`.
 
 The tests also check: the breakpoint is exactly `{"type": "ephemeral"}` (5 minutes, no `ttl`), on the **first** block of
-the user turn, which holds every policy and no `<question>`; the second block is
+the user turn, which holds every policy and no `<question>`; the last block is
 `<today>Monday 22 March 2027</today>`, a blank line, then `<question>`, the question and `</question>` on their own
 lines, and it ends the turn: the weekday and date only, no time of day. Apart from the `<today>` line and line breaks,
 the text of the request is what lab 2's v2 sends for the same question.
@@ -157,9 +158,10 @@ In `nightly.py`:
 While the batch is `in_progress`, `collect` does not ask for the results. The report's `cost_usd` is the sum of the
 succeeded results at the **batch** price (half), each counted once, and `submit` makes no live call. `resubmit`
 lists the ids in the order of `emails`. With `emails=None`, `collect` reads the **whole inbox**: any e-mail
-that was not in your batch then shows up in `resubmit`, so pass the list you submitted. `Triager.read` and `Triager.settle` are lab 3's `triage` and
-`process` split in two (given): a succeeded result is a whole `Message`, and a refusal or a cut reply in it is still
-never parsed.
+that was not in your batch then shows up in `resubmit`, so pass the list you submitted. `Triager.read` and
+`Triager.settle` are lab 3's `triage` and `process` split in two (given): a succeeded result is a whole `Message`,
+and a refusal or a cut reply in it is still never parsed. The tests also build `Triager(config=...)` with no client
+to compare requests: keep that working.
 
 **The trap:** the results do not come back in the order you sent them. Hugo's `collect` pairs the n-th result with
 the n-th e-mail.
@@ -174,7 +176,7 @@ the n-th e-mail.
 |---|---|---|
 | `end_turn` | `answered` / `""` | the text; both turns enter the history |
 | `max_tokens` | `cut_off` / `max_tokens` | no text, no history (not regenerated: the draft is already on screen) |
-| `refusal` | `declined` / `refusal:<category>` | no text, no history |
+| `refusal` | `declined` / `refusal:<category>` | no text, no history (the spec, as in lab 1; no test streams a refusal) |
 | an `error` event after HTTP 200 (raised while you iterate: an `APIStatusError` whose `status_code` is 200) | `retry_later` / `stream_error` | no text, no history |
 | an error before the stream starts (429, 529...) | lab 1's statuses: the SDK has retried it | no text, no history |
 

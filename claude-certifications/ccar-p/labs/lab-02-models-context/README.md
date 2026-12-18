@@ -53,8 +53,9 @@ Without `uv`: `python -m venv .venv`, then `.venv/Scripts/python -m pip install 
 `.venv\Scripts\python -m pytest ...` wherever this page says `uv run pytest ...` (the same interpreter with
 `-m verdanne ...` for `uv run python -m verdanne ...`). Both shells start from the repository root.
 
-The 116 that pass are lab 1's tests (your starting point is lab 1's solution) and one "good day" test on the data.
-Read the new shared data in `ccar-p/data/`:
+The 128 that pass are lab 1's 126 tests (your starting point is lab 1's solution) and two of this lab's: a
+"good day" test on the data and a test that a model with no price is an error, not a free call. Read the new
+shared data in `ccar-p/data/`:
 
 - `tier-effort-runs.jsonl`: one row per eval case, model and effort (`serious`, `predicted_serious`,
   `fields_correct`, `fields_total`, `input_tokens`, `output_tokens`, `latency_s`). **Fictional teaching data**,
@@ -103,9 +104,9 @@ not a number or no bars; a `NaN` metric (for example from a `NaN` latency) fails
 field never yield a choice; the order of the rows must not decide a tie, and `Config(latency_percentile=0.5)`
 changes the percentile that `latency_p95_s` reports (the name stays).
 
-**The trap:** an average hides the one error Rafael cannot afford. Opus 5.5 at low effort gets 39 of 40 triage
-verdicts right with no false alarm, the best average of the grid; the 40th is a serious case sent home. A *bound*
-is a count on cases, not a mean.
+**The trap:** an average hides the one error Rafael cannot afford. Opus 5.5 at low effort gets 39 of 40
+triage verdicts right, tied for the best average of the grid and the only 39 with no false alarm; the 40th is
+a serious case sent home. A *bound* is a count on cases, not a mean.
 
 ### Step 2 — A request the cache can reuse
 

@@ -135,7 +135,9 @@ local retry, 1 when none is allowed, 0 for an objective that cannot be run; `que
 `alternatives` is not empty. An API failure is retried locally after the SDK's own two retries (6 requests for one
 subagent). Text that is not JSON, JSON without `findings`, and `stop_reason` `max_tokens` are each `bad_output` after a
 single request. The brief the subagent receives must print the scope as a line `Estates in scope: Millbrook` (Ravi's
-`render_brief` does not), and holds only the records of those estates and of its own sources. A question that needs one
+`render_brief` does not), and holds only the records of those estates and of its own sources. The subagent's
+request is a single user message whose content is that brief as one string, with `SUBAGENT_PROMPT` as its
+`system` and no `tools`. A question that needs one
 subagent costs 3 calls (dispatch, subagent, narrative), and the failure of one subagent leaves the others' findings.
 The partial records of a failed source are read once after the last attempt, and the findings checked and kept in
 `Report.findings`.
@@ -179,6 +181,9 @@ dropped` (the status stays `covered`); only percentages are compared for conflic
 source are no conflict, nor `31 %` and `31.00%`); the same figure from two sources is corroboration: both findings stay
 and there is no conflict; each `values` entry has `figure`, `source_id`, `locations` and `date`; a failed note says
 `not the same as finding nothing` in its `detail`; a subagent planned but with no result is `failed/not_run`.
+The narrative request has `NARRATIVE_PROMPT` as its `system`, and its message contains the word `conflicts`, both
+figures (`31 %` and `18 %`), both dates (`2025-06` and `2024-06-17`) and the status text of a failed note
+(`failed/timeout`).
 
 ### Step 4 — One targeted follow-up per gap
 

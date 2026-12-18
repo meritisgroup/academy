@@ -161,7 +161,8 @@ The tests also check, beyond the table:
 - **Amounts are printed numbers.** `£1,060.00` matches `1060.0`; `1.60.00` and `60.001` do not match `60.00`; a
   zero is not exempt (`0` is `invented_value` unless the invoice prints it, on `net_total`, `vat_amount`,
   `line_items[i]`), and a `vat_amount` of `0` on a sole trader's invoice, which prints no VAT, is `invented_value`
-  on `vat_amount`. A zero total still raises `zero_total` when `0.00` is printed; `-0.0` counts as zero.
+  on `vat_amount`. A zero total still raises `zero_total` when `0.00` is printed; an invoice whose totals are `-0.0`
+  is not clean either (the tests assert that some error comes back).
 - **A VAT number is read as printed.** `VAT GB 123 456 789` and `vat gb 123 456 789` print `GB123456789`;
   `GB1234567890` and `UTR 123456789` do not.
 - **The penny.** A total or VAT amount one penny off is accepted (`20.01` on a net of `100.00`, a total of
@@ -170,7 +171,7 @@ The tests also check, beyond the table:
   reference (`RR-30401`) are `invented_value` (or `malformed`); an `invoice_number` equal to the PO printed on the
   invoice is `invented_value` too.
 - **Dates.** `invoice_date` is accepted when it is one of the printed forms (`28/12/2026`, `03/01/27`,
-  `4th January 2027`, `4 Jan 2027`, `30 Dec 2026`, an ISO date) and `today`; `2026-12-01`, `1999-01-01` and
+  `4th January 2027`, `4 Jan 2027`, `30 Dec 2026`, an ISO date) and not after `today`; `2026-12-01`, `1999-01-01` and
   `0001-01-01` for `28/12/2026` are `invented_value`.
 
 ### Step 4 — One retry with the errors, none for an absent value

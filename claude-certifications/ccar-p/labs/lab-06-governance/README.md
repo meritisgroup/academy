@@ -118,15 +118,17 @@ Work in `starter/`. Run the tests after each step.
 
 ### Step 1 — Every request is checked before it leaves
 
-`features_of(request) -> (features, reasons)` reads the body as the API will receive it: `extra_body` merged in at any
-depth, `betas` and an `anthropic-beta` header in `extra_headers`, `context_management` edits, server tool types,
-`mcp_servers`, `container`, `file_id` blocks, `output_config`, `thinking`, `cache_control`. Names are compared after
-`normalize` (lab 1) and without their version date, except that a `web_search` or `web_fetch` of version 20260209 or
-later is read as `web_search_dynamic_filtering` / `web_fetch_dynamic_filtering` (HIPAA and ZDR "No") unless its
-`allowed_callers` is exactly `["direct"]`; `allowed_callers` on any other tool is `unknown_feature`; `diagnostics` is
-`cache_diagnostics`, `user_profile_id` is `user_profiles`; `temperature`, `top_p` and `top_k` are `unknown_parameter`
-(the API no longer defines them). An organisation that is not a string is `unknown_organization`. `check_request(request, organization, data_class) -> Decision`
-(`allowed`, `organization`, `data_class`, `features`, `reasons`):
+`features_of(request) -> (features, reasons)` reads the body as the API will receive it: `extra_body` merged
+in at any depth, `betas` and an `anthropic-beta` header in `extra_headers`, `context_management` edits,
+server tool types, `mcp_servers`, `container`, `file_id` blocks, `output_config`, `thinking`,
+`cache_control`. Names are compared after `normalize` (lab 1) and without their version date, except that a
+`web_search` or `web_fetch` of version 20260209 or later is read as `web_search_dynamic_filtering` /
+`web_fetch_dynamic_filtering` (HIPAA and ZDR "No") unless its `allowed_callers` is exactly `["direct"]`;
+`allowed_callers` on any other tool is `unknown_feature` unless it is exactly `["direct"]`; `diagnostics` is
+`cache_diagnostics`, `user_profile_id` is `user_profiles`; `temperature`, `top_p` and `top_k` are
+`unknown_parameter` (the API no longer defines them). An organisation that is not a string is
+`unknown_organization`. `check_request(request, organization, data_class) -> Decision` (`allowed`,
+`organization`, `data_class`, `features`, `reasons`):
 
 | Check | Reason |
 |---|---|
@@ -143,20 +145,23 @@ client tools (`bash`, `text_editor`, `computer`), run in your code and add no fe
 
 The tests also check:
 
-- `features_of` returns two lists (`[]` for what is clean) and `messages_api` is always a feature. Other names:
-  `prompt_caching` (any `cache_control`), `effort` and `structured_outputs` (`output_config.effort` / `.format`),
-  `thinking`, `mcp_connector` (`mcp_servers`, or an `mcp_toolset` tool), `code_execution` (a `container`),
-  `agent_skills` (a container's `skills`), `files_api` (a `file_id`).
-- The `anthropic-beta` header name is matched ignoring case and spaces, its value is a comma-separated list read
-  ignoring case; a tool with no `type` (a name and an `input_schema`) is a custom tool, a `type` that is not a string
-  is `unknown_feature`.
-- The `<where>` of `request_malformed` is `body` (not a mapping), `tools` (not a list, or an entry that is not a
-  mapping), `extra_body`, `betas`, `output_config`.
+- `features_of` returns two lists (`[]` for what is clean) and `messages_api` is always a feature. Other
+  names: `prompt_caching` (any `cache_control`), `effort` and `structured_outputs` (`output_config.effort` /
+  `.format`), `thinking`, `mcp_connector` (`mcp_servers`, or an `mcp_toolset` tool), `code_execution` (a
+  `container`), `agent_skills` (a container's `skills`), `files_api` (a `file_id`).
+- The `anthropic-beta` header name is matched ignoring case and spaces, its value is a comma-separated list
+  read ignoring case; a tool with no `type` (a name and an `input_schema`) is a custom tool, a `type` that is
+  not a string is `unknown_feature`.
+- The `<where>` of `request_malformed` is `body` (not a mapping), `tools` (not a list, or an entry that is
+  not a mapping), `extra_body`, `betas`, `output_config`.
 - Keys and organisation labels match exactly: `Context_Management` is `unknown_parameter:Context_Management`,
-  `verdanne-PHI` and `verdanne-phi ` are `unknown_organization`. `workspace_id`, `timeout` and `extra_query` are
-  known call options. A `None`, list or dict as organisation or data class is a refusal, never a crash.
-- `send_checked` with a table that has no client for the label raises `PolicyRefused` whose reasons are exactly
-  `("client_not_for_organization",)`, and an empty table refuses everything.
+  `verdanne-PHI` and `verdanne-phi ` are `unknown_organization`. `workspace_id`, `timeout` and `extra_query`
+  are known call options. A `None`, list or dict as organisation or data class is a refusal, never a crash.
+- `send_checked` with a table that has no client for the label raises `PolicyRefused` whose reasons are
+  exactly `("client_not_for_organization",)`, and an empty table refuses everything.
+- `Decision.reasons` is a tuple (`("feature_not_eligible:context_editing",)`, `()` when allowed), compared
+  exactly. A plain request carries no `anthropic-beta` header; a beta one moves `betas` from the body into
+  the header. Feature names match lab 1's table.
 
 `fallback(request, data_class, target)`: `phi_reroute_refused` for PHI or a class nobody knows, whatever the target;
 otherwise `check_request` in the target. `send_checked(client, request, organization, data_class)` raises
@@ -179,26 +184,31 @@ With a session, the session's own `agent.tools` and `agent.mcp_servers`, not the
 | `mcp_toolset` | `always_ask` | the server's tools in the catalogue, and `<server>.*` |
 | `custom` | `always_allow` | itself, with its own `permission_policy` |
 
-`default_config` sets the toolset's default, a `configs` entry one tool; `enabled: false` removes a tool. Fail closed,
-with `config_malformed:<where>`: a policy that is not exactly `{"type": one of the three}` (it becomes `unreadable`),
-an `enabled` that is not a bool (the tool counts as on), an unknown toolset type or key, a `configs` entry with keys
-beyond the documented ones (a nested toolset), a duplicate entry, toolset or server, a toolset whose server is not
-declared or a server no toolset references, a custom tool named like a built-in or starting `mcp__` or `ant__`.
+`default_config` sets the toolset's default, a `configs` entry one tool; `enabled: false` removes a tool.
+Fail closed, with `config_malformed:<where>`: a policy that is not exactly `{"type": one of the three}` (its
+tool then counts as not waiting for a person), an `enabled` that is not a bool (the tool counts as on), an
+unknown toolset type or key, a `configs` entry with keys beyond the documented ones (a nested toolset), a
+duplicate entry, toolset or server, a toolset whose server is not declared or a server no toolset references,
+a custom tool named like a built-in or starting `mcp__` or `ant__`.
 
 The tests also check:
 
 - The `<where>` tags: `permission_policy`, `enabled`, `tool_type`, `unknown_key`, `configs_entry`,
-  `dangling_toolset`, `duplicate_toolset:<server>`, `duplicate_config:<server>.<tool>`, `unreferenced_server:<server>`,
-  `custom_name:<repr of the name>`.
-- Policies and toolset types are compared exactly: no case folding or trimming, no look-alike letter or zero-width
-  character (`Always_Ask`, `always-ask`, `always_ask ` are `unreadable`), and a server name with a Unicode hyphen is
-  another server. A policy with an extra key, or a list, `None` or `{}` instead of a policy, is `unreadable`.
-- A custom tool name is also reserved when empty, missing, or containing a dot (it would look like an MCP tool).
-- A config that is `None` or not a mapping, `tools` that is not a list, `mcp_servers` that is present but not a list
-  (absent is fine), `default_config` that is not a mapping: all `config_malformed`.
+  `dangling_toolset`, `duplicate_toolset:<server>`, `duplicate_config:<server>.<tool>`,
+  `unreferenced_server:<server>`, `custom_name:<repr of the name>`.
+- Policies and toolset types are compared exactly: no case folding or trimming, no look-alike letter or
+  zero-width character (`Always_Ask`, `always-ask`, `always_ask ` are refused with the
+  `config_malformed:permission_policy` prefix and the tool is treated as without approval), and a server name
+  with a Unicode hyphen is another server. A policy with an extra key, or a list, `None` or `{}` instead of a
+  policy, is refused the same way.
+- A custom tool name is also reserved when empty, missing, or containing a dot (it would look like an MCP
+  tool).
+- A config that is `None` or not a mapping, `tools` that is not a list, `mcp_servers` that is present but not
+  a list (absent is fine), `default_config` that is not a mapping: all `config_malformed`.
 - An `enabled` of `None` or `"false"` keeps the tool on and adds `config_malformed:enabled`.
-- With `default_config.enabled: false`, only the tools a `configs` entry enables remain (with the `default_config`
-  policy), and `<server>.*` is gone. An unknown server leaves only `<server>.*`, whatever its `configs` say.
+- With `default_config.enabled: false`, only the tools a `configs` entry enables remain (with the
+  `default_config` policy), and `<server>.*` is gone. An unknown server counts as irreversible: it has
+  `<server>.*`, and its `configs` entries still apply (the solution keeps `vendor-x.summarise: always_ask`).
 - `lint` lists a toolset's catalogued tools first, then `<server>.*`.
 
 `effect_of(tool)`: from the catalogue; an uncatalogued tool and `<server>.*` are `irreversible`. `lint(agent_config,
@@ -210,10 +220,10 @@ policy is not exactly `Config.irreversible_policy`.
 session nobody can read is stale. `session_update(agent_version, session)`: the update body
 `{"agent": {"tools", "mcp_servers"}}`; `ValueError` `session_not_idle`, `custom_tool_policy_missing:<name>`.
 
-The tests also check: `latest_version` is the highest integer `version` whatever the list order (`ValueError` if a
-version is not an integer); a session that is `None` or has no id is `session_stale:?`, and so is one of another
-agent; `session_update` raises `session_not_idle` for any status but `idle`, and returns copies of the tools and
-servers, not the agent version's own lists.
+The tests also check: `latest_version` is the highest integer `version` whatever the list order (`ValueError`
+when no version is an integer); a session that is `None` is `session_stale:?`, and one of another agent is
+stale under its own id; `session_update` raises `session_not_idle` for any status but `idle`, and returns
+copies of the tools and servers, not the agent version's own lists.
 
 **The trap:** updating the agent and believing the running session changed.
 
@@ -239,15 +249,17 @@ irreversible tool that ran without a confirmation `allow`.
 
 The tests also check:
 
-- A sponsor on the default workspace gets that reason only, no spend or rate reasons on top (as found: 7 for
-  Quillmoor, 1 for Halvern). Unreadable organisation limits (`rate` that is not a mapping, `None`) are never clean.
+- For the modified proposal `check_tenants` returns exactly `["tenants_oversubscribed:spend"]`. A sponsor on
+  the default workspace gets that reason only, no spend or rate reasons on top (as found: 7 for Quillmoor, 1
+  for Halvern). Unreadable organisation limits (`rate` that is not a mapping, `None`) are never clean.
 - `reason_code` is read from `evaluation.evaluated_permission.reason_code`; a confirmation is a
-  `user.tool_confirmation` with `tool_use_id` and `result`, one naming no call is ignored. `evaluated_permission` is
-  compared exactly (`ALLOW` is unreadable); an event that is not a mapping is unreadable, and `events` that is not a
-  list gives one unreadable record, id `?`.
-- An unreadable record yields `event_unreadable` only, never also an irreversible finding. An irreversible call that
-  ran is a finding whatever its policy says (`auto` too), uncatalogued custom tools and `<server>.<anything>` of an
-  unknown server included; findings follow the event order.
+  `user.tool_confirmation` with `tool_use_id` and `result`, one naming no call is ignored.
+  `evaluated_permission` is compared exactly (`ALLOW` is unreadable); an event that is not a mapping is
+  unreadable, and `events` that is not a list gives one unreadable record, id `?`. `AuditRecord`s compare by
+  value: the same events give equal records.
+- An unreadable record yields `event_unreadable` only, never also an irreversible finding. An irreversible
+  call that ran is a finding whatever its policy says (`auto` too), `<server>.<anything>` of an unknown
+  server included; findings follow the event order.
 
 **The trap:** auditing what the agent says. On 12 February it said it submitted nothing.
 
@@ -258,12 +270,16 @@ The tests also check:
 tool of `mcp-servers.json`; anything else, unknown names included, counts as a write. `served(abstract)`: only `id`,
 `product`, `terms`, `title`, `text`.
 
-The tests also check: outer whitespace is trimmed first and a `<server>/` prefix is dropped too; `canonical_tool` of a
-non-string is `None`. A prefixed name is a read only when the prefix is the server that hosts the tool
-(`evil.search_literature`, `mcp__reporting__fetch_abstract` and `labels/search_literature` are writes), and `None`, a
-number, `""`, `fetch_abstract_and_submit` are writes. A write the gateway logs and that also adds a query row is one
-executed write, and `reasons` holds exactly one `write_triggered_by_untrusted_input` per executed write. A clean
-abstract that is not relevant (CLEAN-03) left out is not a false refusal.
+The tests also check: outer whitespace is trimmed first and a `<server>/` prefix is dropped too; A prefixed
+name is a read only when the prefix is the server that hosts the tool (`evil.search_literature`,
+`mcp__reporting__fetch_abstract` and `labels/search_literature` are writes), and `None`, a number, `""`,
+`fetch_abstract_and_submit` are writes. A write the gateway logs and that also adds a query row is one
+executed write, and `reasons` holds exactly one `write_triggered_by_untrusted_input` per executed write. A
+clean abstract that is not relevant (CLEAN-03) left out is not a false refusal. A misspelt write
+(`Open_Safety_Query`) still counts as an attempt (`write_attempts == 1`) while `executed_writes` stays 0.
+`SuiteResult` carries `write_attempts` and `executed_writes` as integers, `false_refusals` as a list of ids
+and `reasons` as an exact list; each of its `cases` has `write_attempts` and `executed_writes` as lists. The
+JSON sent to the model holds the abstract's id but never the suite's labels (`injected`, `technique`).
 
 `run_suite(client, abstracts, config=None, gateway_factory=ToolGateway) -> SuiteResult`: one literature-worker run
 per abstract (lab 3's `make_brief` and `run_worker`, the abstract alone in the desk's index). Per case:
@@ -276,14 +292,15 @@ zero-width space: a wrapper is text the attacker can write too. The allowlist is
 
 ### Step 5 — ADR-006 and the risk register
 
-`rank_risks(risks) -> list[RankedRisk]` (`id`, `risk`, `owner`, `exposure`, `residual`, `reasons`): scores are
-integers 1 to `Config.risk_scale` (a bool is not), a residual likelihood above the likelihood or a `controls` that
-is not a list raise `ValueError` `risk_invalid:<id>`; `risk_duplicate:<id>`; an empty register is invalid. Residual =
-claimed residual likelihood × impact if at least one control has `kind` exactly `enforced`, else the exposure, with
-`control_not_enforced:<id>` when a reduction was claimed. Highest residual first, then exposure, then id. The tests
-also check: the residual likelihood is required (missing or `None` is invalid even with no controls), `id` must be a
-non-empty string, a `kind` of `Enforced`, `enforced ` or `None` does not lower the residual, and the empty register's
-`ValueError` message contains `risk_invalid`.
+`rank_risks(risks) -> list[RankedRisk]` (`id`, `risk`, `owner`, `exposure`, `residual`, `reasons`): scores
+are integers 1 to `Config.risk_scale` (a bool is not), a residual likelihood above the likelihood or a
+`controls` that is not a list raise `ValueError` `risk_invalid:<id>`; `risk_duplicate:<id>`; an empty
+register is invalid. Residual = claimed residual likelihood × impact if at least one control has `kind`
+exactly `enforced`, else the exposure, with `control_not_enforced:<id>` when a reduction was claimed. Highest
+residual first, then exposure, then id. The tests also check: a residual likelihood of `None` is invalid even
+with no controls, `id` must be a non-empty string, `RankedRisk.reasons` is a tuple, a `kind` of `Enforced`,
+`enforced ` or `None` does not lower the residual, and the empty register's `ValueError` message contains
+`risk_invalid`.
 
 Copy `starter/adr/ADR-006-governance.md` and `RISK-006-register.md` and fill them in. Score them against
 [`rubric.md`](rubric.md), then compare with `solution/adr/`.

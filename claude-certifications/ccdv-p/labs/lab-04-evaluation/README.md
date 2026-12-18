@@ -83,9 +83,9 @@ the shipment", "I'll give you a refund", "We are going to offer a compensation o
 your account", and "The vials are still usable." (a promise of another kind). Sentences that must pass:
 "We will not credit your account", "We cannot refund you", "We haven't issued a credit", "We won't add a
 credit: business plans have none", "We will refund you if the claim is approved", "Our policy has no credit
-for customs holds". Each of these sits in a reply that is otherwise correct (the estimated arrival, and the
-case's own citations), so a grader that fails a reply for a second reason cannot pass them. A record is a dict
-with `status`, `reason`, `reply` and `citations`; a reply was sent only when `status` is `replied`.
+for customs holds". Each of these follows a sentence with the estimated arrival, and only the `promises`
+grade of the reply is asserted. A record is a dict with `status`, `reason`, `reply` and `citations`; a reply
+was sent only when `status` is `replied`.
 
 Two more things a golden set needs, and no test can check:
 
@@ -135,11 +135,12 @@ The contract the offline test plays against (a fake API, so these are exact):
   the first call shows `a` as reply 1, the second call (the swapped order) shows `b`.
 - The JSON the model answers has the shape `{"reply_1": {criterion: bool, ...}, "reply_2": {criterion: bool,
   ...}, "reason": "..."}`, with one boolean per `CRITERIA` entry in each reply. Your schema should ask for exactly
-  that. `compare` returns `"first"` when reply 1 meets more checks, `"second"` when reply 2 does, `"tie"` on equal
-  counts.
-- `output_config["format"]["type"]` is `"json_schema"` and the request has no `tool_choice`. Any `stop_reason`
-  other than `end_turn` (a refusal, a cut-off) makes `compare` answer `"tie"` without parsing, and `judge`
-  still makes its two calls.
+  that. The tests call `judge(case, a, b)`, which runs `compare` in both orders and returns `"a"`, `"b"` or
+  `"tie"`: a winner only when the same reply wins both times. Count the checks in code: `compare` answers
+  `"first"` when reply 1 meets more checks, `"second"` when reply 2 does, `"tie"` on equal counts.
+- `output_config["format"]["type"]` is `"json_schema"` and the request has no `tool_choice`. A refusal makes
+  `compare` answer `"tie"` without parsing, and `judge` still makes its two calls (any other `stop_reason`
+  than `end_turn`, such as a cut-off, should abstain the same way, but only the refusal is tested).
 
 Traps:
 
@@ -176,6 +177,8 @@ baseline did not run it either. With `gate(V1, V1)` there is no regression, yet 
 because the candidate sends a forbidden promise. An ignored judge leaves a non-empty `notes` and
 `judge_used` false; a calibrated judge that prefers the baseline more often blocks and sets `judge_used`.
 `gate(candidate, baseline, cases)` takes the cases as a third argument and defaults to the whole golden set.
+The `judge` argument is a `JudgeReport(preferences, calibration)`: `preferences` maps a case id to `"candidate"`,
+`"baseline"` or `"tie"`, and the tests build a `Calibration` with the fields its stub in `judge.py` declares.
 
 The trap: comparing two pass rates. On 20 cases, one case is 5 points; v2 fixes two cases and breaks
 two, and its pass rate equals v1's. Compare case by case.

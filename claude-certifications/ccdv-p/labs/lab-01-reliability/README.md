@@ -100,10 +100,11 @@ The tests also check these details:
 - The fallback call has the same SDK retry budget as the primary: with `max_retries=1` and both models down,
   the models called are primary, primary, fallback, fallback; with `max_retries=2` and only the primary down,
   primary three times, then the fallback once (`result.model` is then the fallback).
-- A `429` and a spend limit never call the fallback model, and a spend limit makes no call at all for the
-  tickets after the first.
-- Only a `replied` ticket writes to the outbox: exactly one mail, to the ticket's `from`, whose body is the
-  model's text. A truncated reply is never sent, not even in part.
+- A `429` never calls the fallback model, and a spend limit makes no call at all for the tickets after the
+  first.
+- No mail reaches the customer unless the ticket is `replied`: then exactly one mail, to the ticket's `from`,
+  whose body is the model's text. A truncated reply is never sent, not even in part. A `400` and a ticket with
+  both models down leave the outbox empty.
 - A truncated reply is regenerated once: the first request uses `Config.max_tokens`, the second
   `retry_max_tokens`; two truncations make exactly 2 calls. A tool loop that never ends makes exactly
   `max_turns` calls.

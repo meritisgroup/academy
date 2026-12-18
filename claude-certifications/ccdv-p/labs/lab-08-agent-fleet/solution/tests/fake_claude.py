@@ -43,6 +43,24 @@ def commit_on_main(files: dict[str, str]) -> None:
     subprocess.run(["git", "-C", str(main), *identity, "commit", "-m", "A colleague's change"], capture_output=True)
 
 
+def append_to_log(record: dict) -> None:
+    """One JSON line, with a lock file around the write: appends from agents that finish together can overwrite each
+    other on Windows (the end-of-file seek and the write are two steps), and the test then reads a broken line."""
+    path = Path(os.environ["FAKE_CLAUDE_LOG"])
+    lock = path.with_name(path.name + ".lock")
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL))
+            break
+        except FileExistsError:
+            time.sleep(0.01)
+    try:
+        with open(path, "a", encoding="utf-8") as log:
+            log.write(json.dumps(record) + "\n")
+    finally:
+        os.remove(lock)
+
+
 def main() -> int:
     started = time.time()
     argv = sys.argv[1:]
@@ -88,9 +106,8 @@ def main() -> int:
         result["errors"] = [f"Reached maximum number of turns ({option(argv, '--max-turns', '?')})"
                             if subtype == "error_max_turns" else subtype]
 
-    with open(os.environ["FAKE_CLAUDE_LOG"], "a", encoding="utf-8") as log:
-        log.write(json.dumps({"task": task_id, "argv": argv, "cwd": os.getcwd(), "brief": brief,
-                              "start": started, "end": time.time()}) + "\n")
+    append_to_log({"task": task_id, "argv": argv, "cwd": os.getcwd(), "brief": brief, "start": started,
+                   "end": time.time()})
     print(json.dumps(result))
     return 1 if result["is_error"] else 0
 
